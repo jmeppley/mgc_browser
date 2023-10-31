@@ -1,0 +1,9 @@
+{% csrf_token %}
+<h1>{{ genedata.gene }}</h1>
+{% if error_message %}<p><strong>{{ error_message }}</strong></p>{% endif %}
+<ul>
+  <li><b>Contig:</b> {{genedata.contig}}</li>
+  <li><b>Start:</b> {{genedata.contig_start}}</li>
+  <li><b>End:</b> {{genedata.contig_end}}</li>
+  <li><b>GC:</b> {{genedata.gc}}</li>
+</ul>
