@@ -21,10 +21,27 @@ class KeggKO(models.Model):
     class Meta:
         db_table = 'mgc_kegg_ko'
 
+class ClusterRep(models.Model):
+    """ All annotations are from cluster reps """
+    rep = models.TextField(unique=True, primary_key=True, blank=False,
+                            null=False)
+    egg_og = models.TextField(blank=True, null=True)
+    egg_desc = models.TextField(blank=True, null=True)
+    kegg_ko = models.ForeignKey(KeggKO,
+                                to_field='ko',
+                                on_delete=models.PROTECT, 
+                                null=True)
+    class Meta:
+        db_table = 'mgc_cluster_rep'
+
+
 class Gene(models.Model):
     gene = models.TextField(unique=True, blank=False, null=False, primary_key=True)
     gc = models.FloatField(blank=False, null=False)
-    cluster_rep = models.TextField(blank=False, null=False)
+    cluster_rep = models.ForeignKey(ClusterRep,
+                                    to_field='rep',
+                                    on_delete=models.CASCADE,
+                                   )
     contig = models.ForeignKey(Contig, 
                                on_delete=models.CASCADE, 
                                to_field='contig',
@@ -32,11 +49,6 @@ class Gene(models.Model):
     contig_start = models.IntegerField(blank=False, null=False)
     contig_end = models.IntegerField(blank=False, null=False)
     contig_frame = models.IntegerField(blank=False, null=False)
-
-    egg_og = models.TextField(blank=True, null=True)
-    egg_desc = models.TextField(blank=True, null=True)
-    kegg_ko = models.ForeignKey(KeggKO, on_delete=models.PROTECT, 
-                                null=True)
 
     @property
     def annots(self):
