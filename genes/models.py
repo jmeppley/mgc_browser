@@ -1,8 +1,9 @@
 # This is modified from an auto-generated Django model module.
+import re
+
 from django.db import models
 
-
-class ContigData(models.Model):
+class Contig(models.Model):
     contig = models.TextField(unique=True, blank=False, null=False, primary_key=True)
     length = models.IntegerField(blank=False, null=False)
     coverage = models.FloatField(blank=True, null=True)
@@ -11,131 +12,65 @@ class ContigData(models.Model):
     gene_count = models.IntegerField(blank=True, null=True)
 
     class Meta:
-        managed = True
-        db_table = 'contig_data'
+        db_table = 'mgc_contig'
 
+class KeggKO(models.Model):
+    ko = models.TextField(unique=True, blank=False, null=False,
+                          primary_key=True)
 
-class GeneData(models.Model):
+    class Meta:
+        db_table = 'mgc_kegg_ko'
+
+class Gene(models.Model):
     gene = models.TextField(unique=True, blank=False, null=False, primary_key=True)
     gc = models.FloatField(blank=False, null=False)
     cluster_rep = models.TextField(blank=False, null=False)
-    contig = models.TextField(blank=False, null=False)
+    contig = models.ForeignKey(Contig, 
+                               on_delete=models.CASCADE, 
+                               to_field='contig',
+                              )
     contig_start = models.IntegerField(blank=False, null=False)
     contig_end = models.IntegerField(blank=False, null=False)
     contig_frame = models.IntegerField(blank=False, null=False)
 
-    class Meta:
-        managed = True
-        db_table = 'gene_data'
+    egg_og = models.TextField(blank=True, null=True)
+    egg_desc = models.TextField(blank=True, null=True)
+    kegg_ko = models.ForeignKey(KeggKO, on_delete=models.PROTECT, 
+                                null=True)
 
+    @property
+    def annots(self):
+        try:
+            return self._annots
+        except AttributeError:
+            self._annots = [
+                (a, v)
+                for a, v
+                in (
+                    (a, self.__getattribute__(a))
+                    for a in ['egg_og', 'egg_desc', 'kegg_ko']
+                )
+                if v is not None
+            ]
+            return self._annots
 
-class GeneFamsEnCazy(models.Model):
-    gene = models.TextField(blank=False, null=False)  
-    annot = models.TextField(blank=False, null=False)  
-
-    class Meta:
-        managed = False
-        db_table = 'gene_fams_EN_CAZy'
-
-
-class GeneFamsEnDescription(models.Model):
-    gene = models.TextField(blank=False, null=False)  
-    annot = models.TextField(blank=False, null=False)  
-
-    class Meta:
-        managed = False
-        db_table = 'gene_fams_EN_Description'
-
-
-class GeneFamsEnEc(models.Model):
-    gene = models.TextField(blank=False, null=False)  
-    annot = models.TextField(blank=False, null=False)  
-
-    class Meta:
-        managed = False
-        db_table = 'gene_fams_EN_EC'
-
-
-class GeneFamsEnGos(models.Model):
-    gene = models.TextField(blank=False, null=False)  
-    annot = models.TextField(blank=False, null=False)  
+    @property
+    def gene_no(self):
+        try:
+            return self._gene_no
+        except AttributeError:
+            self._gene_no = int(re.search(r'_(\d+)$', self.gene).group(1))
+            return self._gene_no
 
     class Meta:
-        managed = False
-        db_table = 'gene_fams_EN_GOs'
+        db_table = 'mgc_gene'
 
-
-class GeneFamsEnKeggPathway(models.Model):
-    gene = models.TextField(blank=False, null=False)  
-    annot = models.TextField(blank=False, null=False)  
-
-    class Meta:
-        managed = False
-        db_table = 'gene_fams_EN_KEGG_Pathway'
-
-
-class GeneFamsEnKeggKo(models.Model):
-    gene = models.TextField(blank=False, null=False)  
-    annot = models.TextField(blank=False, null=False)  
+class KeggPathway(models.Model):
+    path = models.TextField(unique=True, blank=False, null=False,
+                            primary_key=True)
+    desc = models.TextField()
+    kos = models.ManyToManyField(KeggKO)
 
     class Meta:
-        managed = False
-        db_table = 'gene_fams_EN_KEGG_ko'
-
-
-class GeneFamsEnPfams(models.Model):
-    gene = models.TextField(blank=False, null=False)  
-    annot = models.TextField(blank=False, null=False)  
-
-    class Meta:
-        managed = False
-        db_table = 'gene_fams_EN_PFAMs'
-
-
-class GeneFamsEnRootOg(models.Model):
-    gene = models.TextField(blank=False, null=False)  
-    annot = models.TextField(blank=False, null=False)  
-
-    class Meta:
-        managed = False
-        db_table = 'gene_fams_EN_root_og'
-
-
-class GeneFamsEnTaxOg(models.Model):
-    gene = models.TextField(blank=False, null=False)  
-    annot = models.TextField(blank=False, null=False)  
-
-    class Meta:
-        managed = False
-        db_table = 'gene_fams_EN_tax_og'
-
-
-class GeneFamsKegg(models.Model):
-    gene = models.TextField(blank=False, null=False)  
-    annot = models.TextField(blank=False, null=False)  
-
-    class Meta:
-        managed = False
-        db_table = 'gene_fams_KEGG'
-
-
-class TaxonAnnots(models.Model):
-    gene = models.TextField(unique=True, blank=False, null=False)
-    tax_species = models.TextField(blank=True, null=True)
-    tax_genus = models.TextField(blank=True, null=True)
-    tax_family = models.TextField(blank=True, null=True)
-    tax_order = models.TextField(blank=True, null=True)
-    tax_class = models.TextField(blank=True, null=True)
-    tax_phylum = models.TextField(blank=True, null=True)
-    tax_domain = models.TextField(blank=True, null=True)
-    function = models.TextField(blank=True, null=True)
-    min_pct_id = models.FloatField(db_column='min_pct_ID', blank=False, null=False)  # Field name made lowercase.
-    hit_count = models.IntegerField(blank=False, null=False)
-    top_hit = models.TextField(blank=False, null=False)
-    top_pct_id = models.FloatField(db_column='top_pct_ID', blank=False, null=False)  # Field name made lowercase.
-    top_score = models.FloatField(blank=False, null=False)
-    top_desc = models.FloatField(blank=False, null=False)
-
-    class Meta:
-        managed = False
-        db_table = 'taxon_annots'
+        ordering = ["path"]
+        db_table = 'mgc_kegg_path'

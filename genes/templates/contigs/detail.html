@@ -1,0 +1,28 @@
+<h1>{{ contig.contig }}</h1>
+{% if error_message %}<p><strong>{{ error_message }}</strong></p>{% endif %}
+<ul>
+  <li><b>Length:</b> {{contig.length}} bp</li>
+  <li><b>GC:</b> {{contig.gc}}</li>
+  <li><b>Gene count:</b> {{contig.gene_count}}</li>
+    <table>
+        <th>
+            <td>Location</td>
+            <td>Frame</td>
+            <td>KEGG</td>
+            <td>EggNOG</td>
+            <td>Description</td>
+        </th>
+
+    {% for gene in contig.gene_set.all %}
+    <tr>
+        <td><a href="/genes/gene/{{gene.gene}}">Gene {{gene.gene_no}}</a></td>
+        <td>{{gene.contig_start}} - {{gene.contig_end}}</td>
+        <td>{{ gene.contig_frame }}</td>
+        <td>{{ gene.kegg_ko }}</td>
+        <td>{{ gene.egg_og }}</td>
+        <td>{{ gene.egg_desc }}</td>
+    </tr>
+    {% endfor %}
+    </table>
+
+</ul>

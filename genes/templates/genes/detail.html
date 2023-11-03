@@ -1,9 +1,14 @@
-{% csrf_token %}
-<h1>{{ genedata.gene }}</h1>
+<h1>{{ gene.gene }}</h1>
 {% if error_message %}<p><strong>{{ error_message }}</strong></p>{% endif %}
 <ul>
-  <li><b>Contig:</b> {{genedata.contig}}</li>
-  <li><b>Start:</b> {{genedata.contig_start}}</li>
-  <li><b>End:</b> {{genedata.contig_end}}</li>
-  <li><b>GC:</b> {{genedata.gc}}</li>
+  <li><b>Contig:</b> <a href="/genes/contig/{{gene.contig_id}}">{{gene.contig_id}}</a></li>
+  <li><b>Start:</b> {{gene.contig_start}}</li>
+  <li><b>End:</b> {{gene.contig_end}}</li>
+  <li><b>GC:</b> {{gene.gc}}</li>
+</ul>
+<h2>Annotations</h2>
+<ul>
+    <li><b>KEGG</b>: {{gene.kegg_ko}}</li>
+    <li><b>EggNOG</b>: {{gene.egg_og}}</li>
+    <li><b>Function</b>: {{gene.egg_desc}}</li>
 </ul>
