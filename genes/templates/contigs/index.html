@@ -1,6 +1,7 @@
+{% if error_message %}<p><strong>{{ error_message }}</strong></p>{% endif %}
 <ul>
 {% for contig in page_obj %}
-    <li> <b>Contig: </b><a href="/genes/contig/{{ contig.contig }}/">{{ contig.contig}}</a> </li>
+<li> <b>Contig: </b><a href="{% url 'genes:contig_detail' contig.contig %}">{{ contig.contig}}</a> </li>
 {% endfor %}
 </ul>
 

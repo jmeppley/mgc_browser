@@ -17,6 +17,9 @@ class Contig(models.Model):
 class KeggKO(models.Model):
     ko = models.TextField(unique=True, blank=False, null=False,
                           primary_key=True)
+    
+    def __str__(self):
+        return self.ko
 
     class Meta:
         db_table = 'mgc_kegg_ko'

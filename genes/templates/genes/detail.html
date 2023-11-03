@@ -1,14 +1,19 @@
-<h1>{{ gene.gene }}</h1>
+<h1>{{ rep.rep }}</h1>
 {% if error_message %}<p><strong>{{ error_message }}</strong></p>{% endif %}
-<ul>
-  <li><b>Contig:</b> <a href="/genes/contig/{{gene.contig_id}}">{{gene.contig_id}}</a></li>
-  <li><b>Start:</b> {{gene.contig_start}}</li>
-  <li><b>End:</b> {{gene.contig_end}}</li>
-  <li><b>GC:</b> {{gene.gc}}</li>
-</ul>
 <h2>Annotations</h2>
 <ul>
-    <li><b>KEGG</b>: {{gene.kegg_ko}}</li>
-    <li><b>EggNOG</b>: {{gene.egg_og}}</li>
-    <li><b>Function</b>: {{gene.egg_desc}}</li>
+    <li><b>KEGG</b>: {{rep.kegg_ko_id}}</li>
+    <li><b>EggNOG</b>: {{rep.egg_og}}</li>
+    <li><b>Function</b>: {{rep.egg_desc}}</li>
 </ul>
+<h2>Cluster members</h2>
+<table>
+    <th><td>Location in Contig</td><td>GC</td></th>
+    {% for gene in rep.gene_set.all %} 
+    <tr>
+        <td><a href="{% url 'genes:contig_detail' gene.contig_id %}">{{gene.gene}}</a></td>
+        <td> {{gene.contig_start}} - {{gene.contig_end}}</td>
+        <td> {{gene.gc}}</td>
+    </tr>
+    {% endfor %}
+</table>
