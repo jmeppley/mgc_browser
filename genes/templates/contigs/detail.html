@@ -18,7 +18,7 @@
         <td><a href="{% url 'genes:detail' gene.cluster_rep.rep %}">Gene {{gene.gene_no}}</a></td>
         <td>{{gene.contig_start}} - {{gene.contig_end}}</td>
         <td>{{ gene.contig_frame }}</td>
-        <td>{{ gene.cluster_rep.kegg_ko_id }}</td>
+        <td>{{ gene.cluster_rep.kegg_kos }}</td>
         <td>{{ gene.cluster_rep.egg_og }}</td>
         <td>{{ gene.cluster_rep.egg_desc }}</td>
     </tr>

@@ -30,10 +30,12 @@ class ClusterRep(models.Model):
                             null=False)
     egg_og = models.TextField(blank=True, null=True)
     egg_desc = models.TextField(blank=True, null=True)
-    kegg_ko = models.ForeignKey(KeggKO,
-                                to_field='ko',
-                                on_delete=models.PROTECT, 
+    kegg_ko = models.ManyToManyField(KeggKO,
                                 null=True)
+    @property
+    def kegg_kos(self):
+        return ";".join((str(k) for k in self.kegg_ko.all()))
+
     class Meta:
         db_table = 'mgc_cluster_rep'
 
