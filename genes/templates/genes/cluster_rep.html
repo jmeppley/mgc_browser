@@ -1,0 +1,8 @@
+{% load render_table from django_tables2 %}
+{% load crispy_forms_tags %}
+
+<!-- display the filter -->
+{% crispy filter.form filter.form.helper %}
+
+<!-- display the table -->
+{% render_table table %}
