@@ -1,28 +1,33 @@
-<h1>{{ contig.contig }}</h1>
-{% if error_message %}<p><strong>{{ error_message }}</strong></p>{% endif %}
-<ul>
-  <li><b>Length:</b> {{contig.length}} bp</li>
-  <li><b>GC:</b> {{contig.gc}}</li>
-  <li><b>Gene count:</b> {{contig.gene_count}}</li>
-    <table>
-        <th>
-            <td>Location</td>
-            <td>Frame</td>
-            <td>KEGG</td>
-            <td>EggNOG</td>
-            <td>Description</td>
-        </th>
+{% extends "../base/base.html" %}
+{% block title %}Aloha 3.0 gene cluster representatives{% endblock %}
 
-    {% for gene in contig.gene_set.all %}
-    <tr>
-        <td><a href="{% url 'genes:detail' gene.cluster_rep.rep %}">Gene {{gene.gene_no}}</a></td>
-        <td>{{gene.contig_start}} - {{gene.contig_end}}</td>
-        <td>{{ gene.contig_frame }}</td>
-        <td>{{ gene.cluster_rep.kegg_kos }}</td>
-        <td>{{ gene.cluster_rep.egg_og }}</td>
-        <td>{{ gene.cluster_rep.egg_desc }}</td>
-    </tr>
-    {% endfor %}
-    </table>
+{% block content %}
+    <h1>{{ contig.contig }}</h1>
+    {% if error_message %}<p><strong>{{ error_message }}</strong></p>{% endif %}
+    <ul>
+      <li><b>Length:</b> {{contig.length}} bp</li>
+      <li><b>GC:</b> {{contig.gc}}</li>
+      <li><b>Gene count:</b> {{contig.gene_count}}</li>
+        <table>
+            <th>
+                <td>Location</td>
+                <td>Frame</td>
+                <td>KEGG</td>
+                <td>EggNOG</td>
+                <td>Description</td>
+            </th>
 
-</ul>
+        {% for gene in contig.gene_set.all %}
+        <tr>
+            <td><a href="{% url 'genes:detail' gene.cluster_rep.rep %}">Gene {{gene.gene_no}}</a></td>
+            <td>{{gene.contig_start}} - {{gene.contig_end}}</td>
+            <td>{{ gene.contig_frame }}</td>
+            <td>{{ gene.cluster_rep.kegg_kos }}</td>
+            <td>{{ gene.cluster_rep.egg_og }}</td>
+            <td>{{ gene.cluster_rep.egg_desc }}</td>
+        </tr>
+        {% endfor %}
+        </table>
+
+    </ul>
+{% endblock %}

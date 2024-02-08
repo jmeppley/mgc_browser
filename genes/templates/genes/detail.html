@@ -1,3 +1,7 @@
+{% extends "../base/base.html" %}
+{% block title %}Aloha 3.0 gene cluster representatives{% endblock %}
+
+{% block content %}
 <h1>{{ rep.rep }}</h1>
 {% if error_message %}<p><strong>{{ error_message }}</strong></p>{% endif %}
 <h2>Annotations</h2>
@@ -17,3 +21,5 @@
     </tr>
     {% endfor %}
 </table>
+
+{% endblock %}

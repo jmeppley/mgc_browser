@@ -21,6 +21,7 @@ class FilteredSingleTableView(SingleTableMixin, FilterView):
         return filterset
 
 class ClusterRepView(FilteredSingleTableView):
+    " URL: /genes/reps/"
     template_name = 'genes/cluster_rep.html'
     table_class = ClusterRepTable
     paginate_by = 25
@@ -32,24 +33,28 @@ def debug(request):
     return HttpResponse("Done debugging")
 
 class IndexView(generic.ListView):
-    " ListView has built in pagination"
+    """  URL: /genes/
+    ListView has built in pagination """
     paginate_by = 10
     model = ClusterRep
     template_name = "genes/index.html"
 
 class DetailView(generic.DetailView):
-    """ Let's link the genes in contigs to their cluster rep """
+    """ URL: /genes/gene/{pk}
+    Let's link the genes in contigs to their cluster rep """
     model = ClusterRep
     template_name = "genes/detail.html"
     context_object_name = "rep"
     
 class ContigsView(generic.ListView):
-    " ListView has built in pagination"
+    """ URL: /genes/contigs/
+    ListView has built in pagination"""
     paginate_by = 10
     model = Contig
     template_name = "contigs/index.html"
 
 class ContigView(generic.DetailView):
+    " URL: /genes/contig/{pk} "
     model = Contig
     template_name = "contigs/detail.html"
     context_object_name = "contig"

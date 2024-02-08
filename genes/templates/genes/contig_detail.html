@@ -1,8 +1,0 @@
-{% csrf_token %}
-<h1>{{ contigdata.contig }}</h1>
-{% if error_message %}<p><strong>{{ error_message }}</strong></p>{% endif %}
-<ul>
-  <li><b>Length:</b> {{contigdata.length}} bp</li>
-  <li><b>GC:</b> {{contigdata.gc}}</li>
-  <li><b>Gene count:</b> {{contigdata.gene_count}}</li>
-</ul>
