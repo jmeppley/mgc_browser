@@ -4,11 +4,11 @@ from django.urls import reverse
 from django.views import generic
 
 from django_filters.views import FilterView
-from django_tables2 import SingleTableMixin
+from django_tables2 import SingleTableMixin, SingleTableView
 
 from .models import Gene, Contig, ClusterRep
 from .filters import ClusterRepFilter
-from .tables import ClusterRepTable
+from .tables import ClusterRepTable, ContigTable
 from .forms import ClusterRepFilterFormHelper
 
 class FilteredSingleTableView(SingleTableMixin, FilterView):
@@ -28,6 +28,14 @@ class ClusterRepView(FilteredSingleTableView):
     filterset_class = ClusterRepFilter
     formhelper_class = ClusterRepFilterFormHelper
 
+class ContigsView(SingleTableView):
+    """ URL: /genes/contigs/
+    Now using django-tables2 """
+    template_name = "contigs/index.html"
+    paginate_by = 25
+    table_class = ContigTable
+    model = Contig
+
 def debug(request):
     breakpoint()
     return HttpResponse("Done debugging")
@@ -45,13 +53,6 @@ class DetailView(generic.DetailView):
     model = ClusterRep
     template_name = "genes/detail.html"
     context_object_name = "rep"
-    
-class ContigsView(generic.ListView):
-    """ URL: /genes/contigs/
-    ListView has built in pagination"""
-    paginate_by = 10
-    model = Contig
-    template_name = "contigs/index.html"
 
 class ContigView(generic.DetailView):
     " URL: /genes/contig/{pk} "
