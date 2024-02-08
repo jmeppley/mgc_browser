@@ -17,6 +17,8 @@ class Contig(models.Model):
 class KeggKO(models.Model):
     ko = models.TextField(unique=True, blank=False, null=False,
                           primary_key=True)
+    name = models.TextField(blank=True, null=True)
+    desc = models.TextField(blank=True, null=True)
     
     def __str__(self):
         return self.ko
@@ -30,8 +32,7 @@ class ClusterRep(models.Model):
                             null=False)
     egg_og = models.TextField(blank=True, null=True)
     egg_desc = models.TextField(blank=True, null=True)
-    kegg_ko_set = models.ManyToManyField(KeggKO,
-                                null=True)
+    kegg_ko_set = models.ManyToManyField(KeggKO)
     @property
     def kegg_kos(self):
         return ";".join((str(k) for k in self.kegg_ko_set.all()))

@@ -1,0 +1,584 @@
+K12527|putative selenate reductase [EC:1.97.1.9]|ygfK
+K02200|cytochrome c-type biogenesis protein CcmH|ccmH
+K06168|tRNA-2-methylthio-N6-dimethylallyladenosine synthase [EC:2.8.4.3]|miaB
+K23264|phosphoribosylformylglycinamidine synthase subunit PurS [EC:6.3.5.3]|purS
+K02952|small subunit ribosomal protein S13|RP-S13, rpsM
+K00979|3-deoxy-manno-octulosonate cytidylyltransferase (CMP-KDO synthetase) [EC:2.7.7.38]|kdsB
+K01256|aminopeptidase N [EC:3.4.11.2]|pepN
+K00658|2-oxoglutarate dehydrogenase E2 component (dihydrolipoamide succinyltransferase) [EC:2.3.1.61]|DLST, sucB
+K02011|iron(III) transport system permease protein|afuB, fbpB
+K15724|iron-sulfur cluster insertion protein|erpA
+K07101|uncharacterized protein|K07101
+K06178|23S rRNA pseudouridine2605 synthase [EC:5.4.99.22]|rluB
+K02372|3-hydroxyacyl-[acyl-carrier-protein] dehydratase [EC:4.2.1.59]|fabZ
+K16842|allantoinase [EC:3.5.2.5]|hpxB
+K07460|putative endonuclease|yraN
+K02911|large subunit ribosomal protein L32|RP-L32, MRPL32, rpmF
+K07642|two-component system, OmpR family, sensor histidine kinase BaeS [EC:2.7.13.3]|baeS, smeS
+K19312|acetyl-CoA/propionyl-CoA carboxylase carboxyl transferase subunit [EC:6.4.1.2 6.4.1.3 2.1.3.15]|pccB
+K01679|fumarate hydratase, class II [EC:4.2.1.2]|E4.2.1.2B, fumC, FH
+K00793|riboflavin synthase [EC:2.5.1.9]|ribE, RIB5
+K18289|itaconate CoA-transferase [EC:2.8.3.- 2.8.3.22]|ict-P
+K01142|exodeoxyribonuclease III [EC:3.1.11.2]|E3.1.11.2, xthA
+K08998|uncharacterized protein|K08998
+K00641|homoserine O-acetyltransferase/O-succinyltransferase [EC:2.3.1.31 2.3.1.46]|metX
+K02433|aspartyl-tRNA(Asn)/glutamyl-tRNA(Gln) amidotransferase subunit A [EC:6.3.5.6 6.3.5.7]|gatA, QRSL1
+K03644|lipoyl synthase [EC:2.8.1.8]|lipA, LIAS, LIP1, LIP5
+K02036|phosphate transport system ATP-binding protein [EC:7.3.2.1]|pstB
+K21162|enediyne biosynthesis protein E4|sgcE4, ncsE4, kedE4
+K01633|7,8-dihydroneopterin aldolase/epimerase/oxygenase [EC:4.1.2.25 5.1.99.8 1.13.11.81]|folB
+K09749|uncharacterized protein|K09749
+K14445|solute carrier family 13 (sodium-dependent dicarboxylate transporter), member 2/3/5|SLC13A2_3_5
+K03536|ribonuclease P protein component [EC:3.1.26.5]|rnpA
+K11050|multidrug/hemolysin transport system ATP-binding protein|ABC-2.CYL.A, cylA
+K03424|TatD DNase family protein [EC:3.1.21.-]|tatD
+K18534|MPBQ/MSBQ methyltransferase [EC:2.1.1.295]|K18534
+K04085|tRNA 2-thiouridine synthesizing protein A [EC:2.8.1.-]|tusA, sirA
+K02902|large subunit ribosomal protein L28|RP-L28, MRPL28, rpmB
+K00249|acyl-CoA dehydrogenase [EC:1.3.8.7]|ACADM, acd
+K02291|15-cis-phytoene synthase [EC:2.5.1.32]|crtB
+K00981|phosphatidate cytidylyltransferase [EC:2.7.7.41]|E2.7.7.41, CDS1, CDS2, cdsA
+K00046|gluconate 5-dehydrogenase [EC:1.1.1.69]|idnO
+K02000|glycine betaine/proline transport system ATP-binding protein [EC:7.6.2.9]|proV
+K13075|N-acyl homoserine lactone hydrolase [EC:3.1.1.81]|ahlD, aiiA, attM, blcC
+K12979|beta-hydroxylase [EC:1.14.11.-]|lpxO
+K01768|adenylate cyclase [EC:4.6.1.1]|E4.6.1.1
+K00261|glutamate dehydrogenase (NAD(P)+) [EC:1.4.1.3]|GLUD1_2, gdhA
+K07729|putative transcriptional regulator|K07729
+K13821|RHH-type transcriptional regulator, proline utilization regulon repressor / proline dehydrogenase / delta 1-pyrroline-5-carboxylate dehydrogenase [EC:1.5.5.2 1.2.1.88]|putA
+K02056|simple sugar transport system ATP-binding protein [EC:7.5.2.-]|ABC.SS.A
+K10914|CRP/FNR family transcriptional regulator, cyclic AMP receptor protein|crp
+K06287|septum formation protein|maf
+K01448|N-acetylmuramoyl-L-alanine amidase [EC:3.5.1.28]|amiABC
+K18334|L-fuconate dehydratase [EC:4.2.1.68]|fucD
+K22025|D-erythronate 2-dehydrogenase [EC:1.1.1.410]|denD
+K00111|glycerol-3-phosphate dehydrogenase [EC:1.1.5.3]|glpA, glpD
+K00167|2-oxoisovalerate dehydrogenase E1 component beta subunit [EC:1.2.4.4]|BCKDHB, bkdA2
+K03177|tRNA pseudouridine55 synthase [EC:5.4.99.25]|truB, PUS4, TRUB1
+K02037|phosphate transport system permease protein|pstC
+K21618|(R)-2-hydroxyglutarate---pyruvate transhydrogenase [EC:1.1.99.40]|DLD3
+K00526|ribonucleoside-diphosphate reductase beta chain [EC:1.17.4.1]|E1.17.4.1B, nrdB, nrdF
+K02039|phosphate transport system protein|phoU
+K00872|homoserine kinase [EC:2.7.1.39]|thrB
+K02110|F-type H+-transporting ATPase subunit c|ATPF0C, atpE
+K10823|oligopeptide transport system ATP-binding protein|oppF
+K03979|GTPase [EC:3.6.5.-]|obgE, cgtA, MTG2
+K07664|two-component system, OmpR family, response regulator BaeR|baeR, smeR
+K00648|3-oxoacyl-[acyl-carrier-protein] synthase III [EC:2.3.1.180]|fabH
+K08675|ATP-dependent Lon protease [EC:3.4.21.53]|PRSS15, PIM1
+K11076|putrescine transport system ATP-binding protein [EC:7.6.2.16]|potG
+K02600|transcription termination/antitermination protein NusA|nusA
+K08738|cytochrome c|CYC
+K01826|5-carboxymethyl-2-hydroxymuconate isomerase [EC:5.3.3.10]|hpaF, hpcD
+K15783|ectoine hydrolase [EC:3.5.4.44]|doeA
+K01918|pantoate--beta-alanine ligase [EC:6.3.2.1]|panC
+K07152|protein SCO1|SCO1
+K01997|branched-chain amino acid transport system permease protein|livH
+K03602|exodeoxyribonuclease VII small subunit [EC:3.1.11.6]|xseB
+K03089|RNA polymerase sigma-32 factor|rpoH
+K00239|succinate dehydrogenase / fumarate reductase, flavoprotein subunit [EC:1.3.5.1 1.3.5.4]|sdhA, frdA
+K09699|2-oxoisovalerate dehydrogenase E2 component (dihydrolipoyl transacylase) [EC:2.3.1.168]|DBT, bkdB
+K00309|dimethylglycine oxidase [EC:1.5.3.10]|dmg
+K19701|aminopeptidase YwaD [EC:3.4.11.6 3.4.11.10]|ywaD
+K01825|3-hydroxyacyl-CoA dehydrogenase / enoyl-CoA hydratase / 3-hydroxybutyryl-CoA epimerase / enoyl-CoA isomerase [EC:1.1.1.35 4.2.1.17 5.1.2.3 5.3.3.8]|fadB
+K02259|cytochrome c oxidase assembly protein subunit 15|COX15, ctaA
+K02002|glycine betaine/proline transport system substrate-binding protein|proX
+K02348|ElaA protein|elaA
+K23536|general nucleoside transport system permease protein|nupC
+K09903|uridylate kinase [EC:2.7.4.22]|pyrH
+K02010|iron(III) transport system ATP-binding protein [EC:7.2.2.7]|afuC, fbpC
+K02666|type IV pilus assembly protein PilQ|pilQ
+K01247|DNA-3-methyladenine glycosylase II [EC:3.2.2.21]|alkA
+K11358|aspartate aminotransferase [EC:2.6.1.1]|yhdR
+K10440|ribose transport system permease protein|rbsC
+K00483|4-hydroxyphenylacetate 3-monooxygenase [EC:1.14.14.9]|hpaB
+K01966|propionyl-CoA carboxylase beta chain [EC:6.4.1.3 2.1.3.15]|PCCB, pccB
+K00145|N-acetyl-gamma-glutamyl-phosphate reductase [EC:1.2.1.38]|argC
+K02523|octaprenyl-diphosphate synthase [EC:2.5.1.90]|ispB
+K00827|alanine-glyoxylate transaminase / (R)-3-amino-2-methylpropionate-pyruvate transaminase [EC:2.6.1.44 2.6.1.40]|AGXT2
+K02933|large subunit ribosomal protein L6|RP-L6, MRPL6, rplF
+K09823|Fur family transcriptional regulator, zinc uptake regulator|zur
+K01951|GMP synthase (glutamine-hydrolysing) [EC:6.3.5.2]|guaA, GMPS
+K02040|phosphate transport system substrate-binding protein|pstS
+K08997|serine/tyrosine/threonine adenylyltransferase [EC:2.7.7.-]|SELENOO, selO
+K14652|3,4-dihydroxy 2-butanone 4-phosphate synthase / GTP cyclohydrolase II [EC:4.1.99.12 3.5.4.25]|ribBA
+K01874|methionyl-tRNA synthetase [EC:6.1.1.10]|MARS, metG
+K07068|uncharacterized protein|K07068
+K11753|riboflavin kinase / FMN adenylyltransferase [EC:2.7.1.26 2.7.7.2]|ribF
+K03466|DNA segregation ATPase FtsK/SpoIIIE, S-DNA-T family|ftsK, spoIIIE
+K00340|NADH-quinone oxidoreductase subunit K [EC:7.1.1.2]|nuoK
+K17206|putative xylitol transport system permease protein|xltB
+K09825|Fur family transcriptional regulator, peroxide stress response regulator|perR
+K01915|glutamine synthetase [EC:6.3.1.2]|glnA, GLUL
+K01875|seryl-tRNA synthetase [EC:6.1.1.11]|SARS, serS
+K11645|fructose-bisphosphate aldolase, class I [EC:4.1.2.13]|fbaB
+K01996|branched-chain amino acid transport system ATP-binding protein|livF
+K07304|peptide-methionine (S)-S-oxide reductase [EC:1.8.4.11]|msrA
+K07030|uncharacterized protein|K07030
+K02884|large subunit ribosomal protein L19|RP-L19, MRPL19, rplS
+K00930|acetylglutamate kinase [EC:2.7.2.8]|argB
+K01716|3-hydroxyacyl-[acyl-carrier protein] dehydratase / trans-2-decenoyl-[acyl-carrier protein] isomerase [EC:4.2.1.59 5.3.3.14]|fabA
+K10780|enoyl-[acyl-carrier protein] reductase III [EC:1.3.1.104]|fabL
+K06351|inhibitor of KinA|kipI
+K16165|fumarylpyruvate hydrolase [EC:3.7.1.20]|nagK
+K00471|gamma-butyrobetaine dioxygenase [EC:1.14.11.1]|BBOX1
+K00065|2-dehydro-3-deoxy-D-gluconate 5-dehydrogenase [EC:1.1.1.127]|kduD
+K00799|glutathione S-transferase [EC:2.5.1.18]|GST, gst
+K03217|YidC/Oxa1 family membrane protein insertase|yidC, spoIIIJ, OXA1, ccfA
+K00817|histidinol-phosphate aminotransferase [EC:2.6.1.9]|hisC
+K02262|cytochrome c oxidase subunit 3|COX3
+K04084|thioredoxin:protein disulfide reductase [EC:1.8.4.16]|dsbD, dipZ
+K05592|ATP-dependent RNA helicase DeaD [EC:3.6.4.13]|deaD, cshA
+K01714|4-hydroxy-tetrahydrodipicolinate synthase [EC:4.3.3.7]|dapA
+K01432|arylformamidase [EC:3.5.1.9]|AFMID
+K01604|methylmalonyl-CoA decarboxylase subunit alpha [EC:7.2.4.3]|mmdA
+K11175|phosphoribosylglycinamide formyltransferase 1 [EC:2.1.2.2]|purN
+K11531|lsr operon transcriptional repressor|lsrR
+K02075|zinc/manganese transport system permease protein|ABC.ZM.P
+K15059|2-aminophenol/2-amino-5-chlorophenol 1,6-dioxygenase subunit beta [EC:1.13.11.74 1.13.11.76]|amnB
+K01858|myo-inositol-1-phosphate synthase [EC:5.5.1.4]|INO1, ISYNA1
+K21478|poly-beta-1,6-N-acetyl-D-glucosamine N-deacetylase [EC:3.5.1.-]|icaB
+K17686|P-type Cu+ transporter [EC:7.2.2.8]|copA, ctpA, ATP7
+K00820|glutamine---fructose-6-phosphate transaminase (isomerizing) [EC:2.6.1.16]|glmS, GFPT
+K02034|peptide/nickel transport system permease protein|ABC.PE.P1
+K02519|translation initiation factor IF-2|infB, MTIF2
+K01637|isocitrate lyase [EC:4.1.3.1]|E4.1.3.1, aceA
+K00796|dihydropteroate synthase [EC:2.5.1.15]|folP
+K07503|endonuclease [EC:3.1.-.-]|nucS
+K21572|starch-binding outer membrane protein, SusD/RagB family|susD
+K15866|2-(1,2-epoxy-1,2-dihydrophenyl)acetyl-CoA isomerase [EC:5.3.3.18]|paaG
+K07116|acyl-homoserine-lactone acylase [EC:3.5.1.97]|pvdQ, quiP
+K00762|orotate phosphoribosyltransferase [EC:2.4.2.10]|pyrE
+K00823|4-aminobutyrate aminotransferase [EC:2.6.1.19]|puuE
+K21883|2-dehydro-3-deoxy-L-rhamnonate dehydrogenase (NAD+) [EC:1.1.1.401]|lra5
+K01426|amidase [EC:3.5.1.4]|E3.5.1.4, amiE
+K09817|zinc transport system ATP-binding protein [EC:7.2.2.20]|znuC
+K00339|NADH-quinone oxidoreductase subunit J [EC:7.1.1.2]|nuoJ
+K01704|3-isopropylmalate/(R)-2-methylmalate dehydratase small subunit [EC:4.2.1.33 4.2.1.35]|leuD, IPMI-S
+K01464|dihydropyrimidinase [EC:3.5.2.2]|DPYS, dht, hydA
+K00215|4-hydroxy-tetrahydrodipicolinate reductase [EC:1.17.1.8]|dapB
+K00058|D-3-phosphoglycerate dehydrogenase / 2-oxoglutarate reductase [EC:1.1.1.95 1.1.1.399]|serA, PHGDH
+K03786|3-dehydroquinate dehydratase II [EC:4.2.1.10]|aroQ, qutE
+K21416|acetoin:2,6-dichlorophenolindophenol oxidoreductase subunit alpha [EC:1.1.1.-]|acoA
+K02012|iron(III) transport system substrate-binding protein|afuA, fbpA
+K04487|cysteine desulfurase [EC:2.8.1.7]|iscS, NFS1
+K02909|large subunit ribosomal protein L31|RP-L31, rpmE
+K22303|alpha-ketoglutarate-dependent sulfate ester dioxygenase [EC:1.14.11.-]|atsK
+K00140|malonate-semialdehyde dehydrogenase (acetylating) / methylmalonate-semialdehyde dehydrogenase [EC:1.2.1.18 1.2.1.27]|mmsA, iolA, ALDH6A1
+K07107|acyl-CoA thioester hydrolase [EC:3.1.2.-]|ybgC
+K06942|ribosome-binding ATPase|ychF
+K01759|lactoylglutathione lyase [EC:4.4.1.5]|GLO1, gloA
+K09013|Fe-S cluster assembly ATP-binding protein|sufC
+K10206|LL-diaminopimelate aminotransferase [EC:2.6.1.83]|E2.6.1.83
+K00962|polyribonucleotide nucleotidyltransferase [EC:2.7.7.8]|pnp, PNPT1
+K00525|ribonucleoside-diphosphate reductase alpha chain [EC:1.17.4.1]|E1.17.4.1A, nrdA, nrdE
+K06902|MFS transporter, UMF1 family|UMF1
+K13789|geranylgeranyl diphosphate synthase, type II [EC:2.5.1.1 2.5.1.10 2.5.1.29]|GGPS
+K00242|succinate dehydrogenase / fumarate reductase, membrane anchor subunit|sdhD, frdD
+K00764|amidophosphoribosyltransferase [EC:2.4.2.14]|purF, PPAT
+K05802|potassium-dependent mechanosensitive channel|mscK, kefA, aefA
+K06442|23S rRNA (cytidine1920-2'-O)/16S rRNA (cytidine1409-2'-O)-methyltransferase [EC:2.1.1.226 2.1.1.227]|tlyA
+K03336|3D-(3,5/4)-trihydroxycyclohexane-1,2-dione acylhydrolase (decyclizing) [EC:3.7.1.22]|iolD
+K00789|S-adenosylmethionine synthetase [EC:2.5.1.6]|metK
+K08305|membrane-bound lytic murein transglycosylase B [EC:4.2.2.-]|mltB
+K00950|2-amino-4-hydroxy-6-hydroxymethyldihydropteridine diphosphokinase [EC:2.7.6.3]|folK
+K00499|choline monooxygenase [EC:1.14.15.7]|CMO
+K07735|putative transcriptional regulator|algH
+K12282|MSHA biogenesis protein MshL|mshL
+K10255|acyl-lipid omega-6 desaturase (Delta-12 desaturase) [EC:1.14.19.23 1.14.19.45]|FAD6, desA
+K00325|H+-translocating NAD(P) transhydrogenase subunit beta [EC:1.6.1.2 7.1.1.1]|pntB
+K00873|pyruvate kinase [EC:2.7.1.40]|PK, pyk
+K05607|methylglutaconyl-CoA hydratase [EC:4.2.1.18]|AUH
+K08300|ribonuclease E [EC:3.1.26.12]|rne
+K00773|queuine tRNA-ribosyltransferase [EC:2.4.2.29]|tgt, QTRT1
+K00384|thioredoxin reductase (NADPH) [EC:1.8.1.9]|trxB, TRR
+K01998|branched-chain amino acid transport system permease protein|livM
+K07315|phosphoserine phosphatase RsbU/P [EC:3.1.3.3]|rsbU_P
+K07335|basic membrane protein A and related proteins|bmpA, bmpB, tmpC
+K00805|heptaprenyl diphosphate synthase [EC:2.5.1.30]|hepST
+K06204|DnaK suppressor protein|dksA
+K13796|tricarballylate dehydrogenase|cobZ, tcuA
+K13893|microcin C transport system substrate-binding protein|yejA
+K00097|4-hydroxythreonine-4-phosphate dehydrogenase [EC:1.1.1.262]|pdxA
+K11073|putrescine transport system substrate-binding protein|potF
+K01866|tyrosyl-tRNA synthetase [EC:6.1.1.1]|YARS, tyrS
+K09748|ribosome maturation factor RimP|rimP
+K00174|2-oxoglutarate/2-oxoacid ferredoxin oxidoreductase subunit alpha [EC:1.2.7.3 1.2.7.11]|korA, oorA, oforA
+K00852|ribokinase [EC:2.7.1.15]|rbsK, RBKS
+K23270|phosphoribosylformylglycinamidine synthase subunit PurSL [EC:6.3.5.3]|purSL
+K01082|3'(2'), 5'-bisphosphate nucleotidase [EC:3.1.3.7]|cysQ, MET22, BPNT1
+K23265|phosphoribosylformylglycinamidine synthase subunit PurQ / glutaminase [EC:6.3.5.3 3.5.1.2]|purQ
+K07636|two-component system, OmpR family, phosphate regulon sensor histidine kinase PhoR [EC:2.7.13.3]|phoR
+K00554|tRNA (guanine37-N1)-methyltransferase [EC:2.1.1.228]|trmD
+K03529|chromosome segregation protein|smc
+K00605|aminomethyltransferase [EC:2.1.2.10]|gcvT, AMT
+K00382|dihydrolipoamide dehydrogenase [EC:1.8.1.4]|DLD, lpd, pdhD
+K01736|chorismate synthase [EC:4.2.3.5]|aroC
+K11381|2-oxoisovalerate dehydrogenase E1 component [EC:1.2.4.4]|bkdA
+K01999|branched-chain amino acid transport system substrate-binding protein|livK
+K11102|proton glutamate symport protein|gltP, gltT
+K03307|solute:Na+ symporter, SSS family|TC.SSS
+K03703|excinuclease ABC subunit C|uvrC
+K03079|L-ribulose-5-phosphate 3-epimerase [EC:5.1.3.22]|ulaE, sgaU, sgbU
+K00324|H+-translocating NAD(P) transhydrogenase subunit alpha [EC:1.6.1.2 7.1.1.1]|pntA
+K02014|iron complex outermembrane recepter protein|TC.FEV.OM
+K08976|putative membrane protein|K08976
+K00451|homogentisate 1,2-dioxygenase [EC:1.13.11.5]|HGD, hmgA
+K01628|L-fuculose-phosphate aldolase [EC:4.1.2.17]|fucA
+K03366|meso-butanediol dehydrogenase / (S,S)-butanediol dehydrogenase / diacetyl reductase [EC:1.1.1.- 1.1.1.76 1.1.1.304]|butA, budC
+K01638|malate synthase [EC:2.3.3.9]|aceB, glcB
+K01799|maleate isomerase [EC:5.2.1.1]|nicE, maiA
+K02509|2-oxo-hept-3-ene-1,7-dioate hydratase [EC:4.2.1.-]|hpaH
+K00609|aspartate carbamoyltransferase catalytic subunit [EC:2.1.3.2]|pyrB, PYR2
+K06907|uncharacterized protein|K06907
+K00275|pyridoxamine 5'-phosphate oxidase [EC:1.4.3.5]|pdxH, PNPO
+K03310|alanine or glycine:cation symporter, AGCS family|TC.AGCS
+K03655|ATP-dependent DNA helicase RecG [EC:3.6.4.12]|recG
+K01698|porphobilinogen synthase [EC:4.2.1.24]|hemB, ALAD
+K02343|DNA polymerase III subunit gamma/tau [EC:2.7.7.7]|dnaX
+K00626|acetyl-CoA C-acetyltransferase [EC:2.3.1.9]|ACAT, atoB
+K18604|acetyl-CoA/propionyl-CoA carboxylase [EC:6.4.1.2 6.4.1.3 2.1.3.15]|K18604
+K01955|carbamoyl-phosphate synthase large subunit [EC:6.3.5.5]|carB, CPA2
+K00858|NAD+ kinase [EC:2.7.1.23]|ppnK, NADK
+K03426|NAD+ diphosphatase [EC:3.6.1.22]|E3.6.1.22, NUDT12, nudC
+K00600|glycine hydroxymethyltransferase [EC:2.1.2.1]|glyA, SHMT
+K10439|ribose transport system substrate-binding protein|rbsB
+K02067|phospholipid/cholesterol/gamma-HCH transport system substrate-binding protein|mlaD, linM
+K04075|tRNA(Ile)-lysidine synthase [EC:6.3.4.19]|tilS, mesJ
+K07516|3-hydroxyacyl-CoA dehydrogenase [EC:1.1.1.35]|fadN
+K21401|menaquinone-9 beta-reductase [EC:1.3.99.38]|menJ
+K01995|branched-chain amino acid transport system ATP-binding protein|livG
+K00995|CDP-diacylglycerol---glycerol-3-phosphate 3-phosphatidyltransferase [EC:2.7.8.5]|pgsA, PGS1
+K03782|catalase-peroxidase [EC:1.11.1.21]|katG
+K00147|glutamate-5-semialdehyde dehydrogenase [EC:1.2.1.41]|proA
+K04080|molecular chaperone IbpA|ibpA
+K12661|L-rhamnonate dehydratase [EC:4.2.1.90]|LRA3, rhmD
+K00020|3-hydroxyisobutyrate dehydrogenase [EC:1.1.1.31]|HIBADH, mmsB
+K03773|FKBP-type peptidyl-prolyl cis-trans isomerase FklB [EC:5.2.1.8]|fklB
+K00175|2-oxoglutarate/2-oxoacid ferredoxin oxidoreductase subunit beta [EC:1.2.7.3 1.2.7.11]|korB, oorB, oforB
+K01945|phosphoribosylamine---glycine ligase [EC:6.3.4.13]|purD
+K01338|ATP-dependent Lon protease [EC:3.4.21.53]|lon
+K11070|spermidine/putrescine transport system permease protein|potC
+K01011|thiosulfate/3-mercaptopyruvate sulfurtransferase [EC:2.8.1.1 2.8.1.2]|TST, MPST, sseA
+K00912|tetraacyldisaccharide 4'-kinase [EC:2.7.1.130]|lpxK
+K14981|two-component system, OmpR family, response regulator ChvI|chvI
+K15792|MurE/MurF fusion protein [EC:6.3.2.13 6.3.2.10]|murEF
+K03527|4-hydroxy-3-methylbut-2-en-1-yl diphosphate reductase [EC:1.17.7.4]|ispH, lytB
+K03892|ArsR family transcriptional regulator, arsenate/arsenite/antimonite-responsive transcriptional repressor|arsR
+K01952|phosphoribosylformylglycinamidine synthase [EC:6.3.5.3]|PFAS, purL
+K22515|formate dehydrogenase beta subunit [EC:1.17.1.9]|fdwB
+K02431|L-fucose mutarotase [EC:5.1.3.29]|fucU, FUOM
+K02357|elongation factor Ts|tsf, TSFM
+K10218|4-hydroxy-4-methyl-2-oxoglutarate aldolase [EC:4.1.3.17]|ligK, galC
+K06901|adenine/guanine/hypoxanthine permease|pbuG, azgA, ghxP, ghxQ, adeQ
+K17486|dimethylsulfoniopropionate demethylase [EC:2.1.1.269]|dmdA
+K01924|UDP-N-acetylmuramate--alanine ligase [EC:6.3.2.8]|murC
+K00128|aldehyde dehydrogenase (NAD+) [EC:1.2.1.3]|ALDH
+K02886|large subunit ribosomal protein L2|RP-L2, MRPL2, rplB
+K00241|succinate dehydrogenase / fumarate reductase, cytochrome b subunit|sdhC, frdC
+K02967|small subunit ribosomal protein S2|RP-S2, MRPS2, rpsB
+K00970|poly(A) polymerase [EC:2.7.7.19]|pcnB
+K04518|prephenate dehydratase [EC:4.2.1.51]|pheA2
+K06443|lycopene beta-cyclase [EC:5.5.1.19]|lcyB, crtL1, crtY
+K21817|beta-carotene 15,15'-dioxygenase [EC:1.13.11.63]|blh
+K02035|peptide/nickel transport system substrate-binding protein|ABC.PE.S
+K02108|F-type H+-transporting ATPase subunit a|ATPF0A, atpB
+K00230|menaquinone-dependent protoporphyrinogen oxidase [EC:1.3.5.3]|hemG
+K11069|spermidine/putrescine transport system substrate-binding protein|potD
+K07003|uncharacterized protein|K07003
+K00632|acetyl-CoA acyltransferase [EC:2.3.1.16]|fadA, fadI
+K02838|ribosome recycling factor|frr, MRRF, RRF
+K00303|sarcosine oxidase, subunit beta [EC:1.5.3.1]|soxB
+K01000|phospho-N-acetylmuramoyl-pentapeptide-transferase [EC:2.7.8.13]|mraY
+K01939|adenylosuccinate synthase [EC:6.3.4.4]|purA, ADSS
+K02956|small subunit ribosomal protein S15|RP-S15, MRPS15, rpsO
+K01596|phosphoenolpyruvate carboxykinase (GTP) [EC:4.1.1.32]|E4.1.1.32, pckA, PCK
+K03525|type III pantothenate kinase [EC:2.7.1.33]|coaX
+K10563|formamidopyrimidine-DNA glycosylase [EC:3.2.2.23 4.2.99.18]|mutM, fpg
+K03671|thioredoxin 1|trxA
+K05713|2,3-dihydroxyphenylpropionate 1,2-dioxygenase [EC:1.13.11.16]|mhpB
+K03119|taurine dioxygenase [EC:1.14.11.17]|tauD
+K06147|ATP-binding cassette, subfamily B, bacterial|ABCB-BAC
+K02032|peptide/nickel transport system ATP-binding protein|ddpF
+K00760|hypoxanthine phosphoribosyltransferase [EC:2.4.2.8]|hprT, hpt, HPRT1
+K00387|sulfite oxidase [EC:1.8.3.1]|SUOX
+K00812|aspartate aminotransferase [EC:2.6.1.1]|aspB
+K01652|acetolactate synthase I/II/III large subunit [EC:2.2.1.6]|E2.2.1.6L, ilvB, ilvG, ilvI
+K01738|cysteine synthase [EC:2.5.1.47]|cysK
+K23256|NADPH-dependent curcumin reductase [EC:1.3.1.-]|curA
+K00304|sarcosine oxidase, subunit delta [EC:1.5.3.1]|soxD
+K01465|dihydroorotase [EC:3.5.2.3]|URA4, pyrC
+K06925|tRNA threonylcarbamoyladenosine biosynthesis protein TsaE|tsaE
+K00860|adenylylsulfate kinase [EC:2.7.1.25]|cysC
+K04517|prephenate dehydrogenase [EC:1.3.1.12]|tyrA2
+K03687|molecular chaperone GrpE|GRPE
+K02428|XTP/dITP diphosphohydrolase [EC:3.6.1.66]|rdgB
+K07795|putative tricarboxylic transport membrane protein|tctC
+K13766|methylglutaconyl-CoA hydratase [EC:4.2.1.18]|liuC
+K00566|tRNA-uridine 2-sulfurtransferase [EC:2.8.1.13]|mnmA, trmU
+K03590|cell division protein FtsA|ftsA
+K00931|glutamate 5-kinase [EC:2.7.2.11]|proB
+K06015|N-acyl-D-amino-acid deacylase [EC:3.5.1.81]|E3.5.1.81
+K02114|F-type H+-transporting ATPase subunit epsilon|ATPF1E, atpC
+K07714|two-component system, NtrC family, response regulator AtoC|atoC
+K00567|methylated-DNA-[protein]-cysteine S-methyltransferase [EC:2.1.1.63]|ogt, MGMT
+K01069|hydroxyacylglutathione hydrolase [EC:3.1.2.6]|gloB, gloC, HAGH
+K01589|5-(carboxyamino)imidazole ribonucleotide synthase [EC:6.3.4.18]|purK
+K00598|trans-aconitate 2-methyltransferase [EC:2.1.1.144]|tam
+K10805|acyl-CoA thioesterase II [EC:3.1.2.-]|tesB
+K16053|miniconductance mechanosensitive channel|ybdG, mscM
+K19561|pimeloyl-[acyl-carrier protein] methyl ester esterase [EC:3.1.1.85]|bioJ
+K01933|phosphoribosylformylglycinamidine cyclo-ligase [EC:6.3.3.1]|purM
+K00794|6,7-dimethyl-8-ribityllumazine synthase [EC:2.5.1.78]|ribH, RIB4
+K14742|tRNA threonylcarbamoyladenosine biosynthesis protein TsaB|tsaB
+K01992|ABC-2 type transport system permease protein|ABC-2.P
+K02510|4-hydroxy-2-oxoheptanedioate aldolase [EC:4.1.2.52]|hpaI, hpcH
+K01644|citrate lyase subunit beta / citryl-CoA lyase [EC:4.1.3.34]|citE
+K00463|indoleamine 2,3-dioxygenase [EC:1.13.11.52]|IDO, INDO
+K07493|putative transposase|K07493
+K01925|UDP-N-acetylmuramoylalanine--D-glutamate ligase [EC:6.3.2.9]|murD
+K07017|uncharacterized protein|K07017
+K03796|Bax protein|bax
+K01662|1-deoxy-D-xylulose-5-phosphate synthase [EC:2.2.1.7]|dxs
+K00344|NADPH:quinone reductase [EC:1.6.5.5]|qor, CRYZ
+K00130|betaine-aldehyde dehydrogenase [EC:1.2.1.8]|betB, gbsA
+K02446|fructose-1,6-bisphosphatase II [EC:3.1.3.11]|glpX
+K08264|heterodisulfide reductase subunit D [EC:1.8.98.1]|hdrD
+K00135|succinate-semialdehyde dehydrogenase / glutarate-semialdehyde dehydrogenase [EC:1.2.1.16 1.2.1.79 1.2.1.20]|gabD
+K00822|beta-alanine--pyruvate transaminase [EC:2.6.1.18]|E2.6.1.18
+K03936|NADH dehydrogenase (ubiquinone) Fe-S protein 3 [EC:7.1.1.2]|NDUFS3
+K04568|elongation factor P--(R)-beta-lysine ligase [EC:6.3.1.-]|epmA, poxA
+K12574|ribonuclease J [EC:3.1.-.-]|rnj
+K03628|transcription termination factor Rho|rho
+K01495|GTP cyclohydrolase IA [EC:3.5.4.16]|GCH1, folE
+K06180|23S rRNA pseudouridine1911/1915/1917 synthase [EC:5.4.99.23]|rluD
+K23535|general nucleoside transport system permease protein|nupB
+K23997|ADP-dependent NAD(P)H-hydrate dehydratase / NAD(P)H-hydrate epimerase [EC:4.2.1.136 5.1.99.6]|nnr
+K02965|small subunit ribosomal protein S19|RP-S19, rpsS
+K00946|thiamine-monophosphate kinase [EC:2.7.4.16]|thiL
+K11074|putrescine transport system permease protein|potI
+K01958|pyruvate carboxylase [EC:6.4.1.1]|PC, pyc
+K02658|twitching motility two-component system response regulator PilH|pilH
+K09001|anhydro-N-acetylmuramic acid kinase [EC:2.7.1.170]|anmK
+K00928|aspartate kinase [EC:2.7.2.4]|lysC
+K02557|chemotaxis protein MotB|motB
+K02113|F-type H+-transporting ATPase subunit delta|ATPF1D, atpH
+K01095|phosphatidylglycerophosphatase A [EC:3.1.3.27]|pgpA
+K06117|glycerol-1-phosphatase [EC:3.1.3.21]|E3.1.3.21
+K00640|serine O-acetyltransferase [EC:2.3.1.30]|cysE
+K00151|5-carboxymethyl-2-hydroxymuconic-semialdehyde dehydrogenase [EC:1.2.1.60]|hpaE, hpcC
+K01754|threonine dehydratase [EC:4.3.1.19]|E4.3.1.19, ilvA, tdcB
+K03701|excinuclease ABC subunit A|uvrA
+K01867|tryptophanyl-tRNA synthetase [EC:6.1.1.2]|WARS, trpS
+K00790|UDP-N-acetylglucosamine 1-carboxyvinyltransferase [EC:2.5.1.7]|murA
+K01494|dCTP deaminase [EC:3.5.4.13]|dcd
+K01607|4-carboxymuconolactone decarboxylase [EC:4.1.1.44]|pcaC
+K07793|putative tricarboxylic transport membrane protein|tctA
+K01515|ADP-ribose pyrophosphatase [EC:3.6.1.13]|nudF
+K00604|methionyl-tRNA formyltransferase [EC:2.1.2.9]|MTFMT, fmt
+K05773|tungstate transport system permease protein|tupB, vupB
+K00655|1-acyl-sn-glycerol-3-phosphate acyltransferase [EC:2.3.1.51]|plsC
+K01834|2,3-bisphosphoglycerate-dependent phosphoglycerate mutase [EC:5.4.2.11]|PGAM, gpmA
+K01880|glycyl-tRNA synthetase [EC:6.1.1.14]|GARS, glyS1
+K02493|release factor glutamine methyltransferase [EC:2.1.1.297]|hemK, prmC, HEMK
+K00099|1-deoxy-D-xylulose-5-phosphate reductoisomerase [EC:1.1.1.267]|dxr
+K02888|large subunit ribosomal protein L21|RP-L21, MRPL21, rplU
+K00615|transketolase [EC:2.2.1.1]|E2.2.1.1, tktA, tktB
+K11787|phosphoribosylamine--glycine ligase / phosphoribosylglycinamide formyltransferase / phosphoribosylformylglycinamidine cyclo-ligase [EC:6.3.4.13 2.1.2.2 6.3.3.1]|GART
+K01630|2-dehydro-3-deoxyglucarate aldolase [EC:4.1.2.20]|garL
+K02038|phosphate transport system permease protein|pstA
+K01439|succinyl-diaminopimelate desuccinylase [EC:3.5.1.18]|dapE
+K11075|putrescine transport system permease protein|potH
+K06173|tRNA pseudouridine38-40 synthase [EC:5.4.99.12]|truA, PUS1
+K01990|ABC-2 type transport system ATP-binding protein|ABC-2.A
+K02001|glycine betaine/proline transport system permease protein|proW
+K03798|cell division protease FtsH [EC:3.4.24.-]|ftsH, hflB
+K07080|uncharacterized protein|K07080
+K12373|hexosaminidase [EC:3.2.1.52]|HEXA_B
+K03638|molybdopterin adenylyltransferase [EC:2.7.7.75]|moaB
+K16052|MscS family membrane protein|ynaI, mscMJ
+K16203|D-amino peptidase [EC:3.4.11.-]|dppA1
+K14980|two-component system, OmpR family, sensor histidine kinase ChvG [EC:2.7.13.3]|chvG
+K02109|F-type H+-transporting ATPase subunit b|ATPF0B, atpF
+K00830|alanine-glyoxylate transaminase / serine-glyoxylate transaminase / serine-pyruvate transaminase [EC:2.6.1.44 2.6.1.45 2.6.1.51]|AGXT
+K04516|chorismate mutase [EC:5.4.99.5]|AROA1, aroA
+K00574|cyclopropane-fatty-acyl-phospholipid synthase [EC:2.1.1.79]|cfa
+K01879|glycyl-tRNA synthetase beta chain [EC:6.1.1.14]|glyS
+K00681|gamma-glutamyltranspeptidase / glutathione hydrolase [EC:2.3.2.2 3.4.19.13]|ggt
+K03705|heat-inducible transcriptional repressor|hrcA
+K02052|putative spermidine/putrescine transport system ATP-binding protein|ABC.SP.A
+K00088|IMP dehydrogenase [EC:1.1.1.205]|IMPDH, guaB
+K05896|segregation and condensation protein A|scpA
+K02340|DNA polymerase III subunit delta [EC:2.7.7.7]|holA
+K00674|2,3,4,5-tetrahydropyridine-2,6-dicarboxylate N-succinyltransferase [EC:2.3.1.117]|dapD
+K02563|UDP-N-acetylglucosamine--N-acetylmuramyl-(pentapeptide) pyrophosphoryl-undecaprenol N-acetylglucosamine transferase [EC:2.4.1.227]|murG
+K02335|DNA polymerase I [EC:2.7.7.7]|polA
+K02197|cytochrome c-type biogenesis protein CcmE|ccmE
+K09815|zinc transport system substrate-binding protein|znuA
+K02914|large subunit ribosomal protein L34|RP-L34, MRPL34, rpmH
+K04643|sensory rhodopsin|sop
+K02379|FdhD protein|fdhD
+K07006|uncharacterized protein|K07006
+K02033|peptide/nickel transport system permease protein|ABC.PE.P
+K02878|large subunit ribosomal protein L16|RP-L16, MRPL16, rplP
+K07044|uncharacterized protein|K07044
+K03686|molecular chaperone DnaJ|dnaJ
+K01207|beta-N-acetylhexosaminidase [EC:3.2.1.52]|nagZ
+K11729|acyl-CoA dehydrogenase family member 10|ACAD10
+K16652|decaprenylphospho-beta-D-erythro-pentofuranosid-2-ulose 2-reductase [EC:1.1.1.333]|dprE2
+K23269|phosphoribosylformylglycinamidine synthase subunit PurL [EC:6.3.5.3]|purL
+K00240|succinate dehydrogenase / fumarate reductase, iron-sulfur subunit [EC:1.3.5.1 1.3.5.4]|sdhB, frdB
+K02199|cytochrome c biogenesis protein CcmG, thiol:disulfide interchange protein DsbE|ccmG, dsbE
+K01438|acetylornithine deacetylase [EC:3.5.1.16]|argE
+K03750|molybdopterin molybdotransferase [EC:2.10.1.1]|moeA
+K01872|alanyl-tRNA synthetase [EC:6.1.1.7]|AARS, alaS
+K02128|F-type H+-transporting ATPase subunit c|ATPeF0C, ATP5G, ATP9
+K11754|dihydrofolate synthase / folylpolyglutamate synthase [EC:6.3.2.12 6.3.2.17]|folC
+K02111|F-type H+/Na+-transporting ATPase subunit alpha [EC:7.1.2.2 7.2.2.1]|ATPF1A, atpA
+K14645|serine protease [EC:3.4.21.-]|K14645
+K18989|multidrug efflux pump|vexF
+K06888|uncharacterized protein|K06888
+K01897|long-chain acyl-CoA synthetase [EC:6.2.1.3]|ACSL, fadD
+K21417|acetoin:2,6-dichlorophenolindophenol oxidoreductase subunit beta [EC:1.1.1.-]|acoB
+K00101|L-lactate dehydrogenase (cytochrome) [EC:1.1.2.3]|lldD
+K03649|double-stranded uracil-DNA glycosylase [EC:3.2.2.28]|mug
+K02434|aspartyl-tRNA(Asn)/glutamyl-tRNA(Gln) amidotransferase subunit B [EC:6.3.5.6 6.3.5.7]|gatB, PET112
+K07447|putative holliday junction resolvase [EC:3.1.-.-]|ruvX
+K00121|S-(hydroxymethyl)glutathione dehydrogenase / alcohol dehydrogenase [EC:1.1.1.284 1.1.1.1]|frmA, ADH5, adhC
+K10773|endonuclease III [EC:4.2.99.18]|NTH
+K00666|fatty-acyl-CoA synthase [EC:6.2.1.-]|K00666
+K01840|phosphomannomutase [EC:5.4.2.8]|manB
+K13995|maleamate amidohydrolase [EC:3.5.1.107]|nicF
+K00075|UDP-N-acetylmuramate dehydrogenase [EC:1.3.1.98]|murB
+K15509|sulfopropanediol 3-dehydrogenase [EC:1.1.1.308]|hpsN
+K00330|NADH-quinone oxidoreductase subunit A [EC:7.1.1.2]|nuoA
+K02426|cysteine desulfuration protein SufE|sufE
+K03711|Fur family transcriptional regulator, ferric uptake regulator|fur, zur, furB
+K13829|shikimate kinase / 3-dehydroquinate synthase [EC:2.7.1.71 4.2.3.4]|aroKB
+K01758|cystathionine gamma-lyase [EC:4.4.1.1]|CTH
+K02835|peptide chain release factor 1|prfA, MTRF1, MRF1
+K07301|cation:H+ antiporter|yrbG
+K03553|recombination protein RecA|recA
+K02115|F-type H+-transporting ATPase subunit gamma|ATPF1G, atpG
+K02077|zinc/manganese transport system substrate-binding protein|ABC.ZM.S
+K07020|uncharacterized protein|K07020
+K03106|signal recognition particle subunit SRP54 [EC:3.6.5.4]|SRP54, ffh
+K06024|segregation and condensation protein B|scpB
+K00260|glutamate dehydrogenase [EC:1.4.1.2]|gudB, rocG
+K02274|cytochrome c oxidase subunit I [EC:7.1.1.9]|coxA, ctaD
+K23537|general nucleoside transport system ATP-binding protein|nupA
+K09747|uncharacterized protein|K09747
+K08309|soluble lytic murein transglycosylase [EC:4.2.2.-]|slt
+K03685|ribonuclease III [EC:3.1.26.3]|rnc, DROSHA, RNT1
+K04042|bifunctional UDP-N-acetylglucosamine pyrophosphorylase / glucosamine-1-phosphate N-acetyltransferase [EC:2.7.7.23 2.3.1.157]|glmU
+K07025|putative hydrolase of the HAD superfamily|K07025
+K03707|thiaminase (transcriptional activator TenA) [EC:3.5.99.2]|tenA
+K15583|oligopeptide transport system ATP-binding protein|oppD
+K00729|dolichyl-phosphate beta-glucosyltransferase [EC:2.4.1.117]|ALG5
+K03621|phosphate acyltransferase [EC:2.3.1.274]|plsX
+K06889|uncharacterized protein|K06889
+K10027|phytoene desaturase [EC:1.3.99.26 1.3.99.28 1.3.99.29 1.3.99.31]|crtI
+K03801|lipoyl(octanoyl) transferase [EC:2.3.1.181]|lipB
+K04043|molecular chaperone DnaK|dnaK, HSPA9
+K00134|glyceraldehyde 3-phosphate dehydrogenase [EC:1.2.1.12]|GAPDH, gapA
+K15518|deoxyguanosine kinase [EC:2.7.1.113]|dgk
+K13940|dihydroneopterin aldolase / 2-amino-4-hydroxy-6-hydroxymethyldihydropteridine diphosphokinase [EC:4.1.2.25 2.7.6.3]|sulD
+K03753|molybdopterin-guanine dinucleotide biosynthesis adapter protein|mobB
+K02074|zinc/manganese transport system ATP-binding protein|ABC.ZM.A
+K17735|carnitine 3-dehydrogenase [EC:1.1.1.108]|lcdH, cdhA
+K08744|cardiolipin synthase (CMP-forming) [EC:2.7.8.41]|CRLS
+K01845|glutamate-1-semialdehyde 2,1-aminomutase [EC:5.4.3.8]|hemL
+K07250|4-aminobutyrate aminotransferase / (S)-3-amino-2-methylpropionate transaminase / 5-aminovalerate transaminase [EC:2.6.1.19 2.6.1.22 2.6.1.48]|gabT
+K00847|fructokinase [EC:2.7.1.4]|E2.7.1.4, scrK
+K01796|alpha-methylacyl-CoA racemase [EC:5.1.99.4]|E5.1.99.4, AMACR, mcr
+K01937|CTP synthase [EC:6.3.4.2]|pyrG, CTPS
+K01588|5-(carboxyamino)imidazole ribonucleotide mutase [EC:5.4.99.18]|purE
+K03565|regulatory protein|recX
+K02198|cytochrome c-type biogenesis protein CcmF|ccmF
+K03070|preprotein translocase subunit SecA [EC:7.4.2.8]|secA
+K02257|heme o synthase [EC:2.5.1.141]|COX10, ctaB, cyoE
+K03588|cell division protein FtsW|ftsW, spoVE
+K00302|sarcosine oxidase, subunit alpha [EC:1.5.3.1]|soxA
+K07657|two-component system, OmpR family, phosphate regulon response regulator PhoB|phoB
+K02959|small subunit ribosomal protein S16|RP-S16, MRPS16, rpsP
+K00754|L-malate glycosyltransferase [EC:2.4.1.-]|bshA
+K07708|two-component system, NtrC family, nitrogen regulation sensor histidine kinase GlnL [EC:2.7.13.3]|glnL, ntrB
+K07546|E-phenylitaconyl-CoA hydratase [EC:4.2.1.-]|bbsH
+K22369|epoxide hydrolase 4 [EC:3.3.-.-]|EPHX4
+K01703|3-isopropylmalate/(R)-2-methylmalate dehydratase large subunit [EC:4.2.1.33 4.2.1.35]|leuC, IPMI-L
+K00989|ribonuclease PH [EC:2.7.7.56]|rph
+K00336|NADH-quinone oxidoreductase subunit G [EC:7.1.1.2]|nuoG
+K01956|carbamoyl-phosphate synthase small subunit [EC:6.3.5.5]|carA, CPA1
+K01923|phosphoribosylaminoimidazole-succinocarboxamide synthase [EC:6.3.2.6]|purC
+K02825|pyrimidine operon attenuation protein / uracil phosphoribosyltransferase [EC:2.4.2.9]|pyrR
+K04066|primosomal protein N' (replication factor Y) (superfamily II helicase) [EC:3.6.4.-]|priA
+K00052|3-isopropylmalate dehydrogenase [EC:1.1.1.85]|leuB, IMDH
+K07391|magnesium chelatase family protein|comM
+K01689|enolase [EC:4.2.1.11]|ENO, eno
+K02112|F-type H+/Na+-transporting ATPase subunit beta [EC:7.1.2.2 7.2.2.1]|ATPF1B, atpD
+K00800|3-phosphoshikimate 1-carboxyvinyltransferase [EC:2.5.1.19]|aroA
+K00945|CMP/dCMP kinase [EC:2.7.4.25]|cmk
+K08591|acyl phosphate:glycerol-3-phosphate acyltransferase [EC:2.3.1.275]|plsY
+K00208|enoyl-[acyl-carrier protein] reductase I [EC:1.3.1.9 1.3.1.10]|fabI
+K05371|phycocyanobilin:ferredoxin oxidoreductase [EC:1.3.7.5]|pcyA
+K01895|acetyl-CoA synthetase [EC:6.2.1.1]|ACSS1_2, acs
+K02899|large subunit ribosomal protein L27|RP-L27, MRPL27, rpmA
+K01006|pyruvate, orthophosphate dikinase [EC:2.7.9.1]|ppdK
+K09816|zinc transport system permease protein|znuB
+K01878|glycyl-tRNA synthetase alpha chain [EC:6.1.1.14]|glyQ
+K07040|uncharacterized protein|K07040
+K06179|23S rRNA pseudouridine955/2504/2580 synthase [EC:5.4.99.24]|rluC
+K01297|muramoyltetrapeptide carboxypeptidase [EC:3.4.17.13]|ldcA
+K03585|membrane fusion protein, multidrug efflux system|acrA, mexA, adeI, smeD, mtrC, cmeA
+K00108|choline dehydrogenase [EC:1.1.99.1]|betA, CHDH
+K07090|uncharacterized protein|K07090
+K04030|ethanolamine utilization protein EutQ|eutQ
+K18292|(S)-citramalyl-CoA lyase [EC:4.1.3.25]|E4.1.3.25
+K24129|glutaredoxin-dependent peroxiredoxin [EC:1.11.1.25]|K24129
+K06195|ApaG protein|apaG
+K04567|lysyl-tRNA synthetase, class II [EC:6.1.1.6]|KARS, lysS
+K00341|NADH-quinone oxidoreductase subunit L [EC:7.1.1.2]|nuoL
+K11717|cysteine desulfurase / selenocysteine lyase [EC:2.8.1.7 4.4.1.16]|sufS
+K03977|GTPase|engA, der
+K02435|aspartyl-tRNA(Asn)/glutamyl-tRNA(Gln) amidotransferase subunit C [EC:6.3.5.6 6.3.5.7]|gatC, GATC
+K08316|16S rRNA (guanine966-N2)-methyltransferase [EC:2.1.1.171]|rsmD
+K00927|phosphoglycerate kinase [EC:2.7.2.3]|PGK, pgk
+K01750|ornithine cyclodeaminase [EC:4.3.1.12]|E4.3.1.12, ocd
+K02078|acyl carrier protein|acpP
+K01462|peptide deformylase [EC:3.5.1.88]|PDF, def
+K04096|DNA processing protein|smf
+K03110|fused signal recognition particle receptor|ftsY
+K02031|peptide/nickel transport system ATP-binding protein|ddpD
+K00891|shikimate kinase [EC:2.7.1.71]|aroK, aroL
+K08351|biotin/methionine sulfoxide reductase [EC:1.-.-.-]|bisC
+K00954|pantetheine-phosphate adenylyltransferase [EC:2.7.7.3]|E2.7.7.3A, coaD, kdtB
+K03453|bile acid:Na+ symporter, BASS family|TC.BASS
+K01777|proline racemase [EC:5.1.1.4]|prdF
+K05772|tungstate transport system substrate-binding protein|tupA, vupA
+K00854|xylulokinase [EC:2.7.1.17]|xylB, XYLB
+K02851|UDP-GlcNAc:undecaprenyl-phosphate/decaprenyl-phosphate GlcNAc-1-phosphate transferase [EC:2.7.8.33 2.7.8.35]|wecA, tagO, rfe
+K06960|uncharacterized protein|K06960
+K02518|translation initiation factor IF-1|infA
+K00059|3-oxoacyl-[acyl-carrier protein] reductase [EC:1.1.1.100]|fabG, OAR1
+K01890|phenylalanyl-tRNA synthetase beta chain [EC:6.1.1.20]|FARSB, pheT
+K01715|enoyl-CoA hydratase [EC:4.2.1.17]|crt
+K03657|DNA helicase II / ATP-dependent DNA helicase PcrA [EC:3.6.4.12]|uvrD, pcrA
+K03526|(E)-4-hydroxy-3-methylbut-2-enyl-diphosphate synthase [EC:1.17.7.1 1.17.7.3]|gcpE, ispG
+K00795|farnesyl diphosphate synthase [EC:2.5.1.1 2.5.1.10]|ispA
+K05349|beta-glucosidase [EC:3.2.1.21]|bglX
+K11071|spermidine/putrescine transport system permease protein|potB
+K01092|myo-inositol-1(or 4)-monophosphatase [EC:3.1.3.25]|E3.1.3.25, IMPA, suhB
+K02517|Kdo2-lipid IVA lauroyltransferase/acyltransferase [EC:2.3.1.241 2.3.1.-]|lpxL, htrB
+K03587|cell division protein FtsI (penicillin-binding protein 3) [EC:3.4.16.4]|ftsI
+K12976|lipid A 3-O-deacylase [EC:3.1.1.-]|pagL
+K02258|cytochrome c oxidase assembly protein subunit 11|COX11, ctaG
+K01687|dihydroxy-acid dehydratase [EC:4.2.1.9]|ilvD
+K12254|4-guanidinobutyraldehyde dehydrogenase / NAD-dependent aldehyde dehydrogenase [EC:1.2.1.54 1.2.1.-]|kauB
+K06187|recombination protein RecR|recR
+K02948|small subunit ribosomal protein S11|RP-S11, MRPS11, rpsK
+K00969|nicotinate-nucleotide adenylyltransferase [EC:2.7.7.18]|nadD
+K00008|L-iditol 2-dehydrogenase [EC:1.1.1.14]|SORD, gutB
+K03086|RNA polymerase primary sigma factor|rpoD
+K00133|aspartate-semialdehyde dehydrogenase [EC:1.2.1.11]|asd
+K02195|heme exporter protein C|ccmC
+K03702|excinuclease ABC subunit B|uvrB
