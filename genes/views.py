@@ -40,13 +40,6 @@ def debug(request):
     breakpoint()
     return HttpResponse("Done debugging")
 
-class IndexView(generic.ListView):
-    """  URL: /genes/
-    ListView has built in pagination """
-    paginate_by = 10
-    model = ClusterRep
-    template_name = "genes/index.html"
-
 class DetailView(generic.DetailView):
     """ URL: /genes/gene/{pk}
     Let's link the genes in contigs to their cluster rep """

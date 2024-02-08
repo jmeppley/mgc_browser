@@ -5,7 +5,7 @@
     {% if error_message %}<p><strong>{{ error_message }}</strong></p>{% endif %}
     <ul>
     {% for gene in page_obj %}
-    <li> <b>Gene: </b><a href="{% url 'genes:detail' gene.rep %}">{{ gene.rep}}</a> </li>
+    <li> <b>Gene: </b><a href="{% url 'genes:rep_detail' gene.rep %}">{{ gene.rep}}</a> </li>
     {% endfor %}
     </ul>
 
