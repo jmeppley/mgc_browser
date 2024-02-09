@@ -79,7 +79,6 @@ class ClusterRepTable(Table):
                 args=[Accessor("pk")],
                 verbose_name='Gene Cluster',
     )
-    length = Column(verbose_name='Length (bp)')
     kegg_kos = Column(verbose_name='KEGG ko(s)')
     egg_og = Column(verbose_name='EggNOG root OG')
     egg_desc = Column(verbose_name='EggNOG description')
