@@ -1,4 +1,7 @@
 {% extends "../base/base.html" %}
+
+{% load render_table from django_tables2 %}
+
 {% block title %}Aloha 3.0 gene cluster representatives{% endblock %}
 
 {% block content %}
@@ -8,26 +11,7 @@
       <li><b>Length:</b> {{contig.length}} bp</li>
       <li><b>GC:</b> {{contig.gc}}</li>
       <li><b>Gene count:</b> {{contig.gene_count}}</li>
-        <table>
-            <th>
-                <td>Location</td>
-                <td>Frame</td>
-                <td>KEGG</td>
-                <td>EggNOG</td>
-                <td>Description</td>
-            </th>
-
-        {% for gene in contig.gene_set.all %}
-        <tr>
-            <td><a href="{% url 'genes:rep_detail' gene.cluster_rep.rep %}">Gene {{gene.gene_no}}</a></td>
-            <td>{{gene.contig_start}} - {{gene.contig_end}}</td>
-            <td>{{ gene.contig_frame }}</td>
-            <td>{{ gene.cluster_rep.kegg_kos }}</td>
-            <td>{{ gene.cluster_rep.egg_og }}</td>
-            <td>{{ gene.cluster_rep.egg_desc }}</td>
-        </tr>
-        {% endfor %}
-        </table>
-
     </ul>
+<h2>Genes</h2>
+    {% render_table gene_table %}
 {% endblock %}

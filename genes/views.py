@@ -8,7 +8,7 @@ from django_tables2 import SingleTableMixin, SingleTableView
 
 from .models import Gene, Contig, ClusterRep
 from .filters import ClusterRepFilter
-from .tables import ClusterRepTable, ContigTable
+from .tables import ClusterRepTable, ContigTable, GeneTable, RepGeneTable
 from .forms import ClusterRepFilterFormHelper
 
 class FilteredSingleTableView(SingleTableMixin, FilterView):
@@ -47,8 +47,22 @@ class DetailView(generic.DetailView):
     template_name = "genes/detail.html"
     context_object_name = "rep"
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        cluster_rep = context['rep']
+        table = RepGeneTable(cluster_rep.gene_set.all())
+        context['gene_table'] = table
+        return context
+
 class ContigView(generic.DetailView):
     " URL: /genes/contig/{pk} "
     model = Contig
     template_name = "contigs/detail.html"
     context_object_name = "contig"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        contig = context['contig']
+        table = GeneTable(contig.gene_set.all())
+        context['gene_table'] = table
+        return context
