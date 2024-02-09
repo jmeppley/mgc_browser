@@ -26,6 +26,16 @@ class KeggKO(models.Model):
     class Meta:
         db_table = 'mgc_kegg_ko'
 
+class KeggPathway(models.Model):
+    path = models.TextField(unique=True, blank=False, null=False,
+                            primary_key=True)
+    desc = models.TextField()
+    kos = models.ManyToManyField(KeggKO)
+
+    class Meta:
+        ordering = ["path"]
+        db_table = 'mgc_kegg_path'
+
 class ClusterRep(models.Model):
     """ All annotations are from cluster reps """
     rep = models.TextField(unique=True, primary_key=True, blank=False,
@@ -36,6 +46,13 @@ class ClusterRep(models.Model):
     @property
     def kegg_kos(self):
         return ";".join((str(k) for k in self.kegg_ko_set.all()))
+    @property
+    def kegg_paths(self):
+        return ";".join(
+            f"{p.desc}({p.pk})"
+            for k in self.kegg_ko_set.all()
+            for p in k.keggpathway_set.all()
+        )
 
     class Meta:
         db_table = 'mgc_cluster_rep'
@@ -82,13 +99,3 @@ class Gene(models.Model):
 
     class Meta:
         db_table = 'mgc_gene'
-
-class KeggPathway(models.Model):
-    path = models.TextField(unique=True, blank=False, null=False,
-                            primary_key=True)
-    desc = models.TextField()
-    kos = models.ManyToManyField(KeggKO)
-
-    class Meta:
-        ordering = ["path"]
-        db_table = 'mgc_kegg_path'

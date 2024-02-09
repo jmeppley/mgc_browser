@@ -79,9 +79,11 @@ class ClusterRepTable(Table):
                 args=[Accessor("pk")],
                 verbose_name='Gene Cluster',
     )
-    kegg_kos = Column(verbose_name='KEGG ko(s)')
     egg_og = Column(verbose_name='EggNOG root OG')
     egg_desc = Column(verbose_name='EggNOG description')
+    kegg_kos = Column(verbose_name='KEGG ko(s)')
+    kegg_paths = Column(verbose_name='KEGG pathways')
 
     class Meta:
         model = ClusterRep
+        sequence = ['rep', 'egg_og', 'egg_desc', 'kegg_kos', 'kegg_paths']
