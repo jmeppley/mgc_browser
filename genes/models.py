@@ -31,6 +31,15 @@ class KeggPathway(models.Model):
                             primary_key=True)
     desc = models.TextField()
     kos = models.ManyToManyField(KeggKO)
+    @property
+    def cluster_reps(self):
+        return list(
+            set(
+                r
+                for k in self.kos.all()
+                for r in k.clusterrep_set.all()
+            )
+        )
 
     class Meta:
         ordering = ["path"]
@@ -48,10 +57,12 @@ class ClusterRep(models.Model):
         return ";".join((str(k) for k in self.kegg_ko_set.all()))
     @property
     def kegg_paths(self):
-        return ";".join(
-            f"{p.desc}({p.pk})"
-            for k in self.kegg_ko_set.all()
-            for p in k.keggpathway_set.all()
+        return "; ".join(
+            set(
+                f"{p.desc} ({p.pk})"
+                for k in self.kegg_ko_set.all()
+                for p in k.keggpathway_set.all()
+            )
         )
 
     class Meta:

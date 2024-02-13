@@ -10,5 +10,4 @@ class ClusterRepFilterFormHelper(FormHelper):
         'kegg_ko_set__ko__iexact',
         Submit('submit', 'Apply Filter'),
     )
-    #'kegg_kos',
 

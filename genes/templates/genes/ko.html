@@ -1,0 +1,26 @@
+{% extends "../base/base.html" %}
+
+{% load render_table from django_tables2 %}
+
+{% block title %}Aloha 3.0 {{ko.ko}} gene clusters {% endblock %}
+
+{% block content %}
+<h1>KEGG Gene: {{ ko.ko }}</h1>
+<div>NAME: {{ ko.name }}</div>
+<div>DEFINITION: {{ ko.desc }}</div>
+{% if error_message %}<p><strong>{{ error_message }}</strong></p>{% endif %}
+{% if paths %}
+<h2>KEGG Pathways:</h2>
+<ul>
+    {% for path in paths %}
+    <li><b>
+    <a href="{% url 'genes:ko_path_detail' path.path  %}">{{ path.path }}</a></b>:
+        {{ path.desc }}</li>
+    {% endfor %}
+</ul>
+{% endif %}
+<h2>Matching Gene Clusters</h2>
+{% render_table gene_table %}
+
+{% endblock %}
+

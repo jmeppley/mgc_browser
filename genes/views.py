@@ -6,7 +6,7 @@ from django.views import generic
 from django_filters.views import FilterView
 from django_tables2 import SingleTableMixin, SingleTableView
 
-from .models import Gene, Contig, ClusterRep
+from .models import Gene, Contig, ClusterRep, KeggPathway, KeggKO
 from .filters import ClusterRepFilter
 from .tables import ClusterRepTable, ContigTable, GeneTable, RepGeneTable
 from .forms import ClusterRepFilterFormHelper
@@ -39,6 +39,38 @@ class ContigsView(SingleTableView):
 def debug(request):
     breakpoint()
     return HttpResponse("Done debugging")
+
+class KeggPathView(generic.DetailView):
+    """ URL: /genes/gene/{pk}
+    Let's link the genes in contigs to their cluster rep """
+    model = KeggPathway
+    template_name = "genes/ko_path.html"
+    context_object_name = "path"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        item = context[self.context_object_name]
+        gene_table = ClusterRepTable(item.cluster_reps)
+        context['gene_table'] = gene_table
+        kos = list(item.kos.all())
+        context['kos'] = kos
+        return context
+
+class KeggKoView(generic.DetailView):
+    """ URL: /genes/gene/{pk}
+    Let's link the genes in contigs to their cluster rep """
+    model = KeggKO
+    template_name = "genes/ko.html"
+    context_object_name = "ko"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        item = context[self.context_object_name]
+        gene_table = ClusterRepTable(item.clusterrep_set.all())
+        context['gene_table'] = gene_table
+        paths = list(item.keggpathway_set.all())
+        context['paths'] = paths
+        return context
 
 class DetailView(generic.DetailView):
     """ URL: /genes/gene/{pk}

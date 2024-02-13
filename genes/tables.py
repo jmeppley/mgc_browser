@@ -1,3 +1,7 @@
+import re
+
+from django.urls import reverse
+from django.utils.safestring import mark_safe
 from django.utils.html import format_html
 
 from django_tables2 import Column, Table, LinkColumn
@@ -21,6 +25,16 @@ class ContigTable(Table):
         exclude = ['coverage',]
 
 class GeneTable(Table):
+
+    def get_og_link(value):
+        """
+        return link to clusterreps filtered to this OG
+          EG:
+              http://localhost:8080/genes/reps/?egg_og__iexact=28N8K
+        """
+        return reverse("genes:reps") + f"?egg_og__iexact={value}"
+
+    """ Genes in a contig """
     gene = LinkColumn(
         "genes:rep_detail",
         args=[Accessor("cluster_rep__rep")],
@@ -28,7 +42,7 @@ class GeneTable(Table):
         verbose_name="",
     )
     """
-    contig_loc = Column(accessor='contig_start', 
+    contig_loc = Column(accessor='contig_start',
                         verbose_name='Contig location')
                         """
     contig_frame = Column(verbose_name='Strand')
@@ -40,6 +54,7 @@ class GeneTable(Table):
     egg_og = Column(
         accessor="cluster_rep__egg_og",
         verbose_name="EggNOG og",
+        linkify=get_og_link,
     )
     egg_desc = Column(
         accessor="cluster_rep__egg_desc",
@@ -51,6 +66,9 @@ class GeneTable(Table):
         return format_html("{} to {}", value, record.contig_end)
     """
 
+    def render_kegg_kos(self, value, record):
+        return render_kegg_kos(value, record)
+
     class Meta:
         model = Gene
         sequence = ['gene', 'contig_start', 'contig_end', 'contig_frame', 'gc']
@@ -59,6 +77,7 @@ class GeneTable(Table):
         #exclude = ['contig', 'contig_start', 'contig_end', 'cluster_rep']
 
 class RepGeneTable(Table):
+    """ Table of genes in a cluster """
     contig = LinkColumn(
         "genes:contig_detail",
         args=[Accessor("contig__pk")],
@@ -73,16 +92,55 @@ class RepGeneTable(Table):
         sequence = ['contig', 'contig_start', 'contig_end', 'contig_frame', 'gc']
         exclude = ['gene', 'cluster_rep']
 
+def get_path_link(value):
+    return reverse("genes:ko_path_detail", args=[value,])
+
+def get_ko_link(value):
+    return reverse("genes:ko_detail", args=[value,])
+
+def render_kegg_kos(value, record):
+    ko_urls = {
+        k: get_ko_link(k)
+        for k in value.split(';')
+    }
+    return mark_safe(";".join(
+        f'<a href="{u}">{k}</a>'
+        for k, u in ko_urls.items()
+    ))
+
 class ClusterRepTable(Table):
+
+    def get_og_link(value):
+        """
+        return link to clusterreps filtered to this OG
+          EG:
+              http://localhost:8080/genes/reps/?egg_og__iexact=28N8K
+        """
+        return reverse("genes:reps") + f"?egg_og__iexact={value}"
+
     rep = LinkColumn(
                 "genes:rep_detail",
                 args=[Accessor("pk")],
                 verbose_name='Gene Cluster',
     )
-    egg_og = Column(verbose_name='EggNOG root OG')
+    egg_og = Column(verbose_name='EggNOG root OG', linkify=get_og_link)
     egg_desc = Column(verbose_name='EggNOG description')
     kegg_kos = Column(verbose_name='KEGG ko(s)')
     kegg_paths = Column(verbose_name='KEGG pathways')
+
+    def render_kegg_paths(self, value, record):
+        paths_names_urls = (
+            (p, n, get_path_link(p))
+            for n, p
+            in re.findall(r'([^;\s][^;]+)\s+\((ko\d+)\)', value)
+        )
+        return mark_safe("; ".join(
+            f'{n} (<a href="{u}">{p}</a>)'
+            for p, n, u in paths_names_urls
+        ))
+
+    def render_kegg_kos(self, value, record):
+        return render_kegg_kos(value, record)
 
     class Meta:
         model = ClusterRep

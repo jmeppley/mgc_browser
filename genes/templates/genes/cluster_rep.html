@@ -6,6 +6,7 @@
 {% block title %}Aloha 3.0 gene cluster representatives{% endblock %}
 
 {% block content %}
+    <div><a href="{% url 'genes:reps' %}">Reset Form</a></div>
     <!-- display the filter -->
     {% crispy filter.form filter.form.helper %}
 
