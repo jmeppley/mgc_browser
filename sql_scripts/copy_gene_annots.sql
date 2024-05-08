@@ -17,6 +17,10 @@ SELECT rep, ko
 FROM split
 WHERE ko!='';
 
+INSERT INTO mgc_kegg_ko (ko)
+        SELECT DISTINCT keggko_id FROM mgc_cluster_rep_kegg_ko_set
+        WHERE keggko_id NOT IN (SELECT ko FROM mgc_kegg_ko);
+
 DROP TABLE "gene_fams_EN_Description";
 DROP TABLE "gene_fams_EN_root_og";
 
