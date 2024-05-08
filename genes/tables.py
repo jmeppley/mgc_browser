@@ -127,7 +127,9 @@ class ClusterRepTable(Table):
     egg_desc = Column(verbose_name='EggNOG description')
     kegg_kos = Column(verbose_name='KEGG ko(s)')
     kegg_paths = Column(verbose_name='KEGG pathways')
-
+    lineage = Column(verbose_name='GTDB Lineage')
+    tax_hit_score = Column(verbose_name='GTDB hit score')
+    
     def render_kegg_paths(self, value, record):
         paths_names_urls = (
             (p, n, get_path_link(p))
@@ -144,4 +146,5 @@ class ClusterRepTable(Table):
 
     class Meta:
         model = ClusterRep
-        sequence = ['rep', 'egg_og', 'egg_desc', 'kegg_kos', 'kegg_paths']
+        sequence = ['rep', 'egg_og', 'egg_desc', 'kegg_kos', 'kegg_paths', 'lineage', 'tax_hit_score']
+        exclude = ['tax_species', 'tax_genus', 'tax_family', 'tax_order', 'tax_class', 'tax_phylum', 'tax_domain']

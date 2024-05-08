@@ -64,7 +64,53 @@ class ClusterRep(models.Model):
                 for p in k.keggpathway_set.all()
             )
         )
-
+    
+    tax_species = models.TextField(blank=True, null=True)
+    tax_genus = models.TextField(blank=True, null=True)
+    tax_family = models.TextField(blank=True, null=True)
+    tax_order = models.TextField(blank=True, null=True)
+    tax_class = models.TextField(blank=True, null=True)
+    tax_phylum = models.TextField(blank=True, null=True)
+    tax_domain = models.TextField(blank=True, null=True)
+    tax_hit_score = models.FloatField(blank=True, null=True)
+    
+    @property
+    def lineage(self):
+        """ A simple name for this taxon """
+        lineage = "; ".join(
+            [
+                taxon
+                for taxon
+                in reversed([
+                    self.tax_species,
+                    self.tax_genus,
+                    self.tax_family,
+                    self.tax_order,
+                    self.tax_class,
+                    self.tax_phylum,
+                    self.tax_domain,
+                ])
+                if taxon is not None
+            ]
+        )
+        return lineage
+        
+    @property
+    def tax_name(self):
+        """ A simple name for this taxon """
+        for taxon in [
+            self.tax_species,
+            self.tax_genus,
+            self.tax_family,
+            self.tax_order,
+            self.tax_class,
+            self.tax_phylum,
+            self.tax_domain,
+        ]:
+            if taxon is not None:
+                return taxon
+        return None
+            
     class Meta:
         db_table = 'mgc_cluster_rep'
 
