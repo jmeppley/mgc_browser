@@ -9,7 +9,7 @@
     <div><a href="{% url 'genes:reps' %}">Reset Form</a></div>
     <!-- display the filter -->
     {% crispy filter.form filter.form.helper %}
-
+    
     <!-- display the table -->
     {% render_table table %}
 {% endblock %}

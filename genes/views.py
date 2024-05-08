@@ -16,6 +16,7 @@ class FilteredSingleTableView(SingleTableMixin, FilterView):
 
     def get_filterset(self, filterset_class):
         kwargs = self.get_filterset_kwargs(filterset_class)
+        print("filter set kwargs:", kwargs)
         filterset = filterset_class(**kwargs)
         filterset.form.helper = self.formhelper_class()
         return filterset

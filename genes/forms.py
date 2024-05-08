@@ -1,13 +1,24 @@
 from crispy_forms.helper import FormHelper
-from crispy_forms.layout import Layout, Submit
+from crispy_forms.layout import Layout, Submit, Div
 
 
 class ClusterRepFilterFormHelper(FormHelper):
     form_method = 'GET'
     layout = Layout(
-        'egg_og__iexact',
-        'egg_desc__icontains',
-        'kegg_ko_set__ko__iexact',
+        Div(
+            'egg_og__iexact',
+            'egg_desc__icontains',
+            'kegg_ko_set__ko__iexact',
+        ),
+        Div(
+            'tax_species__iexact',
+            'tax_genus__iexact',
+            'tax_family__iexact',
+            'tax_order__iexact',
+            'tax_class__iexact',
+            'tax_phylum__iexact',
+            'tax_domain__iexact',
+        ),
         Submit('submit', 'Apply Filter'),
     )
 
