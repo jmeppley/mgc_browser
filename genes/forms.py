@@ -9,6 +9,7 @@ class ClusterRepFilterFormHelper(FormHelper):
             'egg_og__iexact',
             'egg_desc__icontains',
             'kegg_ko_set__ko__iexact',
+            css_class='field_row',            
         ),
         Div(
             'tax_species__iexact',
@@ -18,6 +19,7 @@ class ClusterRepFilterFormHelper(FormHelper):
             'tax_class__iexact',
             'tax_phylum__iexact',
             'tax_domain__iexact',
+            css_class='field_row',            
         ),
         Submit('submit', 'Apply Filter'),
     )

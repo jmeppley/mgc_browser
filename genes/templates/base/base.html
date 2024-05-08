@@ -1,8 +1,11 @@
 <!doctype html>
+{% load static %}
+
 <html>
     <head>
         <title>{% block title %}Aloha 3.0{% endblock %}</title>
         <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css" />
+        <link rel="stylesheet" href="{% static 'genes/style.css' %}">
     </head>
     <body>
 		<div id="sidebar">
