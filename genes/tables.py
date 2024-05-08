@@ -92,6 +92,20 @@ class RepGeneTable(Table):
         sequence = ['contig', 'contig_start', 'contig_end', 'contig_frame', 'gc']
         exclude = ['gene', 'cluster_rep']
 
+
+RANK_LOOKUP = {
+    's': 'species',
+    'g': 'genus', 
+    'f': 'family',
+    'o': 'order',
+    'c': 'class',
+    'p': 'phylum',
+    'd': 'domain',
+}   
+def get_tax_link(rank_abbr, taxon):
+    rank = RANK_LOOKUP[rank_abbr]
+    return reverse("genes:reps") + f"?tax_{rank}__iexact={taxon}"        
+
 def get_path_link(value):
     return reverse("genes:ko_path_detail", args=[value,])
 
@@ -117,7 +131,7 @@ class ClusterRepTable(Table):
               http://localhost:8080/genes/reps/?egg_og__iexact=28N8K
         """
         return reverse("genes:reps") + f"?egg_og__iexact={value}"
-
+    
     rep = LinkColumn(
                 "genes:rep_detail",
                 args=[Accessor("pk")],
@@ -139,6 +153,17 @@ class ClusterRepTable(Table):
         return mark_safe("; ".join(
             f'{n} (<a href="{u}">{p}</a>)'
             for p, n, u in paths_names_urls
+        ))
+    
+    def render_lineage(self, value, record):
+        taxa_ranks_urls = (
+            (taxon, rank_abbr, get_tax_link(rank_abbr, taxon))
+            for rank_abbr, taxon
+            in (r_t.strip().split("__", 1) for r_t in value.split(';'))
+        )
+        return mark_safe("; ".join(
+            f'<a href="{u}">{t}</a>'
+            for t, r, u in taxa_ranks_urls
         ))
 
     def render_kegg_kos(self, value, record):

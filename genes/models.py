@@ -79,16 +79,16 @@ class ClusterRep(models.Model):
         """ A simple name for this taxon """
         lineage = "; ".join(
             [
-                taxon
-                for taxon
+                f"{rank_abbr}__{taxon}"
+                for rank_abbr, taxon
                 in reversed([
-                    self.tax_species,
-                    self.tax_genus,
-                    self.tax_family,
-                    self.tax_order,
-                    self.tax_class,
-                    self.tax_phylum,
-                    self.tax_domain,
+                    ('s', self.tax_species),
+                    ('g', self.tax_genus),
+                    ('f', self.tax_family),
+                    ('o', self.tax_order),
+                    ('c', self.tax_class),
+                    ('p', self.tax_phylum),
+                    ('d', self.tax_domain),
                 ])
                 if taxon is not None
             ]
