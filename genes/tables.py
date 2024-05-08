@@ -144,6 +144,9 @@ class ClusterRepTable(Table):
     lineage = Column(verbose_name='GTDB Lineage')
     tax_hit_score = Column(verbose_name='GTDB hit score')
     
+    def value_kegg_paths(self, value, record):
+        return value
+    
     def render_kegg_paths(self, value, record):
         paths_names_urls = (
             (p, n, get_path_link(p))
@@ -154,6 +157,13 @@ class ClusterRepTable(Table):
             f'{n} (<a href="{u}">{p}</a>)'
             for p, n, u in paths_names_urls
         ))
+    
+    def value_lineage(self, value, record):
+        return "; ".join(
+            taxon
+            for rank_abbr, taxon
+            in (r_t.strip().split("__", 1) for r_t in value.split(';'))
+        )
     
     def render_lineage(self, value, record):
         taxa_ranks_urls = (
@@ -166,6 +176,9 @@ class ClusterRepTable(Table):
             for t, r, u in taxa_ranks_urls
         ))
 
+    def value_kegg_kos(self, value, record):
+        return value
+    
     def render_kegg_kos(self, value, record):
         return render_kegg_kos(value, record)
 

@@ -5,18 +5,18 @@ from django.views import generic
 
 from django_filters.views import FilterView
 from django_tables2 import SingleTableMixin, SingleTableView
+from django_tables2.export.views import ExportMixin
 
 from .models import Gene, Contig, ClusterRep, KeggPathway, KeggKO
 from .filters import ClusterRepFilter
 from .tables import ClusterRepTable, ContigTable, GeneTable, RepGeneTable
 from .forms import ClusterRepFilterFormHelper
 
-class FilteredSingleTableView(SingleTableMixin, FilterView):
+class FilteredSingleTableView(SingleTableMixin, ExportMixin, FilterView):
     formhelper_class = None
 
     def get_filterset(self, filterset_class):
         kwargs = self.get_filterset_kwargs(filterset_class)
-        print("filter set kwargs:", kwargs)
         filterset = filterset_class(**kwargs)
         filterset.form.helper = self.formhelper_class()
         return filterset
