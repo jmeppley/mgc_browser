@@ -25,7 +25,7 @@ class ContigTable(Table):
         exclude = ['coverage',]
 
 class GeneTable(Table):
-
+    """ tables of genes in a contig """
     def get_og_link(value):
         """
         return link to clusterreps filtered to this OG
@@ -73,8 +73,6 @@ class GeneTable(Table):
         model = Gene
         sequence = ['gene', 'contig_start', 'contig_end', 'contig_frame', 'gc']
         exclude = ['contig', 'cluster_rep']
-        #sequence = ['gene', 'contig_loc', 'contig_frame', 'gc']
-        #exclude = ['contig', 'contig_start', 'contig_end', 'cluster_rep']
 
 class RepGeneTable(Table):
     """ Table of genes in a cluster """
@@ -86,10 +84,12 @@ class RepGeneTable(Table):
     )
     contig_frame = Column(verbose_name='Strand')
     gc = Column(verbose_name='GC')
+    coverage = Column(accessor="contig__coverage",
+                      verbose_name="Contig Coverage per 1e6 reads",)
 
     class Meta:
         model = Gene
-        sequence = ['contig', 'contig_start', 'contig_end', 'contig_frame', 'gc']
+        sequence = ['contig', 'gc', 'contig_start', 'contig_end', 'contig_frame', 'coverage']
         exclude = ['gene', 'cluster_rep']
 
 

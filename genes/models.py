@@ -129,7 +129,7 @@ class Gene(models.Model):
     contig_start = models.IntegerField(blank=False, null=False)
     contig_end = models.IntegerField(blank=False, null=False)
     contig_frame = models.IntegerField(blank=False, null=False)
-
+    
     @property
     def annots(self):
         try:
