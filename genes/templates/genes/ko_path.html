@@ -1,6 +1,7 @@
 {% extends "../base/base.html" %}
 
 {% load render_table from django_tables2 %}
+{% load export_url from django_tables2 %}
 
 {% block title %}Aloha 3.0 {{ path.path }} gene clusters {% endblock %}
 
@@ -19,6 +20,7 @@
 {% endif %}
 <h2>Matching Gene Clusters</h2>
 {% render_table gene_table %}
+<div><a href="{% export_url "csv" %}">Download Data</a></div>
 
 {% endblock %}
 

@@ -43,36 +43,47 @@ def debug(request):
     breakpoint()
     return HttpResponse("Done debugging")
 
-class KeggPathView(generic.DetailView):
+class KeggPathView(ExportMixin, SingleTableMixin, generic.DetailView):
     """ URL: /genes/gene/{pk}
     Let's link the genes in contigs to their cluster rep """
+    
+    # For the detail view
     model = KeggPathway
     template_name = "genes/ko_path.html"
     context_object_name = "path"
+    
+    # for the singletablemixin
+    table_class = ClusterRepTable
+    context_table_name = 'gene_table'
+    def get_table_data(self):
+        return self.get_object().cluster_reps
 
+    # make the list of KOs available, too
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         item = context[self.context_object_name]
-        gene_table = ClusterRepTable(item.cluster_reps)
-        context['gene_table'] = gene_table
-        kos = list(item.kos.all())
-        context['kos'] = kos
+        context['kos'] = list(item.kos.all())
         return context
 
-class KeggKoView(generic.DetailView):
+class KeggKoView(ExportMixin, SingleTableMixin, generic.DetailView):
     """ URL: /genes/gene/{pk}
     Let's link the genes in contigs to their cluster rep """
+    # For the detail view
     model = KeggKO
     template_name = "genes/ko.html"
     context_object_name = "ko"
+    
+    # for the singletablemixin
+    table_class = ClusterRepTable
+    context_table_name = 'gene_table'
+    def get_table_data(self):
+        return self.get_object().clusterrep_set.all()
 
+    # make the list of pathways available, too
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         item = context[self.context_object_name]
-        gene_table = ClusterRepTable(item.clusterrep_set.all())
-        context['gene_table'] = gene_table
-        paths = list(item.keggpathway_set.all())
-        context['paths'] = paths
+        context['paths'] = list(item.keggpathway_set.all())
         return context
 
 class ClusterRepView(ExportMixin, SingleTableMixin, generic.DetailView):
