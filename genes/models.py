@@ -1,5 +1,8 @@
 # This is modified from an auto-generated Django model module.
 import re
+from functools import cached_property
+
+import numpy
 
 from django.db import models
 
@@ -11,6 +14,10 @@ class Contig(models.Model):
     cov_per_bil = models.FloatField(blank=True, null=True)
     gene_count = models.IntegerField(blank=True, null=True)
 
+    @cached_property
+    def sample_name(self):
+        return re.sub(r'_c\d+$', '', self.contig)
+
     class Meta:
         db_table = 'mgc_contig'
 
@@ -19,7 +26,7 @@ class KeggKO(models.Model):
                           primary_key=True)
     name = models.TextField(blank=True, null=True)
     desc = models.TextField(blank=True, null=True)
-    
+
     def __str__(self):
         return self.ko
 
@@ -31,7 +38,7 @@ class KeggPathway(models.Model):
                             primary_key=True)
     desc = models.TextField()
     kos = models.ManyToManyField(KeggKO)
-    @property
+    @cached_property
     def cluster_reps(self):
         return list(
             set(
@@ -52,10 +59,35 @@ class ClusterRep(models.Model):
     egg_og = models.TextField(blank=True, null=True)
     egg_desc = models.TextField(blank=True, null=True)
     kegg_ko_set = models.ManyToManyField(KeggKO)
+
+    @cached_property
+    def n_genes(self):
+        return len(self.gene_set.all())
+
+    @cached_property
+    def abundance(self):
+        """ a tuple of the sample count and mean contig coverage """
+        samples = set()
+        cov_tot = 0
+        for gene in self.gene_set.all():
+            samples.add(gene.contig.sample_name)
+            cov_tot += gene.contig.coverage
+        n_samples = len(samples)
+        return (n_samples, cov_tot / n_samples)
+
     @property
+    def n_samples(self):
+        return self.abundance[0]
+
+    @property
+    def mean_cov(self):
+        return self.abundance[1]
+
+    @cached_property
     def kegg_kos(self):
         return ";".join((str(k) for k in self.kegg_ko_set.all()))
-    @property
+
+    @cached_property
     def kegg_paths(self):
         return "; ".join(
             set(
@@ -64,7 +96,7 @@ class ClusterRep(models.Model):
                 for p in k.keggpathway_set.all()
             )
         )
-    
+
     tax_species = models.TextField(blank=True, null=True)
     tax_genus = models.TextField(blank=True, null=True)
     tax_family = models.TextField(blank=True, null=True)
@@ -73,8 +105,8 @@ class ClusterRep(models.Model):
     tax_phylum = models.TextField(blank=True, null=True)
     tax_domain = models.TextField(blank=True, null=True)
     tax_hit_score = models.FloatField(blank=True, null=True)
-    
-    @property
+
+    @cached_property
     def lineage(self):
         """ A simple name for this taxon """
         lineage = "; ".join(
@@ -94,8 +126,8 @@ class ClusterRep(models.Model):
             ]
         )
         return lineage
-        
-    @property
+
+    @cached_property
     def tax_name(self):
         """ A simple name for this taxon """
         for taxon in [
@@ -110,7 +142,7 @@ class ClusterRep(models.Model):
             if taxon is not None:
                 return taxon
         return None
-            
+
     class Meta:
         db_table = 'mgc_cluster_rep'
 
@@ -122,15 +154,15 @@ class Gene(models.Model):
                                     to_field='rep',
                                     on_delete=models.CASCADE,
                                    )
-    contig = models.ForeignKey(Contig, 
-                               on_delete=models.CASCADE, 
+    contig = models.ForeignKey(Contig,
+                               on_delete=models.CASCADE,
                                to_field='contig',
                               )
     contig_start = models.IntegerField(blank=False, null=False)
     contig_end = models.IntegerField(blank=False, null=False)
     contig_frame = models.IntegerField(blank=False, null=False)
-    
-    @property
+
+    @cached_property
     def annots(self):
         try:
             return self._annots
@@ -146,7 +178,7 @@ class Gene(models.Model):
             ]
             return self._annots
 
-    @property
+    @cached_property
     def gene_no(self):
         try:
             return self._gene_no

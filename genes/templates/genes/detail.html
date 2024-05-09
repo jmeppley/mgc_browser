@@ -1,6 +1,7 @@
 {% extends "../base/base.html" %}
 
 {% load render_table from django_tables2 %}
+{% load export_url from django_tables2 %}
 
 {% block title %}Aloha 3.0 gene cluster representatives{% endblock %}
 
@@ -12,8 +13,11 @@
     <li><b>KEGG</b>: {{rep.kegg_kos}}</li>
     <li><b>EggNOG</b>: {{rep.egg_og}}</li>
     <li><b>Function</b>: {{rep.egg_desc}}</li>
+    <li><b>Cluster Size</b> {{rep.n_genes}} genes</li>
+    <li><b>Abundance</b> {{rep.mean_cov|floatformat:2}} mean coverage per 1e6 reads in {{rep.n_samples}} samples</li>
 </ul>
 <h2>Cluster members</h2>
 {% render_table gene_table %}
+<div><a href="{% export_url "csv" %}">Download Data</a></div>
 
 {% endblock %}

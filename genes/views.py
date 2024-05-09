@@ -21,8 +21,10 @@ class FilteredSingleTableView(SingleTableMixin, ExportMixin, FilterView):
         filterset.form.helper = self.formhelper_class()
         return filterset
 
-class ClusterRepView(FilteredSingleTableView):
-    " URL: /genes/reps/"
+class ClusterRepsTable(FilteredSingleTableView):
+    """ URL: /genes/reps/
+    Displays table of cluser reps
+    """
     template_name = 'genes/cluster_rep.html'
     table_class = ClusterRepTable
     paginate_by = 25
@@ -73,20 +75,34 @@ class KeggKoView(generic.DetailView):
         context['paths'] = paths
         return context
 
-class DetailView(generic.DetailView):
+class ClusterRepView(ExportMixin, SingleTableMixin, generic.DetailView):
     """ URL: /genes/gene/{pk}
-    Let's link the genes in contigs to their cluster rep """
+    Displays the annotations for a cluster rep
+    and a table of genes in its cluster
+    """
+    
+    # for the DetailView
     model = ClusterRep
     template_name = "genes/detail.html"
     context_object_name = "rep"
+    
+    # for the single table mixin
+    table_class = RepGeneTable
+    context_table_name = 'gene_table'
 
+    def get_table_data(self):
+        cluster_rep = self.get_object()
+        return cluster_rep.gene_set.all()
+    
+    """
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         cluster_rep = context['rep']
         table = RepGeneTable(cluster_rep.gene_set.all())
         context['gene_table'] = table
         return context
-
+        """
+    
 class ContigView(generic.DetailView):
     " URL: /genes/contig/{pk} "
     model = Contig
