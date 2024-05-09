@@ -81,7 +81,7 @@ class ClusterRep(models.Model):
 
     @property
     def mean_cov(self):
-        return self.abundance[1]
+        return numpy.round(self.abundance[1], 2)
 
     @cached_property
     def kegg_kos(self):

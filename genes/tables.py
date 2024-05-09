@@ -49,7 +49,8 @@ class GeneTable(Table):
     gc = Column(verbose_name='GC')
     kegg_kos = Column(
         accessor="cluster_rep__kegg_kos",
-        verbose_name="KEGG"
+        orderable=False,
+        verbose_name="KEGG",
     )
     egg_og = Column(
         accessor="cluster_rep__egg_og",
@@ -84,27 +85,33 @@ class RepGeneTable(Table):
     )
     contig_frame = Column(verbose_name='Strand')
     gc = Column(verbose_name='GC')
-    coverage = Column(accessor="contig__coverage",
-                      verbose_name="Contig Coverage per 1e6 reads",)
+    coverage = Column(
+        accessor="contig__coverage",
+        verbose_name="Contig Coverage per 1e6 reads",
+    )
+    contig_length = Column(
+        accessor="contig__length",
+        verbose_name="Contig Length",
+    )
 
     class Meta:
         model = Gene
-        sequence = ['contig', 'gc', 'contig_start', 'contig_end', 'contig_frame', 'coverage']
+        sequence = ['contig', 'gc', 'contig_start', 'contig_end', 'contig_frame', 'contig_length', 'coverage']
         exclude = ['gene', 'cluster_rep']
 
 
 RANK_LOOKUP = {
     's': 'species',
-    'g': 'genus', 
+    'g': 'genus',
     'f': 'family',
     'o': 'order',
     'c': 'class',
     'p': 'phylum',
     'd': 'domain',
-}   
+}
 def get_tax_link(rank_abbr, taxon):
     rank = RANK_LOOKUP[rank_abbr]
-    return reverse("genes:reps") + f"?tax_{rank}__iexact={taxon}"        
+    return reverse("genes:reps") + f"?tax_{rank}__iexact={taxon}"
 
 def get_path_link(value):
     return reverse("genes:ko_path_detail", args=[value,])
@@ -131,22 +138,25 @@ class ClusterRepTable(Table):
               http://localhost:8080/genes/reps/?egg_og__iexact=28N8K
         """
         return reverse("genes:reps") + f"?egg_og__iexact={value}"
-    
+
     rep = LinkColumn(
                 "genes:rep_detail",
                 args=[Accessor("pk")],
                 verbose_name='Gene Cluster',
     )
+    mean_cov = Column(verbose_name='Mean Coverage',orderable=False)
+    n_samples = Column(verbose_name='Sample Count',orderable=False)
+
     egg_og = Column(verbose_name='EggNOG root OG', linkify=get_og_link)
     egg_desc = Column(verbose_name='EggNOG description')
-    kegg_kos = Column(verbose_name='KEGG ko(s)')
-    kegg_paths = Column(verbose_name='KEGG pathways')
-    lineage = Column(verbose_name='GTDB Lineage')
+    kegg_kos = Column(verbose_name='KEGG ko(s)',orderable=False)
+    kegg_paths = Column(verbose_name='KEGG pathways',orderable=False)
+    lineage = Column(verbose_name='GTDB Lineage',orderable=False)
     tax_hit_score = Column(verbose_name='GTDB hit score')
-    
+
     def value_kegg_paths(self, value, record):
         return value
-    
+
     def render_kegg_paths(self, value, record):
         paths_names_urls = (
             (p, n, get_path_link(p))
@@ -157,14 +167,14 @@ class ClusterRepTable(Table):
             f'{n} (<a href="{u}">{p}</a>)'
             for p, n, u in paths_names_urls
         ))
-    
+
     def value_lineage(self, value, record):
         return "; ".join(
             taxon
             for rank_abbr, taxon
             in (r_t.strip().split("__", 1) for r_t in value.split(';'))
         )
-    
+
     def render_lineage(self, value, record):
         taxa_ranks_urls = (
             (taxon, rank_abbr, get_tax_link(rank_abbr, taxon))
@@ -178,11 +188,11 @@ class ClusterRepTable(Table):
 
     def value_kegg_kos(self, value, record):
         return value
-    
+
     def render_kegg_kos(self, value, record):
         return render_kegg_kos(value, record)
 
     class Meta:
         model = ClusterRep
-        sequence = ['rep', 'egg_og', 'egg_desc', 'kegg_kos', 'kegg_paths', 'lineage', 'tax_hit_score']
+        sequence = ['rep', 'mean_cov', 'n_samples', 'egg_og', 'egg_desc', 'kegg_kos', 'kegg_paths', 'lineage', 'tax_hit_score']
         exclude = ['tax_species', 'tax_genus', 'tax_family', 'tax_order', 'tax_class', 'tax_phylum', 'tax_domain']

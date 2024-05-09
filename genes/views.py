@@ -89,29 +89,20 @@ class ClusterRepView(ExportMixin, SingleTableMixin, generic.DetailView):
     # for the single table mixin
     table_class = RepGeneTable
     context_table_name = 'gene_table'
-
     def get_table_data(self):
         cluster_rep = self.get_object()
         return cluster_rep.gene_set.all()
     
-    """
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        cluster_rep = context['rep']
-        table = RepGeneTable(cluster_rep.gene_set.all())
-        context['gene_table'] = table
-        return context
-        """
-    
-class ContigView(generic.DetailView):
+class ContigView(ExportMixin, SingleTableMixin, generic.DetailView):
     " URL: /genes/contig/{pk} "
+    # for the detail view
     model = Contig
     template_name = "contigs/detail.html"
     context_object_name = "contig"
+    
+    # for the single table mixin
+    table_class = GeneTable
+    context_table_name = 'gene_table'
+    def get_table_data(self):
+        return self.get_object().gene_set.all()
 
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        contig = context['contig']
-        table = GeneTable(contig.gene_set.all())
-        context['gene_table'] = table
-        return context
