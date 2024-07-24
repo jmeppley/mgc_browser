@@ -25,7 +25,7 @@ SECRET_KEY = 'django-insecure-1t8_b$y&f-$wj5!ru8=0*82yi!%0qf(f0$9au#p3x@%(j+%ovv
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['tyrosine.soest.hawaii.edu']
 
 
 # Application definition
@@ -85,7 +85,7 @@ WSGI_APPLICATION = 'mgc_server.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'test.sqlite3',
+        'NAME': BASE_DIR / 'mgc.2.6.sqlite',
     }
 }
 
