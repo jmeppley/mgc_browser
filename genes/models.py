@@ -1,4 +1,3 @@
-# This is modified from an auto-generated Django model module.
 import re
 from functools import cached_property
 
@@ -6,24 +5,54 @@ import numpy
 
 from django.db import models
 
+class Sample(models.Model):
+    sample = models.TextField(unique=True, blank=False, null=False)
+    depth = models.IntegerField(blank=False, null=False)
+    cruise = models.IntegerField(blank=False, null=False)
+    date = models.DateField(blank=False, null=False)
+    filter_size = models.TextField(blank=False, null=False)
+    alkalinity = models.FloatField(blank=True, null=True)
+    chlorophyll = models.FloatField(blank=True, null=True)
+    diss_inorg_carb = models.FloatField(blank=True, null=True)
+    diss_oxygen = models.FloatField(blank=True, null=True)
+    phosphate = models.FloatField(blank=True, null=True)
+    salinity = models.FloatField(blank=True, null=True)
+    temp = models.FloatField(blank=True, null=True)
+    tot_part_carb = models.FloatField(blank=True, null=True)
+
+    @cached_property
+    def size_fraction(self):
+        return "Cellular" if self.filter_size == 2 else "Viral"
+
+    class Meta:
+        db_table = 'mgc_sample'
+
+
+contig_num_rexp = re.compile(r'_(c\d+)$')
 class Contig(models.Model):
-    contig = models.TextField(unique=True, blank=False, null=False, primary_key=True)
+    contig = models.TextField(unique=True, blank=False, null=False)
     length = models.IntegerField(blank=False, null=False)
     coverage = models.FloatField(blank=True, null=True)
     gc = models.FloatField(blank=False, null=False)
     cov_per_bil = models.FloatField(blank=True, null=True)
     gene_count = models.IntegerField(blank=True, null=True)
+    sample = models.ForeignKey(Sample,
+                               on_delete=models.CASCADE,
+                               null=True,
+                              )
+    @cached_property
+    def contig_num(self):
+        return contig_num_rexp.search(self.contig).group(1)
 
     @cached_property
     def sample_name(self):
-        return re.sub(r'_c\d+$', '', self.contig)
+        return self.sample.sample
 
     class Meta:
         db_table = 'mgc_contig'
 
 class KeggKO(models.Model):
-    ko = models.TextField(unique=True, blank=False, null=False,
-                          primary_key=True)
+    ko = models.TextField(unique=True, blank=False, null=False)
     name = models.TextField(blank=True, null=True)
     desc = models.TextField(blank=True, null=True)
 
@@ -34,8 +63,7 @@ class KeggKO(models.Model):
         db_table = 'mgc_kegg_ko'
 
 class KeggPathway(models.Model):
-    path = models.TextField(unique=True, blank=False, null=False,
-                            primary_key=True)
+    path = models.TextField(unique=True, blank=False, null=False)
     desc = models.TextField()
     kos = models.ManyToManyField(KeggKO)
     @cached_property
@@ -54,8 +82,7 @@ class KeggPathway(models.Model):
 
 class ClusterRep(models.Model):
     """ All annotations are from cluster reps """
-    rep = models.TextField(unique=True, primary_key=True, blank=False,
-                            null=False)
+    rep = models.TextField(unique=True, blank=False, null=False)
     egg_og = models.TextField(blank=True, null=True)
     egg_desc = models.TextField(blank=True, null=True)
     kegg_ko_set = models.ManyToManyField(KeggKO)
@@ -65,19 +92,18 @@ class ClusterRep(models.Model):
         return len(self.gene_set.all())
 
     @cached_property
-    def abundance(self):
-        """ a tuple of the sample count and mean contig coverage """
-        samples = set()
-        cov_tot = 0
-        for gene in self.gene_set.all():
-            samples.add(gene.contig.sample_name)
-            cov_tot += gene.contig.coverage
-        n_samples = len(samples)
-        return (n_samples, cov_tot / n_samples)
-
-    @property
     def n_samples(self):
-        return self.abundance[0]
+        return len(self.abundance_set.all())
+
+    @cached_property
+    def abundance(self):
+        """ a tuple of the sample count and mean coverage """
+        n_samples = 0
+        cov_tot = 0
+        for abundance in self.abundance_set.all():
+            n_samples += 1
+            cov_tot += abundance.abundance
+        return (n_samples, cov_tot / n_samples)
 
     @property
     def mean_cov(self):
@@ -148,16 +174,10 @@ class ClusterRep(models.Model):
 
 
 class Gene(models.Model):
-    gene = models.TextField(unique=True, blank=False, null=False, primary_key=True)
+    gene = models.TextField(unique=True, blank=False, null=False)
     gc = models.FloatField(blank=False, null=False)
-    cluster_rep = models.ForeignKey(ClusterRep,
-                                    to_field='rep',
-                                    on_delete=models.CASCADE,
-                                   )
-    contig = models.ForeignKey(Contig,
-                               on_delete=models.CASCADE,
-                               to_field='contig',
-                              )
+    cluster_rep = models.ForeignKey(ClusterRep, on_delete=models.CASCADE)
+    contig = models.ForeignKey(Contig, on_delete=models.CASCADE)
     contig_start = models.IntegerField(blank=False, null=False)
     contig_end = models.IntegerField(blank=False, null=False)
     contig_frame = models.IntegerField(blank=False, null=False)
@@ -188,3 +208,12 @@ class Gene(models.Model):
 
     class Meta:
         db_table = 'mgc_gene'
+
+class Abundance(models.Model):
+    cluster_rep = models.ForeignKey(ClusterRep, on_delete=models.CASCADE)
+    sample = models.ForeignKey(Sample, on_delete=models.CASCADE)
+    abundance = models.FloatField(blank=False, null=False)
+    
+    class Meta:
+        db_table = 'mgc_abundance'
+    
