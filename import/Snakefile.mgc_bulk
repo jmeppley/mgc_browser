@@ -1,0 +1,361 @@
+"""
+Workflow to genreate the ALOHA 3.0 MGC SQLite DB
+"""
+import json
+import os
+import pandas
+
+### Config
+WORK_DIR = config.get('work_dir', '.')
+if WORK_DIR in {".", "./"}:
+    WORK_DIR = ""
+elif not WORK_DIR.endswith('/'):
+    WORK_DIR += "/"
+    
+BULK_DIR = config.get('bulk_dir', f"{WORK_DIR}bulk")
+# database file to create
+NAME = config.get('name', 'mgc_3.0')
+DB_FILE = config.get('db_file', f"{WORK_DIR}{NAME}.sqlite")
+# the full schema if you want to build a DB from scratch
+#  see 'schemas/mgc.full.sql'
+MASTER_SCHEMA_FILE = config.get('master_schema', None)
+
+ALL_GENES_FAA = config.get(
+    'all_genes_faa',
+    '/mnt/delong/dataproducts/Aloha_gene_catalog/3.0/genes/all_genes.faa'
+)
+
+CAT_ANNOTS = config.get(
+    'catalog_annots', 
+    '/mnt/delong/dataproducts/Aloha_gene_catalog/3.0/genes/all_genes.clustered.filtered.annot.tsv'
+)
+
+CLUSTERS_TABLE = config.get(
+    'clusters_table',
+    '/mnt/delong/dataproducts/Aloha_gene_catalog/3.0/genes/all_genes.clustered.clusters'
+)
+
+ASM_STATS_TSV = config.get(
+    'asm_stats_tsv',
+    '/mnt/delong/dataproducts/Aloha_gene_catalog/3.0/genes/all_genes.clustered.reports.tsv'
+)
+ASM_STATS = pandas.read_csv(ASM_STATS_TSV, sep='\t').set_index('sample')
+    
+### Rules
+#
+
+## "all"
+# final goal: load all the bulk files into the DB
+rule output:
+    input: 
+        bulk_imports=[f'{WORK_DIR}.wf_status/{NAME}.bulk.{table_name}.done' \
+                      for table_name in ['mgc_gene', \
+                                         'mgc_contig', \
+                                         'mgc_cluster_rep', \
+                                         'mgc_cluster_rep_kegg_ko_set', \
+                                        ]],
+        kegg_metadata='.wf_status/mgc_3.0.bulk.kegg_md.done'
+
+## useful functions
+def get_all_contig_stats_files(wildcards):
+    """ return the list of contigs.stats.txt files from the assemblies """
+    return [
+        os.path.join(asm_dir, 'contigs.all.stats.txt')
+        for asm_dir in ASM_STATS.assembly_dir
+    ]
+    
+def bulkify_table(df):
+    """ return a string suitable for SQLite bulk import """
+    return "\n".join(
+        "|".join(str(val) for val in row)
+        for row in df.values
+    ) + "\n"
+
+prod_head_rexp = re.compile(r"""
+>((\S+)_\d+)       # gene_id (with embedded contig id)
+\s+\#\s*           # separator
+(\d+)              # start
+\s*\#\s*           # separator
+(\d+)              # end
+\s*\#\s*           # separator
+(-?1)              # strand
+\s*\#\s*           # separator
+.+                 # skip some stuff
+gc_cont=([0-9\.]+) # GC
+""",
+                            re.VERBOSE)
+
+## genes
+COLS = {}
+COLS['mgc_gene'] = [
+    ("gene", 'text NOT NULL'),
+    ("gc", 'real NOT NULL'), 
+    ("contig_start", 'integer NOT NULL'), 
+    ("contig_end", 'integer NOT NULL'), 
+    ("contig_frame", 'integer NOT NULL'), 
+    ("cluster_rep_id", 'text NOT NULL'), 
+    ("contig_id", 'text NOT NULL'),
+]
+rule gene_bulk:
+    input: 
+        faas=ALL_GENES_FAA,
+        cluster=CLUSTERS_TABLE,
+        rep_annots=CAT_ANNOTS,
+    output: 
+        bulk=f'{BULK_DIR}/mgc.mgc_gene.bulk',
+        gene_counts=f'{BULK_DIR}/contig.gene.counts.json',
+    benchmark: f'{BULK_DIR}/mgc.contig.bulk.time'
+    run:
+        # load filtered rep list
+        good_reps = set(pandas.read_csv(
+            str(input.rep_annots),
+            usecols=['gene',],
+            sep='\t',
+        )['gene'].values)
+    
+        # load cluster table into gene->rep map
+        gene_to_rep = {}
+        with open(str(input.cluster)) as cluster_lines:
+            for line in cluster_lines:
+                genes = line.strip().split()
+                rep = genes[0]
+                if rep not in good_reps:
+                    continue
+                # we don't have to put the rep in the dict if we just default to the queried gene
+                if len(genes) > 1:
+                    for gene in genes[1:]:
+                        gene_to_rep[gene] = rep
+                    
+        gene_counts = {}
+        with open(str(output.bulk), 'wt') as bulk_out:
+            # loop over all gene headers
+            with open(str(input.faas)) as faa_lines:
+                for line in faa_lines:
+                    if not line.startswith('>'):
+                        continue
+
+                    # parse the prodigal fasta header
+                    geneid, contig, start, end, frame, gc_cont = prod_head_rexp.search(line).groups()
+    
+                    # get rep
+                    rep = gene_to_rep.get(geneid, geneid)
+                    if rep not in good_reps:
+                        continue
+    
+                    # increment contig's gene count
+                    gene_counts[contig] = gene_counts.get(contig, 0) + 1
+    
+                    # write gene line to bulk: geneid, gc, start, end, frame, repid, contigid
+                    bulk_out.write(
+                        "|".join([geneid, gc_cont, start, end, frame, rep, contig])
+                        + "\n"
+                    )
+    
+        # finally write out gene counts for each contig
+        with open(str(output.gene_counts), 'wt') as counts_out:
+            json.dump(gene_counts, counts_out)
+
+## contigs
+COLS['mgc_contig'] = [
+    ("contig", 'text NOT NULL'),
+    ("length", 'integer NOT NULL'), 
+    ("coverage", 'real NULL'), 
+    ("gc", 'real NOT NULL'), 
+    ("cov_per_bil", 'real NULL'), 
+    ("gene_count", 'integer NULL'),
+]
+rule contig_bulk:
+    input: 
+        stats=get_all_contig_stats_files,
+        gene_counts=rules.gene_bulk.output.gene_counts,
+    output: f'{BULK_DIR}/mgc.mgc_contig.bulk'
+    benchmark: f'{BULK_DIR}/mgc.contig.bulk.time'
+    run:
+        # load contig gene counts
+        with open(str(input.gene_counts)) as gene_counts_in:
+            gene_counts = json.load(gene_counts_in)
+    
+        with open(str(output), 'wt') as bulk_out:
+            # loop over stats files (one per assembly)
+            for contig_stats_tsv in input.stats:
+                # load file
+                contig_stats = pandas.read_csv(contig_stats_tsv, sep='\t')
+
+                # get read count from report or stats
+                sample = os.path.basename(
+                    os.path.dirname(contig_stats_tsv)
+                )
+                reads_count = ASM_STATS.clean_reads[sample]
+
+                # add Q2Q3 cols to get total
+                contig_stats['Q2Q3'] = \
+                    contig_stats[[c for c in contig_stats.columns \
+                                  if re.search('Q2Q3', c)]] \
+                        .sum(axis=1)
+
+                # add normalized cov column
+                contig_stats['Q2Q3_norm'] = contig_stats['Q2Q3'] * (1e9 / reads_count)
+
+                # add gene count column
+                contig_stats['gene_count'] = [gene_counts.get(contig, 0) \
+                                              for contig in contig_stats.Contig]
+
+                # write out to bulk file
+                bulk_out.write(bulkify_table(
+                    contig_stats[
+                        [
+                            'Contig',
+                            'Length',
+                            'Q2Q3',
+                            'GC',
+                            'Q2Q3_norm',
+                            'gene_count',
+                        ]
+                    ].query('gene_count > 0')
+                ))
+    
+## mgc_cluster_rep
+COLS['mgc_cluster_rep'] = [
+    ("rep", 'text NOT NULL'), 
+    ("egg_og", 'text NULL'), 
+    ("egg_desc", 'text NULL'), 
+    ("tax_class", 'text NULL'), 
+    ("tax_domain", 'text NULL'), 
+    ("tax_family", 'text NULL'), 
+    ("tax_genus", 'text NULL'), 
+    ("tax_hit_score", 'real NULL'), 
+    ("tax_order", 'text NULL'), 
+    ("tax_phylum", 'text NULL'), 
+    ("tax_species", 'text NULL'),
+]
+
+rule cluster_rep_bulk:
+    input: CAT_ANNOTS
+    output: f'{BULK_DIR}/mgc.mgc_cluster_rep.bulk'
+    benchmark: f'{BULK_DIR}/mgc.mgc_cluster_rep.bulk.time'
+    run:
+        rep_cols = [
+            'gene', 'egg_root_og', 'egg_Description', 
+            'class', 'domain', 'family', 'genus', 
+            'top score',  'order', 'phylum',  'species',
+        ]
+        infile_name = str(input)
+        outfile_name = str(output)
+        with open(outfile_name, 'wt') as bulk_out:
+            for chunk in pandas.read_csv(
+                infile_name, 
+                chunksize=100_000, 
+                sep='\t',
+            ):
+                bulk_out.write(bulkify_table(chunk[rep_cols]))
+
+
+# rep to KO links
+#  there is a many-to-many relationship here, so it requires a linking table
+COLS['mgc_cluster_rep_kegg_ko_set'] = [
+    ('clusterrep_id', 'text NOT NULL'),
+    ('keggko_id', 'text NOT NULL'),
+]
+rule cluster_rep_ko_set_bulk:
+    """
+    Creating bulk for columns: clusterrep_id, keggko_id
+    """
+    input: CAT_ANNOTS
+    output: f'{BULK_DIR}/mgc.mgc_cluster_rep_kegg_ko_set.bulk'
+    benchmark: f'{BULK_DIR}/mgc.mgc_cluster_rep_kegg_ko_set.bulk.time'
+    run:
+
+        infile_name = str(input)
+        outfile_name = str(output)
+        with open(outfile_name, 'wt') as bulk_out:
+            for chunk in pandas.read_csv(
+                infile_name, 
+                chunksize=100_000, 
+                sep='\t',
+            ):
+                for g,k in chunk[['gene','KEGG']][chunk.KEGG.notna()].values:
+                    for ko in k.split(';'):
+                        bulk_out.write(f"{g}|{ko}\n")
+            
+## SQLite rules
+#  There are two generic rules:
+#     save SQL commands to files
+#     run commands
+rule execute_bulk_cmd_file:
+    """ one rule to execute all cmd files """
+    input: 
+        script=f'{BULK_DIR}/bulk.{{table_name}}.cmds',
+        data=f'{BULK_DIR}/mgc.{{table_name}}.bulk',
+        db=ancient(DB_FILE)
+    output: touch(f'{WORK_DIR}.wf_status/{NAME}.bulk.{{table_name}}.done')
+    benchmark: f'{WORK_DIR}benchmarks/bulk.sql.{{table_name}}.time'
+    resources:
+        db=1
+    shell:
+        "sqlite3 {input.db} -batch -bail < {input.script}"
+
+        
+rule bulk_cmd_file:
+    """ make a bulk import SQL script 
+   
+    It will have the basic form:
+    
+     * clear out existing data in the table (leaving the table otherwise intact)
+     * create a temp table (deleting any previous version)
+     * bulk load the data into the temp table
+     * copy data from the temp table to the desitnation table
+     * delete the temp table
+    
+    """
+    input: 
+        bulk=f'{BULK_DIR}/mgc.{{table_name}}.bulk',
+    output: f'{BULK_DIR}/bulk.{{table_name}}.cmds'
+    run:
+        table_name = f'{wildcards.table_name}'
+        tmp_table = table_name + "_temp"
+        columns = ", ".join(c[0] for c in COLS[table_name])
+        cols_definition = ", ".join(" ".join(c) for c in COLS[table_name])
+        
+        with open(str(output), 'w') as BC:
+            BC.write(f"""
+DELETE FROM {table_name};
+
+DROP TABLE if exists {tmp_table};
+CREATE TABLE IF NOT EXISTS "{tmp_table}" ( {cols_definition} );
+
+.separator |
+.import {input.bulk} {tmp_table}
+
+INSERT INTO {table_name}({columns}) SELECT {columns} FROM {tmp_table};
+DROP TABLE {tmp_table};
+""")
+
+                
+# create the DB if necessary and requested
+if MASTER_SCHEMA_FILE is not None:
+    rule create_db:
+        """ create the db file using a schema file
+
+        Normally, you should us an empty DB created by the Django migration, but
+        this provides an alternative
+        """
+        input: MASTER_SCHEMA_FILE
+        output: DB_FILE
+        shell:
+            "sqlite3 {output} -batch -bail <  {input}"
+                
+# Import KEGG metadata
+# (KO and path names and associations between them
+rule bulk_ko_metadata_import:
+    input:
+        script="schemas/kegg/populate_kegg_metadata.sql",
+        bulk_kos="schemas/kegg/ko_name_desc.bulk",
+        bulk_paths="schemas/kegg/pathway_names.bulk",
+        bulk_links="schemas/kegg/ko_pathway.bulk",
+        db=ancient(DB_FILE),
+    output: touch(".wf_status/mgc_3.0.bulk.kegg_md.done")
+    benchmark: f'{WORK_DIR}benchmarks/bulk.sql.kegg_md.time'
+    resources:
+        db=1
+    shell:
+        "sqlite3 {input.db} -batch -bail <  {input.script}"
