@@ -7,9 +7,10 @@ from django_filters.views import FilterView
 from django_tables2 import SingleTableMixin, SingleTableView
 from django_tables2.export.views import ExportMixin
 
-from .models import Gene, Contig, ClusterRep, KeggPathway, KeggKO
+from .models import Gene, Contig, ClusterRep, KeggPathway, KeggKO, Sample
 from .filters import ClusterRepFilter
-from .tables import ClusterRepTable, ContigTable, GeneTable, RepGeneTable
+from .tables import ClusterRepTable, ContigTable, GeneTable, RepGeneTable, \
+                    SampleRepsAbundTable
 from .forms import ClusterRepFilterFormHelper
 
 class FilteredSingleTableView(SingleTableMixin, ExportMixin, FilterView):
@@ -110,10 +111,27 @@ class ContigView(ExportMixin, SingleTableMixin, generic.DetailView):
     model = Contig
     template_name = "contigs/detail.html"
     context_object_name = "contig"
-    
+
     # for the single table mixin
     table_class = GeneTable
     context_table_name = 'gene_table'
     def get_table_data(self):
         return self.get_object().gene_set.all()
 
+class SampleView(SingleTableMixin, generic.DetailView):
+    """ URL: /genes/sample/{pk}
+    Displays a sample
+    """
+    # for the DetailView
+    model = Sample
+    template_name = "contigs/sample.html"
+    context_object_name = "sample"
+
+    # for the single table mixin
+    table_class = SampleRepsAbundTable
+    context_table_name = 'abund_table'
+    def get_table_data(self):
+        #top_ten = list(
+        #    self.get_object().abundance_set.order_by('-abundance').all()[:10]
+        #)
+        return self.get_object().abundance_set.order_by('-abundance')

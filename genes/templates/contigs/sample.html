@@ -1,0 +1,20 @@
+{% extends "../base/base.html" %}
+
+{% load render_table from django_tables2 %}
+
+{% block title %}Aloha 3.0: Sample {sample.sample}{% endblock %}
+
+{% block content %}
+    {% if error_message %}<p><strong>{{ error_message }}</strong></p>{% endif %}
+
+    <!-- display the sample -->
+    <h1>{{ sample.sample }}</h1>
+        <ul>
+          <li><b>Cruise:</b>HOT {{sample.cruise}}</li>
+          <li><b>Depth:</b> {{sample.depth}} m</li>
+          <li><b>Date:</b> {{sample.date}} m</li>
+          <li><b>Size Fraction:</b> {{sample.size_fraction}} </li>
+        </ul>
+        <h2>Gene Clusters Detected</h2>
+        {% render_table abund_table %}
+{% endblock %}

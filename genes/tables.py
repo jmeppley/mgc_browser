@@ -7,13 +7,20 @@ from django.utils.html import format_html
 from django_tables2 import Column, Table, LinkColumn
 from django_tables2.utils import Accessor
 
-from .models import ClusterRep, Contig, Gene
+from .models import ClusterRep, Contig, Gene, Abundance
 
 class ContigTable(Table):
+    sample = LinkColumn(
+        "genes:sample_detail",
+        args=[Accessor("sample_id")],
+        verbose_name='Sample',
+        text=lambda record: record.sample_name
+    )
     contig = LinkColumn(
-                "genes:contig_detail",
-                args=[Accessor("pk")],
-                verbose_name='Contig ID',
+        "genes:contig_detail",
+        args=[Accessor("pk")],
+        verbose_name='Contig',
+        text=lambda record: record.contig_num
     )
     length = Column(verbose_name='Length (bp)')
     gc = Column(verbose_name='GC')
@@ -22,7 +29,9 @@ class ContigTable(Table):
 
     class Meta:
         model = Contig
-        exclude = ['coverage',]
+        sequence = ['sample', 'contig', 'length', 'gene_count',  'gc',
+                     'cov_per_bil', ]
+        exclude = ['id', 'coverage',]
 
 class GeneTable(Table):
     """ tables of genes in a contig """
@@ -37,7 +46,7 @@ class GeneTable(Table):
     """ Genes in a contig """
     gene = LinkColumn(
         "genes:rep_detail",
-        args=[Accessor("cluster_rep__rep")],
+        args=[Accessor("cluster_rep_id")],
         text=lambda record: f"Gene {record.gene_no}",
         verbose_name="",
     )
@@ -80,11 +89,12 @@ class RepGeneTable(Table):
     contig = LinkColumn(
         "genes:contig_detail",
         args=[Accessor("contig__pk")],
-        text=lambda record: record.contig.pk,
+        text=lambda record: record.contig.contig,
         verbose_name="",
     )
     contig_frame = Column(verbose_name='Strand')
     gc = Column(verbose_name='GC')
+    gene_no = Column(verbose_name='Gene #')
     coverage = Column(
         accessor="contig__coverage",
         verbose_name="Contig Coverage per 1e6 reads",
@@ -96,7 +106,7 @@ class RepGeneTable(Table):
 
     class Meta:
         model = Gene
-        sequence = ['contig', 'gc', 'contig_start', 'contig_end', 'contig_frame', 'contig_length', 'coverage']
+        sequence = ['contig', 'gc', 'gene_no', 'contig_start', 'contig_end', 'contig_frame', 'contig_length', 'coverage']
         exclude = ['gene', 'cluster_rep']
 
 
@@ -128,6 +138,30 @@ def render_kegg_kos(value, record):
         f'<a href="{u}">{k}</a>'
         for k, u in ko_urls.items()
     ))
+
+class SampleRepsAbundTable(Table):
+    cluster_rep = LinkColumn(
+        "genes:rep_detail",
+        args=[Accessor("cluster_rep_id")],
+        verbose_name="Gene Cluster",
+        text=lambda record: record.cluster_rep.rep
+    )
+    n_samples = Column(
+        verbose_name="# Samples",
+        accessor='cluster_rep__n_samples',
+        orderable=False,
+    )
+    n_genes = Column(
+        verbose_name="Cluster Size",
+        accessor='cluster_rep__n_genes',
+        orderable=False,
+    )
+
+    class Meta:
+        model = Abundance
+        sequence = ['cluster_rep', 'abundance', 'n_samples',
+                    'n_genes']
+        exclude = ['sample', 'id']
 
 class ClusterRepTable(Table):
 
