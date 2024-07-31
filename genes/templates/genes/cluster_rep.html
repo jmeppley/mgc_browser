@@ -7,11 +7,21 @@
 {% block title %}Aloha 3.0 gene cluster representatives{% endblock %}
 
 {% block content %}
-    <div><a href="{% url 'genes:reps' %}">Reset Form</a></div>
+    <div class='form'><p>
     <!-- display the filter -->
     {% crispy filter.form filter.form.helper %}
+    </p></div>
+    
+    <!-- summary and download link -->
+    <div class='tabletop'><p>
+    <br/>
+    {{table.rows|length}} rows returned: 
+        <ul>
+        <li><a href="{% export_url "csv" %}">Download Data</a></li>
+        <li><a href="{% url 'genes:reps' %}">Reset Form</a></li>
+        </ul>
+    </p></div>
     
     <!-- display the table -->
     {% render_table table %}
-    <div><a href="{% export_url "csv" %}">Download Data</a></div>
 {% endblock %}
