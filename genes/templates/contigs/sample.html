@@ -15,6 +15,6 @@
           <li><b>Date:</b> {{sample.date}} m</li>
           <li><b>Size Fraction:</b> {{sample.size_fraction}} </li>
         </ul>
-        <h2>Gene Clusters Detected</h2>
+        <h2>{{abund_table.rows|length}} Gene Clusters Detected</h2>
         {% render_table abund_table %}
 {% endblock %}
