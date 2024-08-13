@@ -1,0 +1,601 @@
+"""
+Workflow to genreate the ALOHA 3.0 MGC SQLite DB
+"""
+import json
+import os
+import pandas
+
+### Config
+WORK_DIR = config.get('work_dir', '.')
+if WORK_DIR in {".", "./"}:
+    WORK_DIR = ""
+elif not WORK_DIR.endswith('/'):
+    WORK_DIR += "/"
+    
+BULK_DIR = config.get('bulk_dir', f"{WORK_DIR}bulk")
+# database file to create
+NAME = config.get('name', 'mgc_3.0')
+DB_FILE = config.get('db_file', f"{WORK_DIR}{NAME}.sqlite")
+# the full schema if you want to build a DB from scratch
+#  see 'schemas/mgc.full.sql'
+MASTER_SCHEMA_FILE = config.get('master_schema', None)
+
+ALL_GENES_FAA = config.get(
+    'all_genes_faa',
+    '/mnt/delong/dataproducts/Aloha_gene_catalog/3.0/genes/all_genes.faa'
+)
+
+CAT_ANNOTS = config.get(
+    'catalog_annots', 
+    '/mnt/delong/dataproducts/Aloha_gene_catalog/3.0/genes/all_genes.clustered.filtered.annot.tsv'
+)
+
+CLUSTERS_TABLE = config.get(
+    'clusters_table',
+    '/mnt/delong/dataproducts/Aloha_gene_catalog/3.0/genes/all_genes.clustered.clusters'
+)
+
+ASM_STATS_TSV = config.get(
+    'asm_stats_tsv',
+    '/mnt/delong/dataproducts/Aloha_gene_catalog/3.0/genes/all_genes.clustered.reports.tsv'
+)
+ASM_STATS = pandas.read_csv(ASM_STATS_TSV, sep='\t').set_index('sample')
+
+METADATA_TSV = config.get(
+    'sample_metadata',
+    '/data/jmeppley/projects/aloha/3.0/metadata/ALOHA.3.0.metadata.beta.1.tsv'
+)
+### Rules
+
+## "all"
+# final goal: load all the bulk files into the DB
+rule output:
+    input: 
+        bulk_imports=[f'{WORK_DIR}.wf_status/{NAME}.bulk.{table_name}.done' \
+                      for table_name in ['mgc_gene', \
+                                         'mgc_contig', \
+                                         'mgc_cluster_rep', \
+                                         'mgc_cluster_rep_kegg_ko_set', \
+                                        ]],
+        kegg_metadata=f'.wf_status/{NAME}.bulk.kegg_md_links.done',
+
+## useful functions
+def get_all_contig_stats_files(wildcards):
+    """ return the list of contigs.stats.txt files from the assemblies """
+    return [
+        os.path.join(asm_dir, 'contigs.all.stats.txt')
+        for asm_dir in ASM_STATS.assembly_dir
+    ]
+
+def get_sample_from_stats_file(stats_file):
+    return os.path.basename(os.path.dirname(stats_file))
+    
+def bulkify_table(df):
+    """ return a string suitable for SQLite bulk import """
+    return "\n".join(
+        "|".join(str(val) for val in row)
+        for row in df.values
+    ) + "\n"
+
+gene_head_rexp = re.compile(r"""
+>((\S+)_\d+)       # gene_id (with embedded contig id)
+\s+
+""",
+                            re.VERBOSE)
+
+prod_head_rexp = re.compile(r"""
+>((\S+)_\d+)       # gene_id (with embedded contig id)
+\s+\#\s*           # separator
+(\d+)              # start
+\s*\#\s*           # separator
+(\d+)              # end
+\s*\#\s*           # separator
+(-?1)              # strand
+\s*\#\s*           # separator
+.+                 # skip some stuff
+gc_cont=([0-9\.]+) # GC
+""",
+                            re.VERBOSE)
+
+COLS = {}
+
+rule gene_counts:
+    """ just run through the genes to count how many on each contig """
+    input:
+        faas=ALL_GENES_FAA,
+        cluster=CLUSTERS_TABLE,
+        rep_done=f'{WORK_DIR}.wf_status/{NAME}.bulk.mgc_cluster_rep.done',
+        db=ancient(DB_FILE)
+    output: 
+        gene_counts=f'{BULK_DIR}/contig.gene.counts.json',
+    benchmark: f'{BULK_DIR}/mgc.contig.bulk.time'
+    run:
+        # load rep to id map
+        import pandas
+        import sqlite3
+        with sqlite3.connect(input.db) as connection:
+            # cluster reps
+            rep_to_pk = pandas.read_sql_query(
+                "SELECT id, rep FROM mgc_cluster_rep;",
+                connection
+            ).set_index('rep')['id']
+
+        # load cluster table into gene->rep_id map
+        gene_to_rep = {}
+        with open(str(input.cluster)) as cluster_lines:
+            for line in cluster_lines:
+                genes = line.strip().split()
+                rep = genes[0]
+                if rep not in rep_to_pk.index:
+                    continue
+                rep_id = rep_to_pk[rep]
+                for gene in genes[1:]:
+                    gene_to_rep[gene] = rep_id
+
+        gene_counts = {}
+        # loop over all gene headers
+        with open(str(input.faas)) as faa_lines:
+            for line in faa_lines:
+                if not line.startswith('>'):
+                    continue
+
+                # parse the prodigal fasta header
+                geneid, contig = gene_head_rexp.search(line).groups()
+
+                # get rep
+                try:
+                    rep_id = gene_to_rep[geneid]
+                except KeyError:
+                    # rep was not in the final table...skip
+                    continue
+
+                # increment contig's gene count
+                gene_counts[contig] = gene_counts.get(contig, 0) + 1
+
+
+        # finally write out gene counts for each contig
+        with open(str(output.gene_counts), 'wt') as counts_out:
+            json.dump(gene_counts, counts_out)
+            
+
+## genes
+COLS['mgc_gene'] = [
+    ("gene", 'text NOT NULL'),
+    ("gc", 'real NOT NULL'), 
+    ("contig_start", 'integer NOT NULL'), 
+    ("contig_end", 'integer NOT NULL'), 
+    ("contig_frame", 'integer NOT NULL'), 
+    ("cluster_rep_id", 'text NOT NULL'), 
+    ("contig_id", 'text NOT NULL'),
+]
+rule gene_bulk:
+    input:
+        faas=ALL_GENES_FAA,
+        cluster=CLUSTERS_TABLE,
+        rep_done=f'{WORK_DIR}.wf_status/{NAME}.bulk.mgc_cluster_rep.done',
+        contig_done=f'{WORK_DIR}.wf_status/{NAME}.bulk.mgc_contig.done',
+        db=ancient(DB_FILE)
+    output: 
+        bulk=f'{BULK_DIR}/mgc.mgc_gene.bulk',
+    benchmark: f'{BULK_DIR}/mgc.contig.bulk.time'
+    run:
+        # load rep to id map and contig to id map
+        import pandas
+        import sqlite3
+        with sqlite3.connect(input.db) as connection:
+            # cluster reps
+            rep_to_pk = pandas.read_sql_query(
+                "SELECT id, rep FROM mgc_cluster_rep;",
+                connection
+            ).set_index('rep')['id']
+
+            # contigs
+            contig_to_pk = pandas.read_sql_query(
+                "SELECT id, contig FROM mgc_contig;",
+                connection
+            ).set_index('contig')['id']
+
+        # load cluster table into gene->rep_id map
+        gene_to_rep = {}
+        with open(str(input.cluster)) as cluster_lines:
+            for line in cluster_lines:
+                genes = line.strip().split()
+                rep = genes[0]
+                if rep not in rep_to_pk.index:
+                    continue
+                rep_id = rep_to_pk[rep]
+                for gene in genes[1:]:
+                    gene_to_rep[gene] = rep_id
+
+        with open(str(output.bulk), 'wt') as bulk_out:
+            # loop over all gene headers
+            with open(str(input.faas)) as faa_lines:
+                for line in faa_lines:
+                    if not line.startswith('>'):
+                        continue
+
+                    # parse the prodigal fasta header
+                    geneid, contig, start, end, frame, gc_cont = prod_head_rexp.search(line).groups()
+
+                    # get rep
+                    try:
+                        rep_id = str(gene_to_rep[geneid])
+                    except KeyError:
+                        # rep was not in the final table...skip
+                        continue
+
+                    contig_id = str(contig_to_pk[contig])
+
+                    # write gene line to bulk: geneid, gc, start, end, frame, repid, contigid
+                    bulk_out.write(
+                        "|".join([geneid, gc_cont, start, end, frame, rep_id, contig_id])
+                        + "\n"
+                    )
+
+## samples
+COLS['mgc_sample'] = [
+    ("sample", 'text NOT NULL'),
+    ("depth", "integer NOT NULL"),
+    ("cruise", "integer NOT NULL"),
+    ("date", "date NOT NULL"),
+    ("filter_size", "text NOT NULL"),
+    ("alkalinity", "real NULL"),
+    ("chlorophyll", "real NULL"),
+    ("diss_inorg_carb", "real NULL"),
+    ("diss_oxygen", "real NULL"),
+    ("phosphate", "real NULL"), 
+    ("salinity", "real NULL"),
+    ("temp", "real NULL"), 
+    ("tot_part_carb", "real NULL"),
+]
+rule sample_bulk:
+    input:
+        metadata=METADATA_TSV,
+    output: f'{BULK_DIR}/mgc.mgc_sample.bulk'
+    benchmark: f'{BULK_DIR}/mgc.sample.bulk.time'
+    run:
+        # load metadata table
+        md_table = pandas.read_csv(input.metadata, sep='\t', index_col=0)
+        
+        # fill in the missing data
+        if 'cruise' not in md_table.columns:
+            cruise_rexp = re.compile(r'-\d\d\d-')
+            def get_sample_cruise(sample):
+                return int(cruise_rexp.search(sample).group(1))
+            md_table['cruise'] = [get_sample_cruise(s) for s in md_table.index]
+        
+        # get the data columns in the desired order
+        md_cols = [
+            'depth', 'cruise', 'collection_date', 'filter_size_um',
+            "alkalinity", "chlorophyll", "diss_inorg_carb", "diss_oxygen",
+            "phosphate", "salinity", "temp", "tot_part_carb",
+        ]
+
+        # fill in empty values because the NULLs won't propogate properly to SQLite through the bulk import
+        with open(str(output), 'wt') as bulk_out:
+            bulk_out.write(
+                bulkify_table(
+                    md_table[md_cols].reset_index().fillna("")
+                )
+            )
+
+## contigs
+COLS['mgc_contig'] = [
+    ("contig", 'text NOT NULL'),
+    ("length", 'integer NOT NULL'), 
+    ("coverage", 'real NULL'), 
+    ("gc", 'real NOT NULL'), 
+    ("cov_per_bil", 'real NULL'), 
+    ("gene_count", 'integer NULL'),
+    ("sample_id", 'integer NULL'),
+]
+rule contig_bulk:
+    input: 
+        stats=get_all_contig_stats_files,
+        gene_counts=rules.gene_counts.output.gene_counts,
+        sample_done=f'{WORK_DIR}.wf_status/{NAME}.bulk.mgc_sample.done',
+        db=ancient(DB_FILE)
+    output: f'{BULK_DIR}/mgc.mgc_contig.bulk'
+    benchmark: f'{BULK_DIR}/mgc.contig.bulk.time'
+    run:
+        pass
+        # load sample to id map
+        import pandas
+        import sqlite3
+        with sqlite3.connect(input.db) as connection:
+            # cluster reps
+            sample_to_pk = pandas.read_sql_query(
+                "SELECT id, sample FROM mgc_sample;",
+                connection
+            ).set_index('sample')['id']
+
+        # load contig gene counts
+        with open(str(input.gene_counts)) as gene_counts_in:
+            gene_counts = json.load(gene_counts_in)
+    
+        # start compiling data
+        with open(str(output), 'wt') as bulk_out:
+            # loop over stats files (one per assembly)
+            for contig_stats_tsv in input.stats:
+                sample = get_sample_from_stats_file(contig_stats_tsv)
+                try:
+                    sample_id = sample_to_pk[sample]
+                except KeyError:
+                    print("WARNING: Skipping sample", sample)
+                    continue
+
+                # load file
+                contig_stats = pandas.read_csv(contig_stats_tsv, sep='\t')
+
+                # get read count from report or stats
+                sample = os.path.basename(
+                    os.path.dirname(contig_stats_tsv)
+                )
+                reads_count = ASM_STATS.clean_reads[sample]
+
+                # add Q2Q3 cols to get total
+                contig_stats['Q2Q3'] = \
+                    contig_stats[[c for c in contig_stats.columns \
+                                  if re.search('Q2Q3', c)]] \
+                        .sum(axis=1)
+
+                # add normalized cov column
+                contig_stats['Q2Q3_norm'] = contig_stats['Q2Q3'] * (1e9 / reads_count)
+
+                # add gene count and sample_id columns
+                contig_stats[['gene_count','sample_id']] = [
+                    (gene_counts.get(contig, 0), sample_id)
+                    for contig in contig_stats.Contig
+                ]
+                
+                # write out to bulk file
+                bulk_out.write(bulkify_table(
+                    contig_stats[
+                        [
+                            'Contig',
+                            'Length',
+                            'Q2Q3',
+                            'GC',
+                            'Q2Q3_norm',
+                            'gene_count',
+                            'sample_id',
+                        ]
+                    ].query('gene_count > 0')
+                ))
+
+## mgc_cluster_rep
+COLS['mgc_cluster_rep'] = [
+    ("rep", 'text NOT NULL'), 
+    ("egg_og", 'text NULL'), 
+    ("egg_desc", 'text NULL'), 
+    ("tax_class", 'text NULL'), 
+    ("tax_domain", 'text NULL'), 
+    ("tax_family", 'text NULL'), 
+    ("tax_genus", 'text NULL'), 
+    ("tax_hit_score", 'real NULL'), 
+    ("tax_order", 'text NULL'), 
+    ("tax_phylum", 'text NULL'), 
+    ("tax_species", 'text NULL'),
+]
+
+rule cluster_rep_bulk:
+    input: CAT_ANNOTS
+    output: f'{BULK_DIR}/mgc.mgc_cluster_rep.bulk'
+    benchmark: f'{BULK_DIR}/mgc.mgc_cluster_rep.bulk.time'
+    run:
+        rep_cols = [
+            'gene', 'egg_root_og', 'egg_Description', 
+            'class', 'domain', 'family', 'genus', 
+            'top score',  'order', 'phylum',  'species',
+        ]
+        infile_name = str(input)
+        outfile_name = str(output)
+        with open(outfile_name, 'wt') as bulk_out:
+            for chunk in pandas.read_csv(
+                infile_name, 
+                chunksize=100_000, 
+                sep='\t',
+            ):
+                bulk_out.write(bulkify_table(chunk[rep_cols]))
+
+
+# rep to KO links
+#  there is a many-to-many relationship here, so it requires a linking table
+COLS['mgc_cluster_rep_kegg_ko_set'] = [
+    ('clusterrep_id', 'text NOT NULL'),
+    ('keggko_id', 'text NOT NULL'),
+]
+rule cluster_rep_ko_set_bulk:
+    """
+    Creating bulk for columns: clusterrep_id, keggko_id
+    """
+    input: 
+        annots=CAT_ANNOTS,
+        rep_done=f'{WORK_DIR}.wf_status/{NAME}.bulk.mgc_cluster_rep.done',
+        ko_done=f'{WORK_DIR}.wf_status/{NAME}.bulk.kegg_md_ko_and_path.done',
+        db=ancient(DB_FILE)
+    output: 
+        bulk=f'{BULK_DIR}/mgc.mgc_cluster_rep_kegg_ko_set.bulk',
+        missing_kos=f'{BULK_DIR}/mgc.mgc_cluster_rep.skipped_kos.list'
+    benchmark: f'{BULK_DIR}/mgc.mgc_cluster_rep_kegg_ko_set.bulk.time'
+    run:
+        # load rep to id map and ko to id map
+        import pandas
+        import sqlite3
+        with sqlite3.connect(input.db) as connection:
+            # cluster reps
+            rep_to_pk = pandas.read_sql_query(
+                "SELECT id, rep FROM mgc_cluster_rep;",
+                connection
+            ).set_index('rep')['id']
+    
+            # kos
+            ko_to_pk = pandas.read_sql_query(
+                "SELECT id, ko FROM mgc_kegg_ko;",
+                connection
+            ).set_index('ko')['id']
+        
+        infile_name = str(input.annots)
+        outfile_name = str(output.bulk)
+        skipped_kos = {}
+        with open(outfile_name, 'wt') as bulk_out:
+            for chunk in pandas.read_csv(
+                infile_name, 
+                chunksize=100_000, 
+                sep='\t',
+            ):
+                for g,k in chunk[['gene','KEGG']][chunk.KEGG.notna()].values:
+                    for ko in k.split(';'):
+                        if ko in ko_to_pk:
+                            bulk_out.write(f"{rep_to_pk[g]}|{ko_to_pk[ko]}\n")
+                        else:
+                            skipped_kos.setdefault(ko, []).append(g)
+        
+        if len(skipped_kos) > 0:
+            n_reps = len(set(
+                rep 
+                for ko_reps in skipped_kos.values()
+                for rep in ko_reps
+            ))
+            print(f"WARNING: skipped {len(skipped_kos)} from {n_reps} cluster reps!")
+        with open(str(output.missing_kos), 'wt') as missing_out:
+            missing_out.write(repr(skipped_kos))
+
+# ko to path links
+rule ko_to_path_id_links:
+    input: 
+        raw_bulk="import/ko_pathway.bulk",
+        kos_paths_done=f'{WORK_DIR}.wf_status/{NAME}.bulk.kegg_md_ko_and_path.done',
+        db=ancient(DB_FILE)
+    output: f"{BULK_DIR}/ko_pathway.bulk"
+    benchmark: f'{BULK_DIR}/ko_pathway.bulk.time'
+    run:
+        # load path to id map and ko to id map
+        import pandas
+        import sqlite3
+        with sqlite3.connect(input.db) as connection:
+            # cluster reps
+            path_to_pk = pandas.read_sql_query(
+                "SELECT id, path FROM mgc_kegg_path;",
+                connection
+            ).set_index('path')['id']
+    
+            # kos
+            ko_to_pk = pandas.read_sql_query(
+                "SELECT id, ko FROM mgc_kegg_ko;",
+                connection
+            ).set_index('ko')['id']
+            
+            # load links
+            links = pandas.read_csv(str(input.raw_bulk),
+                                    sep='|',
+                                    names=['path', 'ko'],
+                                    header=None)
+            
+            # translate to ids
+            links[['path_id', 'ko_id']] = [
+                (path_to_pk[path], ko_to_pk[ko])
+                for path, ko in links[['path', 'ko']].values
+            ]
+            
+            # write out
+            with open(str(output), 'wt') as bulk_out:
+                bulk_out.write(
+                    bulkify_table(
+                        links[['path_id', 'ko_id']]
+                    )
+                )
+                                           
+
+## SQLite rules
+#  There are two generic rules:
+#     save SQL commands to files
+#     run commands
+rule execute_bulk_cmd_file:
+    """ one rule to execute all cmd files """
+    input: 
+        script=f'{BULK_DIR}/bulk.{{table_name}}.cmds',
+        data=f'{BULK_DIR}/mgc.{{table_name}}.bulk',
+        db=ancient(DB_FILE)
+    output: touch(f'{WORK_DIR}.wf_status/{NAME}.bulk.{{table_name}}.done')
+    benchmark: f'{BULK_DIR}/bulk.sql.{{table_name}}.time'
+    resources:
+        db=1
+    shell:
+        "sqlite3 {input.db} -batch -bail < {input.script}"
+
+rule bulk_cmd_file:
+    """ make a bulk import SQL script 
+   
+    It will have the basic form:
+    
+     * clear out existing data in the table (leaving the table otherwise intact)
+     * create a temp table (deleting any previous version)
+     * bulk load the data into the temp table
+     * copy data from the temp table to the desitnation table
+     * delete the temp table
+
+    """
+    output: f'{BULK_DIR}/bulk.{{table_name}}.cmds'
+    params: 
+        bulk=f'{BULK_DIR}/mgc.{{table_name}}.bulk',
+    run:
+        table_name = f'{wildcards.table_name}'
+        tmp_table = table_name + "_temp"
+        columns = ", ".join(c[0] for c in COLS[table_name])
+        cols_definition = ", ".join(" ".join(c) for c in COLS[table_name])
+
+        with open(str(output), 'w') as BC:
+            BC.write(f"""
+DELETE FROM {table_name};
+
+DROP TABLE if exists {tmp_table};
+CREATE TABLE IF NOT EXISTS "{tmp_table}" ( {cols_definition} );
+
+.separator |
+.import {params.bulk} {tmp_table}
+
+INSERT INTO {table_name}({columns}) SELECT {columns} FROM {tmp_table};
+DROP TABLE {tmp_table};
+""")
+
+
+# create the DB if necessary and requested
+if MASTER_SCHEMA_FILE is not None:
+    rule create_db:
+        """ create the db file using a schema file
+
+        Normally, you should us an empty DB created by the Django migration, but
+        this provides an alternative
+        """
+        input: MASTER_SCHEMA_FILE
+        output: DB_FILE
+        shell:
+            "sqlite3 {output} -batch -bail <  {input}"
+                
+# Import KEGG metadata
+# (KO and path names and associations between them
+rule bulk_ko_path_metadata_import:
+    input:
+        script="import/populate_kegg_metadata_ko_and_path.sql",
+        bulk_kos="import/ko_name_desc.bulk",
+        bulk_paths="import/pathway_names.bulk",
+        db=ancient(DB_FILE),
+    output: touch(f"{WORK_DIR}.wf_status/{NAME}.bulk.kegg_md_ko_and_path.done")
+    benchmark: f'{BULK_DIR}/bulk.sql.kegg_md_ko_path.time'
+    resources:
+        db=1
+    shell:
+        "sqlite3 {input.db} -batch -bail <  {input.script}"        
+        
+rule bulk_ko_metadata_import:
+    input:
+        script="import/populate_kegg_metadata_ko_to_path.sql",
+        bulk_links=f"{BULK_DIR}/ko_pathway.bulk",
+        db=ancient(DB_FILE),
+    output: touch(f"{WORK_DIR}.wf_status/{NAME}.bulk.kegg_md_links.done")
+    benchmark: f'{BULK_DIR}/bulk.sql.kegg_md_links.time'
+    resources:
+        db=1
+    shell:
+        "sqlite3 {input.db} -batch -bail <  {input.script}"
