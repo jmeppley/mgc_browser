@@ -1187,7 +1187,7 @@ K09015|Fe-S cluster assembly protein SufD|sufD
 K00797|spermidine synthase [EC:2.5.1.16]|speE, SRM, SPE3
 K20677|serine protease Hayan [EC:3.4.21.-]|HAYAN
 K14200|fibrinogen-binding protein|fib, efb
-K10673|streptomycin 3"-kinase [EC:2.7.1.87]|strA
+K10673|"streptomycin 3""-kinase [EC:2.7.1.87]"|strA
 K23610|WD repeat-containing protein 41|WDR41
 K09930|uncharacterized protein|K09930
 K08480|circadian clock protein KaiA|kaiA
@@ -2009,7 +2009,7 @@ K19037|E3 ubiquitin-protein ligase ATL23 [EC:2.3.2.27]|ATL23
 K15533|1,3-beta-galactosyl-N-acetylhexosamine phosphorylase [EC:2.4.1.211]|K15533
 K17134|microRNA 379|MIR379
 K08569|cathepsin W [EC:3.4.22.-]|CTSW
-K03050|DNA-directed RNA polymerase subunit E" [EC:2.7.7.6]|rpoE2
+K03050|"DNA-directed RNA polymerase subunit E"" [EC:2.7.7.6]"|rpoE2
 K16706|teichuronic acid biosynthesis protein TuaF|tuaF
 K18424|ectonucleotide pyrophosphatase/phosphodiesterase family member 4 [EC:3.6.1.29]|ENPP4
 K19944|TBC1 domain family member 10|TBC1D10
@@ -4009,7 +4009,7 @@ K10002|glutamate/aspartate transport system permease protein|gltK, aatM
 K14912|small nucleolar RNA snR8|snR8
 K03831|molybdopterin adenylyltransferase [EC:2.7.7.75]|mogA
 K16304|p-cumate 2,3-dioxygenase ferredoxin component|cmtAd
-K19392|Influenza A virus neuraminidase [EC:3.2.1.18]|NA
+K19392|Influenza A virus neuraminidase [EC:3.2.1.18]|
 K03985|plasminogen activator, urokinase receptor|PLAUR, CD87
 K12204|defect in organelle trafficking protein DotC|dotC, traI
 K00509|prostaglandin-endoperoxide synthase 1 [EC:1.14.99.1]|PTGS1, COX1
@@ -4212,7 +4212,7 @@ K04279|platelet-activating factor receptor|PTAFR
 K24193|MFS transporter, SP family, sugar:H+ symporter|STP
 K18987|two-component system, OmpR family, response regulator Irr|irr
 K01049|acetylcholinesterase [EC:3.1.1.7]|ACHE
-K00984|streptomycin 3"-adenylyltransferase [EC:2.7.7.47]|aadA
+K00984|"streptomycin 3""-adenylyltransferase [EC:2.7.7.47]"|aadA
 K02027|multiple sugar transport system substrate-binding protein|ABC.MS.S
 K17616|CTD small phosphatase-like protein 2 [EC:3.1.3.-]|CTDSPL2
 K09215|odd-skipped|OSR, ODD
@@ -10677,7 +10677,7 @@ K13227|UDP-glucosyltransferase BX8/BX9 [EC:2.4.1.202]|BX8_9
 K06953|uncharacterized protein|K06953
 K01207|beta-N-acetylhexosaminidase [EC:3.2.1.52]|nagZ
 K24376|zinc finger protein 711|ZNF711
-K03045|DNA-directed RNA polymerase subunit B" [EC:2.7.7.6]|rpoB2
+K03045|"DNA-directed RNA polymerase subunit B"" [EC:2.7.7.6]"|rpoB2
 K21862|voltage-gated cation channel|DSC1, NaCP60E
 K22168|F420H2 dehydrogenase subunit M [EC:1.5.98.3]|fpoM
 K22483|transcriptional regulator HMO1|HMO1
@@ -13161,7 +13161,7 @@ K21309|sulfite dehydrogenase (quinone) subunit SoeC|soeC
 K17222|L-cysteine S-thiosulfotransferase [EC:2.8.5.2]|soxA
 K08906|cytochrome c6|petJ
 K22319|olefin beta-lactone synthetase [EC:6.1.3.1]|oleC
-K03042|DNA-directed RNA polymerase subunit A" [EC:2.7.7.6]|rpoA2
+K03042|"DNA-directed RNA polymerase subunit A"" [EC:2.7.7.6]"|rpoA2
 K14995|solute carrier family 38 (sodium-coupled neutral amino acid transporter), member 9|SLC38A9
 K05454|fms-related tyrosine kinase 3 ligand|FLT3LG
 K17091|annexin A1|ANXA1
@@ -23775,3 +23775,76 @@ K18870|sRNA antisense regulator of MokB and HokB protein|sokB
 K02030|polar amino acid transport system substrate-binding protein|ABC.PA.S
 K17241|alpha-1,4-digalacturonate transport system substrate-binding protein|aguE
 K15517|glycine N-phenylacetyltransferase [EC:2.3.1.192]|GLYAL
+K24451|zim|modification methylase
+K23189|wbuB|O26/O145-antigen biosynthesis N-acetyl-L-fucosamine transferase
+K24450|hmf, hmt|DNA-binding protein
+K24447|artA|archaeosortase A [EC:3.4.22.-]
+K24509|VWA3|von Willebrand factor A domain-containing protein 3
+K24418|METTL5|rRNA N6-adenosine-methyltransferase METTL5
+K23250|wbwB|O104-antigen biosynthesis alpha-1,4-galactosyltransferase
+K24428|SPON2|spondin-2
+K23101|wekV|O18-antigen biosynthesis glucosyltransferase
+K24512|VWA8|von Willebrand factor A domain-containing protein 8
+K23733|ODAD3, CCDC151|outer dynein arm-docking complex subunit 3
+K24553|DPY19L|C-mannosyltransferase DPY19L [EC:2.4.1.-]
+K23202|wbaD|O17/O44/073/077/0106-antigen biosynthesis mannosyltransferase
+K24483|FANK1|fibronectin type 3 and ankyrin repeat domains protein 1
+K24513|ITIH3, SHAP|inter-alpha-trypsin inhibitor heavy chain H3
+K24470|SNED1, IRE-BP1|insulin-responsive sequence DNA-binding protein 1
+K24419|METTL27|methyltransferase-like protein 27 [EC:2.1.1.-]
+K24514|ITIH4|inter-alpha-trypsin inhibitor heavy chain H4
+K24543|CYP97B3|cytochrome P450 family 97 subfamily B polypeptide 3
+K24426|PYROXD1|pyridine nucleotide-disulfide oxidoreductase domain-containing protein 1 [EC:1.8.1.-]
+K24468|SCUBE1_3|signal peptide, CUB and EGF-like domain-containing protein 1/3
+K23728|CCDC65, DRC2|dynein regulatory complex subunit 2
+K24469|SVEP1|sushi, von Willebrand factor type A, EGF and pentraxin domain-containing protein 1
+K23732|CCDC63_114|coiled-coil domain-containing protein 63/114
+K24436|CILP|cartilage intermediate layer protein
+K23957|FMNL|formic-like protein
+K24540|PRKRA|interferon-inducible double-stranded RNA-dependent protein kinase activator A
+K24359|MFRP|membrane frizzled-related protein
+K24434|SSPO|SCO-spondin
+K24410|tfuA|TfuA protein
+K24456|KY|kyphoscoliosis peptidase [EC:3.4.-.-]
+K23729|CCDC39|coiled-coil domain-containing protein 39
+K24523|CPNE5_8_9|copine 5/8/9
+K24166|ARMC6|armadillo repeat-containing protein 6
+K24499|UMODL1|uromodulin-like 1
+K24169|THADA, ARMC13|thyroid adenoma-associated protein
+K24510|VWA5|von Willebrand factor A domain-containing protein 5
+K24427|SPON1|spondin-1
+K24429|ADAMTSL1_3|ADAMTS-like protein 1/3
+K24425|SDR9C7|short-chain dehydrogenase/reductase family 9C member 7 [EC:1.1.1.-]
+K24502|FEZF|Fez family zinc finger protein
+K23730|CCDC40|coiled-coil domain-containing protein 40
+K24498|SORL1|sortilin-related receptor
+K24524|CPNE1_2_3|copine 1/2/3
+K24400|MXRA5|matrix remodeling-associated protein 5
+K24127|MAGE|melanoma-associated antigen
+K24420|LASP1|LIM and SH3 domain protein 1
+K24485|FNDC3|fibronectin type III domain-containing protein 3
+K23963|EPB41L5|band 4.1-like protein 5
+K23956|FRMPD4|FERM and PDZ domain-containing protein 4
+K24124|ARMC3|armadillo repeat-containing protein 3
+K24500|VASN|vasorin
+K23731|CCDC103|coiled-coil domain-containing protein 103
+K24465|EGFL7_8|epidermal growth factor-like protein 7/8
+K24496|NPHS1|nephron
+K23961|EPB41L1_2_3|band 4.1-like protein 1/2/3
+K23958|INF2|inverted formin-2
+K23820|SUSD2|sushi domain-containing protein 2
+K23131|wbdO|O157-antigen biosynthesis glycosyltransferase
+K24519|VWCE|von Willebrand factor C and EGF domain-containing protein
+K24430|ADAMTSL2|ADAMTS-like protein 2
+K23130|wbdN|O157-antigen biosynthesis beta-1,3-glucosyltransferase
+K24360|NETO|neuropilin and tolloid-like protein
+K24404|KIAA0319L|dyslexia-associated protein KIAA0319-like protein
+K24472|HEG|protein HEG
+K23939|FHOD3, FHOS2|FH1/FH2 domain-containing protein 3
+K24522|KCP|kielin/chordin-like protein
+K24473|TENM, ODZ|teneurin
+K24464|EDIL3|EGF-like repeat and discoidin I-like domain-containing protein 3
+K24403|KIAA0319, AAVR|dyslexia-associated protein KIAA0319
+K24501|PRDM1|PR domain zinc finger protein 1 [EC:2.1.1.-]
+K23251|wbwC|O104-antigen biosynthesis beta-1,3-galactosyltransferase
+K24494|MYBPH|myosin-binding protein H
