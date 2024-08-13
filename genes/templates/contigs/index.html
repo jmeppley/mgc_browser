@@ -8,5 +8,9 @@
     {% if error_message %}<p><strong>{{ error_message }}</strong></p>{% endif %}
 
     <!-- display the table -->
+    <div class='tabletop'><p>
+    {{table.rows|length}} contigs 
+    </p></div>
+
     {% render_table table %}
 {% endblock %}
