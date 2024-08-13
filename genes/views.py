@@ -6,12 +6,13 @@ from django.views import generic
 from django_filters.views import FilterView
 from django_tables2 import SingleTableMixin, SingleTableView
 from django_tables2.export.views import ExportMixin
+from django.views.generic.edit import FormMixin
 
 from .models import Gene, Contig, ClusterRep, KeggPathway, KeggKO, Sample
 from .filters import ClusterRepFilter
 from .tables import ClusterRepTable, ContigTable, GeneTable, RepGeneTable, \
                     SampleRepsAbundTable
-from .forms import ClusterRepFilterFormHelper
+from .forms import ClusterRepFilterFormHelper, ContigForm
 
 class FilteredSingleTableView(SingleTableMixin, ExportMixin, FilterView):
     formhelper_class = None
@@ -32,13 +33,48 @@ class ClusterRepsTable(FilteredSingleTableView):
     filterset_class = ClusterRepFilter
     formhelper_class = ClusterRepFilterFormHelper
 
-class ContigsView(SingleTableView):
+def _get_contig_sql(filter_str):
+    """
+    For now we are expecting a comma separated list of OGs
+    """
+
+    print("FitlerString: " + filter_str)
+
+    og_contigs_template = """ contig IN (
+        SELECT contig
+        FROM mgc_cluster_rep
+        LEFT JOIN mgc_gene ON mgc_cluster_rep.id = cluster_rep_id
+        LEFT JOIN mgc_contig ON mgc_contig.id = contig_id
+        WHERE egg_og = '{og}'
+        )"""
+
+    where_clause = " AND ".join(
+        og_contigs_template.format(og=og)
+        for og in filter_str.split(',')
+    )
+
+    sql = "SELECT * FROM mgc_contig WHERE " + where_clause
+    print("SQL: " + sql)
+    return sql
+
+class ContigsView(SingleTableView, FormMixin):
     """ URL: /genes/contigs/
     Now using django-tables2 """
     template_name = "contigs/index.html"
     paginate_by = 25
     table_class = ContigTable
     model = Contig
+    form_class = ContigForm
+
+    def get_table_data(self):
+        obj_mngr = Contig.objects
+        query = self.request.GET.get('contig_ogs_filter')
+        if query:
+            return obj_mngr.raw(
+                _get_contig_sql(query)
+            )
+        else:
+            return obj_mngr.all()
 
 def debug(request):
     breakpoint()

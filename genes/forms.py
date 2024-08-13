@@ -1,3 +1,4 @@
+from django import forms
 from crispy_forms.helper import FormHelper
 from crispy_forms.layout import Layout, Submit, Div
 
@@ -24,3 +25,18 @@ class ClusterRepFilterFormHelper(FormHelper):
         Submit('submit', 'Apply Filter'),
     )
 
+class ContigForm(forms.Form):
+    contig_ogs_filter = forms.CharField(
+        label="Comma-sepearated list of OGs",
+        max_length=256,
+        required=False,
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.helper = FormHelper()
+        self.helper.form_id = 'contig_ogs_search'
+        self.helper.form_class = 'table_form'
+        self.helper.form_method = 'get'
+        
+        self.helper.add_input(Submit('submit', 'Submit'))
