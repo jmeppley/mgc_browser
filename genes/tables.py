@@ -77,7 +77,7 @@ class GeneTable(Table):
     """
 
     def render_kegg_kos(self, value, record):
-        return render_kegg_kos(value, record)
+        return render_kegg_kos(value, record.cluster_rep)
 
     class Meta:
         model = Gene
@@ -164,7 +164,6 @@ class SampleRepsAbundTable(Table):
         exclude = ['sample', 'id']
 
 class ClusterRepTable(Table):
-
     def get_og_link(value):
         """
         return link to clusterreps filtered to this OG
