@@ -15,7 +15,7 @@
 <ul>
     {% for path in paths %}
     <li><b>
-    <a href="{% url 'genes:ko_path_detail' path.path  %}">{{ path.path }}</a></b>:
+    <a href="{% url 'genes:ko_path_detail' path.id  %}">{{ path.path }}</a></b>:
         {{ path.desc }}</li>
     {% endfor %}
 </ul>

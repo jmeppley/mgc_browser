@@ -66,6 +66,7 @@ class KeggPathway(models.Model):
     path = models.TextField(unique=True, blank=False, null=False)
     desc = models.TextField()
     kos = models.ManyToManyField(KeggKO)
+
     @cached_property
     def cluster_reps(self):
         return list(

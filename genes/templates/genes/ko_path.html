@@ -13,7 +13,7 @@
 <h2>KEGG Genes:</h2>
 <ul>
     {% for ko in kos %}
-    <li><b><a href="{% url 'genes:ko_detail' ko.ko  %}">{{ ko.ko }}</a></b>:
+    <li><b><a href="{% url 'genes:ko_detail' ko.id  %}">{{ ko.ko }}</a></b>:
         {{ ko.desc }}; {{ ko.name }}</li>
     {% endfor %}
 </ul>

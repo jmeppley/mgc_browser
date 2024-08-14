@@ -131,8 +131,8 @@ def get_ko_link(value):
 
 def render_kegg_kos(value, record):
     ko_urls = {
-        k: get_ko_link(k)
-        for k in value.split(';')
+        k.ko: get_ko_link(k.id)
+        for k in record.kegg_ko_set.all()
     }
     return mark_safe(";".join(
         f'<a href="{u}">{k}</a>'
@@ -193,9 +193,9 @@ class ClusterRepTable(Table):
 
     def render_kegg_paths(self, value, record):
         paths_names_urls = (
-            (p, n, get_path_link(p))
-            for n, p
-            in re.findall(r'([^;\s][^;]+)\s+\((ko\d+)\)', value)
+            (p.path, p.desc, get_path_link(p.id))
+            for k in record.kegg_ko_set.all()
+            for p in k.keggpathway_set.all()
         )
         return mark_safe("; ".join(
             f'{n} (<a href="{u}">{p}</a>)'
