@@ -4,6 +4,8 @@ from functools import cached_property
 import numpy
 
 from django.db import models
+from django.urls import reverse
+from django.utils.safestring import mark_safe
 
 class Sample(models.Model):
     sample = models.TextField(unique=True, blank=False, null=False)
@@ -56,6 +58,10 @@ class KeggKO(models.Model):
     name = models.TextField(blank=True, null=True)
     desc = models.TextField(blank=True, null=True)
 
+    @cached_property
+    def url(self):
+        return reverse("genes:ko_detail", args=[self.id,])
+
     def __str__(self):
         return self.ko
 
@@ -104,6 +110,8 @@ class ClusterRep(models.Model):
         for abundance in self.abundance_set.all():
             n_samples += 1
             cov_tot += abundance.abundance
+        if n_samples == 0:
+            return 0, 0
         return (n_samples, cov_tot / n_samples)
 
     @property
@@ -113,6 +121,15 @@ class ClusterRep(models.Model):
     @cached_property
     def kegg_kos(self):
         return ";".join((str(k) for k in self.kegg_ko_set.all()))
+
+    @cached_property
+    def kegg_kos_html(self):
+        return mark_safe(
+            ";".join(
+                f'<a href="{k.url}">{k.ko}</a>'
+                for k in self.kegg_ko_set.all()
+            )
+        )
 
     @cached_property
     def kegg_paths(self):

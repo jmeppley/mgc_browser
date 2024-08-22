@@ -126,18 +126,9 @@ def get_tax_link(rank_abbr, taxon):
 def get_path_link(value):
     return reverse("genes:ko_path_detail", args=[value,])
 
-def get_ko_link(value):
-    return reverse("genes:ko_detail", args=[value,])
-
 def render_kegg_kos(value, record):
-    ko_urls = {
-        k.ko: get_ko_link(k.id)
-        for k in record.kegg_ko_set.all()
-    }
-    return mark_safe(";".join(
-        f'<a href="{u}">{k}</a>'
-        for k, u in ko_urls.items()
-    ))
+    return record.kegg_kos_html
+    #return mark_safe(record.kegg_kos_html)
 
 class SampleRepsAbundTable(Table):
     cluster_rep = LinkColumn(
@@ -178,6 +169,7 @@ class ClusterRepTable(Table):
                 verbose_name='Gene Cluster',
     )
     mean_cov = Column(verbose_name='Mean Coverage',orderable=False)
+    n_genes = Column(verbose_name='Member Gene Count',orderable=False)
     n_samples = Column(verbose_name='Sample Count',orderable=False)
 
     egg_og = Column(verbose_name='EggNOG root OG', linkify=get_og_link)
@@ -227,5 +219,5 @@ class ClusterRepTable(Table):
 
     class Meta:
         model = ClusterRep
-        sequence = ['rep', 'mean_cov', 'n_samples', 'egg_og', 'egg_desc', 'kegg_kos', 'kegg_paths', 'lineage', 'tax_hit_score']
+        sequence = ['rep', 'mean_cov', 'n_samples', 'n_genes', 'egg_og', 'egg_desc', 'kegg_kos', 'kegg_paths', 'lineage', 'tax_hit_score']
         exclude = ['tax_species', 'tax_genus', 'tax_family', 'tax_order', 'tax_class', 'tax_phylum', 'tax_domain']
