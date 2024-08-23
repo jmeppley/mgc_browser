@@ -33,6 +33,44 @@ class ClusterRepsTable(FilteredSingleTableView):
     filterset_class = ClusterRepFilter
     formhelper_class = ClusterRepFilterFormHelper
 
+class AbundancesTable(FilterView):
+    filterset_class = ClusterRepFilter
+    formhelper_class = ClusterRepFilterFormHelper
+
+    def render_to_response(self, context, **kwargs):
+        return self.export_abundance_csv(context['object_list'])
+
+    def export_abundance_csv(self, reps_list):
+        """ This might overwhelm the RAM. If it does we'll need another
+        approach """
+        abundances = self.get_abundance_dataset(reps_list)
+        response = HttpResponse(content_type="text/csv; charset=utf-8")
+        filename = "aloha.3.0.abundances.csv"
+        response["Content-Disposition"] = \
+                    f'attachment; filename="{filename}"'
+        response.write(abundances.export("csv"))
+        return response
+
+    def get_abundance_dataset(self, reps_list):
+        # make an abundance dataset
+        from tablib import Dataset
+        dataset = Dataset(title="ALOHA 3.0 cluster query abundances")
+        dataset.headers = ["Sample", "Cluster", "Abundance"]
+        
+        # self.get_table_data returns list of CLusterRep objects
+        print("n reps:", len(reps_list))
+        print("type reps:", type(reps_list))
+        for rep in reps_list:
+            print('rep:', rep)
+            for abundance in rep.abundance_set.all():
+                dataset.append([
+                    abundance.sample.sample,
+                    rep.rep,
+                    str(abundance.abundance)
+                ])
+        return dataset
+
+
 def _get_contig_sql(filter_str):
     """
     For now we are expecting a comma separated list of OGs
