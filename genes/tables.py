@@ -7,7 +7,7 @@ from django.utils.html import format_html
 from django_tables2 import Column, Table, LinkColumn
 from django_tables2.utils import Accessor
 
-from .models import ClusterRep, Contig, Gene, Abundance
+from .models import ClusterRep, Contig, Gene, Abundance, Sample
 
 class ContigTable(Table):
     sample = LinkColumn(
@@ -32,6 +32,17 @@ class ContigTable(Table):
         sequence = ['sample', 'contig', 'length', 'gene_count',  'gc',
                      'cov_per_bil', ]
         exclude = ['id', 'coverage',]
+
+class SampleTable(Table):
+    sample = LinkColumn(
+        "genes:sample_detail",
+        args=[Accessor("pk")],
+        verbose_name='Sample',
+        text=lambda record: record.sample
+    )
+
+    class Meta:
+        model = Sample
 
 class GeneTable(Table):
     """ tables of genes in a contig """

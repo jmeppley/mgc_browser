@@ -11,7 +11,7 @@ from django.views.generic.edit import FormMixin
 from .models import Gene, Contig, ClusterRep, KeggPathway, KeggKO, Sample
 from .filters import ClusterRepFilter
 from .tables import ClusterRepTable, ContigTable, GeneTable, RepGeneTable, \
-                    SampleRepsAbundTable
+                    SampleRepsAbundTable, SampleTable
 from .forms import ClusterRepFilterFormHelper, ContigForm
 
 class FilteredSingleTableView(SingleTableMixin, ExportMixin, FilterView):
@@ -56,6 +56,14 @@ def _get_contig_sql(filter_str):
     sql = "SELECT * FROM mgc_contig WHERE " + where_clause
     print("SQL: " + sql)
     return sql
+
+class SamplesView(SingleTableView):
+    """ URL: /genes/samples/
+    """
+    template_name = "contigs/samples.html"
+    paginate_by = 15
+    table_class = SampleTable
+    model = Sample
 
 class ContigsView(SingleTableView, FormMixin):
     """ URL: /genes/contigs/
