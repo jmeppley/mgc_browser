@@ -45,6 +45,11 @@ METADATA_TSV = config.get(
     'sample_metadata',
     '/data/jmeppley/projects/aloha/3.0/metadata/ALOHA.3.0.metadata.beta.1.tsv'
 )
+
+ABUND_TSV = config.get(
+    'abund_tsv',
+    '/mnt/delong/dataproducts/Aloha_gene_catalog/3.0/genes/A30_gt_750_ssd_db1_compiled.abundances.filtered.tsv',
+)
 ### Rules
 
 ## "all"
@@ -55,6 +60,7 @@ rule output:
                       for table_name in ['mgc_gene', \
                                          'mgc_contig', \
                                          'mgc_cluster_rep', \
+                                         'mgc_abundance', \
                                          'mgc_cluster_rep_kegg_ko_set', \
                                         ]],
         kegg_metadata=f'.wf_status/{NAME}.bulk.kegg_md_links.done',
@@ -418,6 +424,8 @@ rule cluster_rep_ko_set_bulk:
         bulk=f'{BULK_DIR}/mgc.mgc_cluster_rep_kegg_ko_set.bulk',
         missing_kos=f'{BULK_DIR}/mgc.mgc_cluster_rep.skipped_kos.list'
     benchmark: f'{BULK_DIR}/mgc.mgc_cluster_rep_kegg_ko_set.bulk.time'
+    resources:
+        db=1
     run:
         # load rep to id map and ko to id map
         import pandas
@@ -460,6 +468,66 @@ rule cluster_rep_ko_set_bulk:
             print(f"WARNING: skipped {len(skipped_kos)} from {n_reps} cluster reps!")
         with open(str(output.missing_kos), 'wt') as missing_out:
             missing_out.write(repr(skipped_kos))
+
+            
+# rep and sample abundances
+#  there is a many-to-many relationship here, so it requires a linking table
+COLS['mgc_abundance'] = [
+    ('cluster_rep_id', 'text NOT NULL'),
+    ('sample_id', 'text NOT NULL'),
+    ('abundance', 'real NOT NULL'),
+]
+rule cluster_rep_sample_abund_bulk:
+    """
+    Creating bulk for columns: clusterrep_id, keggko_id
+    """
+    input: 
+        abund=ABUND_TSV,
+        rep_done=f'{WORK_DIR}.wf_status/{NAME}.bulk.mgc_cluster_rep.done',
+        sample_done=f'{WORK_DIR}.wf_status/{NAME}.bulk.mgc_sample.done',
+        db=ancient(DB_FILE)
+    output: 
+        bulk=temp(f'{BULK_DIR}/mgc.mgc_abundance.bulk')
+    benchmark: f'{BULK_DIR}/mgc.mgc_abundance.bulk.time'
+    resources:
+        db=1
+    run:
+        # load rep to id map and ko to id map
+        import pandas
+        import sqlite3
+        from collections import defaultdict, Counter
+        with sqlite3.connect(input.db) as connection:
+            # cluster reps
+            rep_to_pk = pandas.read_sql_query(
+                "SELECT id, rep FROM mgc_cluster_rep;",
+                connection
+            ).set_index('rep')['id']
+    
+            # samples
+            sample_to_pk = pandas.read_sql_query(
+                "SELECT id, sample FROM mgc_sample;",
+                connection
+            ).set_index('sample')['id']
+        
+        infile_name = str(input.abund)
+        outfile_name = str(output.bulk)
+        missing = defaultdict(Counter)
+        with open(outfile_name, 'wt') as bulk_out:
+            for chunk in pandas.read_csv(
+                infile_name, 
+                chunksize=100_000, 
+                sep='\t',
+            ):
+                for gene, sample, abund in chunk.values:
+                    try:
+                        gpk = rep_to_pk[gene]
+                    except KeyError:
+                        missing['gene'][gene] += 1
+                    try:
+                        spk = sample_to_pk[sample]
+                    except KeyError:
+                        missing['sample'][sample] += 1
+                    bulk_out.write(f"{gpk}|{spk}|{abund:0.2f}\n")
 
 # ko to path links
 rule ko_to_path_id_links:
