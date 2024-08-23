@@ -86,11 +86,17 @@ class GeneTable(Table):
 
 class RepGeneTable(Table):
     """ Table of genes in a cluster """
+    sample = LinkColumn(
+        "genes:sample_detail",
+        args=[Accessor("contig__sample__pk")],
+        text=lambda record: record.contig.sample_name,
+        verbose_name="Sample",
+    )
     contig = LinkColumn(
         "genes:contig_detail",
         args=[Accessor("contig__pk")],
-        text=lambda record: record.contig.contig,
-        verbose_name="",
+        text=lambda record: record.contig.contig_num,
+        verbose_name="Contig",
     )
     contig_frame = Column(verbose_name='Strand')
     gc = Column(verbose_name='GC')
@@ -106,7 +112,7 @@ class RepGeneTable(Table):
 
     class Meta:
         model = Gene
-        sequence = ['contig', 'gc', 'gene_no', 'contig_start', 'contig_end', 'contig_frame', 'contig_length', 'coverage']
+        sequence = ['sample', 'contig', 'gc', 'gene_no', 'contig_start', 'contig_end', 'contig_frame', 'contig_length', 'coverage']
         exclude = ['gene', 'cluster_rep']
 
 
