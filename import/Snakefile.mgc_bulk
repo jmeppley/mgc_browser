@@ -16,9 +16,7 @@ BULK_DIR = config.get('bulk_dir', f"{WORK_DIR}bulk")
 # database file to create
 NAME = config.get('name', 'mgc_3.0')
 DB_FILE = config.get('db_file', f"{WORK_DIR}{NAME}.sqlite")
-# the full schema if you want to build a DB from scratch
-#  see 'schemas/mgc.full.sql'
-MASTER_SCHEMA_FILE = config.get('master_schema', None)
+N_ABUND_CHUNKS = config.get('n_abund_chunks', 6)
 
 ALL_GENES_FAA = config.get(
     'all_genes_faa',
@@ -54,15 +52,28 @@ ABUND_TSV = config.get(
 
 ## "all"
 # final goal: load all the bulk files into the DB
+all_tables = [ \
+    'mgc_gene', \
+    'mgc_contig', \
+    'mgc_cluster_rep', \
+    'mgc_abundance', \
+    'mgc_cluster_rep_kegg_ko_set', \
+]
+fragmented_tables = {'mgc_abundance': N_ABUND_CHUNKS}
+# start with non-fragmented tables
+bulk_import_outputs = [f'{WORK_DIR}.wf_status/{NAME}.bulk.{table_name}.done' \
+                       for table_name
+                       in set(all_tables).difference(fragmented_tables)]
+# add each chunk for fragmented tables
+for table_name, n_chunks in fragmented_tables.items():
+    for chunk_n in range(n_chunks):
+        bulk_import_outputs.append( \
+            f'{WORK_DIR}.wf_status/{NAME}.bulk.{table_name}.n{chunk_n}.done' \
+        )
+
 rule output:
     input: 
-        bulk_imports=[f'{WORK_DIR}.wf_status/{NAME}.bulk.{table_name}.done' \
-                      for table_name in ['mgc_gene', \
-                                         'mgc_contig', \
-                                         'mgc_cluster_rep', \
-                                         'mgc_abundance', \
-                                         'mgc_cluster_rep_kegg_ko_set', \
-                                        ]],
+        bulk_imports=bulk_import_outputs,
         kegg_metadata=f'.wf_status/{NAME}.bulk.kegg_md_links.done',
 
 ## useful functions
@@ -475,7 +486,7 @@ rule cluster_rep_ko_set_bulk:
 COLS['mgc_abundance'] = [
     ('cluster_rep_id', 'text NOT NULL'),
     ('sample_id', 'text NOT NULL'),
-    ('abundance', 'real NOT NULL'),
+    ('abundance', 'integer NOT NULL'),
 ]
 rule cluster_rep_sample_abund_bulk:
     """
@@ -487,7 +498,8 @@ rule cluster_rep_sample_abund_bulk:
         sample_done=f'{WORK_DIR}.wf_status/{NAME}.bulk.mgc_sample.done',
         db=ancient(DB_FILE)
     output: 
-        bulk=temp(f'{BULK_DIR}/mgc.mgc_abundance.bulk')
+        bulk=[temp(f'{BULK_DIR}/mgc.mgc_abundance.n{{frag}.bulk')
+              for frag in range(N_ABUND_CHUNKS)]
     benchmark: f'{BULK_DIR}/mgc.mgc_abundance.bulk.time'
     resources:
         db=1
@@ -510,14 +522,22 @@ rule cluster_rep_sample_abund_bulk:
             ).set_index('sample')['id']
         
         infile_name = str(input.abund)
-        outfile_name = str(output.bulk)
         missing = defaultdict(Counter)
-        with open(outfile_name, 'wt') as bulk_out:
-            for chunk in pandas.read_csv(
-                infile_name, 
-                chunksize=100_000, 
-                sep='\t',
-            ):
+
+        # I'm opting to take a moment to count rows here
+        # to avoid dealing with checkpoints
+        with open(infile_name) as lines:
+            n_records = sum(1 for line in lines)
+
+        chunk_size = int(numpy.ceil(n_records / N_ABUND_CHUNKS))
+        bulk_output_iter = iter(output.bulk)
+
+        for chunk in pandas.read_csv(
+            infile_name, 
+            chunksize=chunk_size, 
+            sep='\t',
+        ):
+            with open(str(next(bulk_output_iter)), 'wt') as bulk_out:
                 for gene, sample, abund in chunk.values:
                     try:
                         gpk = rep_to_pk[gene]
@@ -527,7 +547,9 @@ rule cluster_rep_sample_abund_bulk:
                         spk = sample_to_pk[sample]
                     except KeyError:
                         missing['sample'][sample] += 1
-                    bulk_out.write(f"{gpk}|{spk}|{abund:0.2f}\n")
+                    abund_int = int(numpy.round(abund))
+                    if abund_int > 0:
+                        bulk_out.write(f"{gpk}|{spk}|{abund_int}\n")
 
 # ko to path links
 rule ko_to_path_id_links:
@@ -590,7 +612,45 @@ rule execute_bulk_cmd_file:
     resources:
         db=1
     shell:
+        """
+        echo "DELETE FROM {wildcards.table_name};" | sqlite3 {input.db} -batch -bail
+        sqlite3 {input.db} -batch -bail < {input.script}
+        """
+
+rule execute_bulk_frag_cmd_file:
+    """ For large tables, break the import into chunks """
+    input:
+        script=f'{BULK_DIR}/bulk.{{table_name}}.n{{frag}}.cmds',
+        data=f'{BULK_DIR}/mgc.{{table_name}}.n{{frag}}.bulk',
+        db=ancient(DB_FILE),
+        n0=f'{WORK_DIR}.wf_status/{NAME}.bulk.{{table_name}}.n0.done'
+    output: touch(f'{WORK_DIR}.wf_status/{NAME}.bulk.{{table_name}}.n{{frag}}.done')
+    benchmark: f'{BULK_DIR}/bulk.sql.{{table_name}}.n{{frag}}.time'
+    resources:
+        db=1
+    shell:
         "sqlite3 {input.db} -batch -bail < {input.script}"
+
+rule execute_bulk_frag0_cmd_file:
+    """ For large tables, break the import into chunks. Clear destination table
+    in first rule """
+    input:
+        script=f'{BULK_DIR}/bulk.{{table_name}}.n0.cmds',
+        data=f'{BULK_DIR}/mgc.{{table_name}}.n0.bulk',
+        db=ancient(DB_FILE),,
+    output: touch(f'{WORK_DIR}.wf_status/{NAME}.bulk.{{table_name}}.n0.done')
+    benchmark: f'{BULK_DIR}/bulk.sql.{{table_name}}.n0.time'
+    resources:
+        db=1
+    shell:
+        """
+        echo "DELETE FROM {wildcards.table_name};" | sqlite3 {input.db} -batch -bail
+        sqlite3 {input.db} -batch -bail < {input.script}
+        """
+
+## the regular bulk rule would match the fragment, so we have to check if it's
+#   a fragment first
+ruleorder: execute_bulk_frag0_cmd_file > execute_bulk_frag_cmd_file > execute_bulk_cmd_file
 
 rule bulk_cmd_file:
     """ make a bulk import SQL script 
@@ -609,14 +669,14 @@ rule bulk_cmd_file:
         bulk=f'{BULK_DIR}/mgc.{{table_name}}.bulk',
     run:
         table_name = f'{wildcards.table_name}'
+        # allow for fragments
+        table_name = re.sub(r'.n\d+$', table_name)
         tmp_table = table_name + "_temp"
         columns = ", ".join(c[0] for c in COLS[table_name])
         cols_definition = ", ".join(" ".join(c) for c in COLS[table_name])
 
         with open(str(output), 'w') as BC:
             BC.write(f"""
-DELETE FROM {table_name};
-
 DROP TABLE if exists {tmp_table};
 CREATE TABLE IF NOT EXISTS "{tmp_table}" ( {cols_definition} );
 
@@ -627,20 +687,6 @@ INSERT INTO {table_name}({columns}) SELECT {columns} FROM {tmp_table};
 DROP TABLE {tmp_table};
 """)
 
-
-# create the DB if necessary and requested
-if MASTER_SCHEMA_FILE is not None:
-    rule create_db:
-        """ create the db file using a schema file
-
-        Normally, you should us an empty DB created by the Django migration, but
-        this provides an alternative
-        """
-        input: MASTER_SCHEMA_FILE
-        output: DB_FILE
-        shell:
-            "sqlite3 {output} -batch -bail <  {input}"
-                
 # Import KEGG metadata
 # (KO and path names and associations between them
 rule bulk_ko_path_metadata_import:
