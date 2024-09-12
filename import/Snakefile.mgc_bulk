@@ -498,13 +498,14 @@ rule cluster_rep_sample_abund_bulk:
         sample_done=f'{WORK_DIR}.wf_status/{NAME}.bulk.mgc_sample.done',
         db=ancient(DB_FILE)
     output: 
-        bulk=[temp(f'{BULK_DIR}/mgc.mgc_abundance.n{{frag}.bulk')
+        bulk=[temp(f'{BULK_DIR}/mgc.mgc_abundance.n{frag}.bulk')
               for frag in range(N_ABUND_CHUNKS)]
     benchmark: f'{BULK_DIR}/mgc.mgc_abundance.bulk.time'
     resources:
         db=1
     run:
         # load rep to id map and ko to id map
+        import numpy
         import pandas
         import sqlite3
         from collections import defaultdict, Counter
@@ -637,7 +638,7 @@ rule execute_bulk_frag0_cmd_file:
     input:
         script=f'{BULK_DIR}/bulk.{{table_name}}.n0.cmds',
         data=f'{BULK_DIR}/mgc.{{table_name}}.n0.bulk',
-        db=ancient(DB_FILE),,
+        db=ancient(DB_FILE),
     output: touch(f'{WORK_DIR}.wf_status/{NAME}.bulk.{{table_name}}.n0.done')
     benchmark: f'{BULK_DIR}/bulk.sql.{{table_name}}.n0.time'
     resources:
@@ -670,7 +671,7 @@ rule bulk_cmd_file:
     run:
         table_name = f'{wildcards.table_name}'
         # allow for fragments
-        table_name = re.sub(r'.n\d+$', table_name)
+        table_name = re.sub(r'.n\d+$', '', table_name)
         tmp_table = table_name + "_temp"
         columns = ", ".join(c[0] for c in COLS[table_name])
         cols_definition = ", ".join(" ".join(c) for c in COLS[table_name])
