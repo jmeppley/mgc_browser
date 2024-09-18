@@ -2,6 +2,7 @@
 
 {% load render_table from django_tables2 %}
 {% load export_url from django_tables2 %}
+{% load querystring from django_tables2 %}
 {% load crispy_forms_tags %}
 
 {% block title %}Aloha 3.0 gene cluster representatives{% endblock %}
@@ -17,8 +18,13 @@
     <br/>
     {{table.rows|length}} rows returned: 
         <ul>
-        <li><a href="{% export_url "csv" %}">Download Data</a></li>
-        <li><a href="{% url 'genes:reps' %}">Reset Form</a></li>
+            {% if table.rows|length < 99999 %}
+                <li><a href="{% export_url "csv" %}">Download Data</a></li>
+                <li>
+                    <a href="{% url 'genes:abunds' %}{% querystring %}">Download Abundances</a>
+                </li>
+            {% endif %}
+            <li><a href="{% url 'genes:reps' %}">Reset Form</a></li>
         </ul>
     </p></div>
     

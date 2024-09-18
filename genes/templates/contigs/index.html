@@ -1,16 +1,24 @@
 {% extends "../base/base.html" %}
 
 {% load render_table from django_tables2 %}
+{% load crispy_forms_tags %}
 
-{% block title %}Aloha 3.0 gene cluster representatives{% endblock %}
+{% block title %}Aloha 3.0 contigs{% endblock %}
 
 {% block content %}
     {% if error_message %}<p><strong>{{ error_message }}</strong></p>{% endif %}
 
-    <!-- display the table -->
+    <div class='form'><p>
+    <!-- display the filter -->
+    {% crispy form form.helper %}
+    </p></div>
+    
+
+    <!-- row count at top of table-->
     <div class='tabletop'><p>
     {{table.rows|length}} contigs 
     </p></div>
 
+    <!-- display the table -->
     {% render_table table %}
 {% endblock %}

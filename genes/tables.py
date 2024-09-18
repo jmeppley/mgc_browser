@@ -7,7 +7,7 @@ from django.utils.html import format_html
 from django_tables2 import Column, Table, LinkColumn
 from django_tables2.utils import Accessor
 
-from .models import ClusterRep, Contig, Gene, Abundance
+from .models import ClusterRep, Contig, Gene, Abundance, Sample
 
 class ContigTable(Table):
     sample = LinkColumn(
@@ -32,6 +32,17 @@ class ContigTable(Table):
         sequence = ['sample', 'contig', 'length', 'gene_count',  'gc',
                      'cov_per_bil', ]
         exclude = ['id', 'coverage',]
+
+class SampleTable(Table):
+    sample = LinkColumn(
+        "genes:sample_detail",
+        args=[Accessor("pk")],
+        verbose_name='Sample',
+        text=lambda record: record.sample
+    )
+
+    class Meta:
+        model = Sample
 
 class GeneTable(Table):
     """ tables of genes in a contig """
@@ -77,7 +88,7 @@ class GeneTable(Table):
     """
 
     def render_kegg_kos(self, value, record):
-        return render_kegg_kos(value, record)
+        return render_kegg_kos(value, record.cluster_rep)
 
     class Meta:
         model = Gene
@@ -86,11 +97,17 @@ class GeneTable(Table):
 
 class RepGeneTable(Table):
     """ Table of genes in a cluster """
+    sample = LinkColumn(
+        "genes:sample_detail",
+        args=[Accessor("contig__sample__pk")],
+        text=lambda record: record.contig.sample_name,
+        verbose_name="Sample",
+    )
     contig = LinkColumn(
         "genes:contig_detail",
         args=[Accessor("contig__pk")],
-        text=lambda record: record.contig.contig,
-        verbose_name="",
+        text=lambda record: record.contig.contig_num,
+        verbose_name="Contig",
     )
     contig_frame = Column(verbose_name='Strand')
     gc = Column(verbose_name='GC')
@@ -106,7 +123,7 @@ class RepGeneTable(Table):
 
     class Meta:
         model = Gene
-        sequence = ['contig', 'gc', 'gene_no', 'contig_start', 'contig_end', 'contig_frame', 'contig_length', 'coverage']
+        sequence = ['sample', 'contig', 'gc', 'gene_no', 'contig_start', 'contig_end', 'contig_frame', 'contig_length', 'coverage']
         exclude = ['gene', 'cluster_rep']
 
 
@@ -126,18 +143,9 @@ def get_tax_link(rank_abbr, taxon):
 def get_path_link(value):
     return reverse("genes:ko_path_detail", args=[value,])
 
-def get_ko_link(value):
-    return reverse("genes:ko_detail", args=[value,])
-
 def render_kegg_kos(value, record):
-    ko_urls = {
-        k: get_ko_link(k)
-        for k in value.split(';')
-    }
-    return mark_safe(";".join(
-        f'<a href="{u}">{k}</a>'
-        for k, u in ko_urls.items()
-    ))
+    return record.kegg_kos_html
+    #return mark_safe(record.kegg_kos_html)
 
 class SampleRepsAbundTable(Table):
     cluster_rep = LinkColumn(
@@ -164,7 +172,6 @@ class SampleRepsAbundTable(Table):
         exclude = ['sample', 'id']
 
 class ClusterRepTable(Table):
-
     def get_og_link(value):
         """
         return link to clusterreps filtered to this OG
@@ -179,6 +186,7 @@ class ClusterRepTable(Table):
                 verbose_name='Gene Cluster',
     )
     mean_cov = Column(verbose_name='Mean Coverage',orderable=False)
+    n_genes = Column(verbose_name='Member Gene Count',orderable=False)
     n_samples = Column(verbose_name='Sample Count',orderable=False)
 
     egg_og = Column(verbose_name='EggNOG root OG', linkify=get_og_link)
@@ -193,9 +201,9 @@ class ClusterRepTable(Table):
 
     def render_kegg_paths(self, value, record):
         paths_names_urls = (
-            (p, n, get_path_link(p))
-            for n, p
-            in re.findall(r'([^;\s][^;]+)\s+\((ko\d+)\)', value)
+            (p.path, p.desc, get_path_link(p.id))
+            for k in record.kegg_ko_set.all()
+            for p in k.keggpathway_set.all()
         )
         return mark_safe("; ".join(
             f'{n} (<a href="{u}">{p}</a>)'
@@ -228,5 +236,5 @@ class ClusterRepTable(Table):
 
     class Meta:
         model = ClusterRep
-        sequence = ['rep', 'mean_cov', 'n_samples', 'egg_og', 'egg_desc', 'kegg_kos', 'kegg_paths', 'lineage', 'tax_hit_score']
+        sequence = ['rep', 'mean_cov', 'n_samples', 'n_genes', 'egg_og', 'egg_desc', 'kegg_kos', 'kegg_paths', 'lineage', 'tax_hit_score']
         exclude = ['tax_species', 'tax_genus', 'tax_family', 'tax_order', 'tax_class', 'tax_phylum', 'tax_domain']

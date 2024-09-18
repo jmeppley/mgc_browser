@@ -6,12 +6,13 @@ from django.views import generic
 from django_filters.views import FilterView
 from django_tables2 import SingleTableMixin, SingleTableView
 from django_tables2.export.views import ExportMixin
+from django.views.generic.edit import FormMixin
 
 from .models import Gene, Contig, ClusterRep, KeggPathway, KeggKO, Sample
 from .filters import ClusterRepFilter
 from .tables import ClusterRepTable, ContigTable, GeneTable, RepGeneTable, \
-                    SampleRepsAbundTable
-from .forms import ClusterRepFilterFormHelper
+                    SampleRepsAbundTable, SampleTable
+from .forms import ClusterRepFilterFormHelper, ContigForm
 
 class FilteredSingleTableView(SingleTableMixin, ExportMixin, FilterView):
     formhelper_class = None
@@ -32,13 +33,94 @@ class ClusterRepsTable(FilteredSingleTableView):
     filterset_class = ClusterRepFilter
     formhelper_class = ClusterRepFilterFormHelper
 
-class ContigsView(SingleTableView):
+class AbundancesTable(FilterView):
+    filterset_class = ClusterRepFilter
+    formhelper_class = ClusterRepFilterFormHelper
+
+    def render_to_response(self, context, **kwargs):
+        return self.export_abundance_csv(context['object_list'])
+
+    def export_abundance_csv(self, reps_list):
+        """ This might overwhelm the RAM. If it does we'll need another
+        approach """
+        abundances = self.get_abundance_dataset(reps_list)
+        response = HttpResponse(content_type="text/csv; charset=utf-8")
+        filename = "aloha.3.0.abundances.csv"
+        response["Content-Disposition"] = \
+                    f'attachment; filename="{filename}"'
+        response.write(abundances.export("csv"))
+        return response
+
+    def get_abundance_dataset(self, reps_list):
+        # make an abundance dataset
+        from tablib import Dataset
+        dataset = Dataset(title="ALOHA 3.0 cluster query abundances")
+        dataset.headers = ["Sample", "Cluster", "Abundance"]
+        
+        # self.get_table_data returns list of CLusterRep objects
+        print("n reps:", len(reps_list))
+        print("type reps:", type(reps_list))
+        for rep in reps_list:
+            print('rep:', rep)
+            for abundance in rep.abundance_set.all():
+                dataset.append([
+                    abundance.sample.sample,
+                    rep.rep,
+                    str(abundance.abundance)
+                ])
+        return dataset
+
+
+def _get_contig_sql(filter_str):
+    """
+    For now we are expecting a comma separated list of OGs
+    """
+
+    print("FitlerString: " + filter_str)
+
+    og_contigs_template = """ contig IN (
+        SELECT contig
+        FROM mgc_cluster_rep
+        LEFT JOIN mgc_gene ON mgc_cluster_rep.id = cluster_rep_id
+        LEFT JOIN mgc_contig ON mgc_contig.id = contig_id
+        WHERE egg_og = '{og}'
+        )"""
+
+    where_clause = " AND ".join(
+        og_contigs_template.format(og=og)
+        for og in filter_str.split(',')
+    )
+
+    sql = "SELECT * FROM mgc_contig WHERE " + where_clause
+    print("SQL: " + sql)
+    return sql
+
+class SamplesView(SingleTableView):
+    """ URL: /genes/samples/
+    """
+    template_name = "contigs/samples.html"
+    paginate_by = 15
+    table_class = SampleTable
+    model = Sample
+
+class ContigsView(SingleTableView, FormMixin):
     """ URL: /genes/contigs/
     Now using django-tables2 """
     template_name = "contigs/index.html"
     paginate_by = 25
     table_class = ContigTable
     model = Contig
+    form_class = ContigForm
+
+    def get_table_data(self):
+        obj_mngr = Contig.objects
+        query = self.request.GET.get('contig_ogs_filter')
+        if query:
+            return obj_mngr.raw(
+                _get_contig_sql(query)
+            )
+        else:
+            return obj_mngr.all()
 
 def debug(request):
     breakpoint()

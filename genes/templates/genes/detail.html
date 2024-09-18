@@ -10,8 +10,12 @@
 {% if error_message %}<p><strong>{{ error_message }}</strong></p>{% endif %}
 <h2>Annotations</h2>
 <ul>
-    <li><b>KEGG</b>: {{rep.kegg_kos}}</li>
-    <li><b>EggNOG</b>: {{rep.egg_og}}</li>
+    <li><b>KEGG</b>: {{ rep.kegg_kos_html }}</li>
+    <li><b>EggNOG</b>: 
+        <a href="{% url 'genes:reps'%}?egg_og__iexact={{rep.egg_og}}">
+            {{rep.egg_og}}
+        </a>
+    </li>
     <li><b>Function</b>: {{rep.egg_desc}}</li>
     <li><b>Cluster Size</b> {{rep.n_genes}} genes</li>
     <li><b>Abundance</b> {{rep.mean_cov}} mean coverage per 1e6 reads in {{rep.n_samples}} samples</li>

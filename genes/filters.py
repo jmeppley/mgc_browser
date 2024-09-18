@@ -1,6 +1,6 @@
 from django_filters import FilterSet, CharFilter
 
-from .models import ClusterRep
+from .models import ClusterRep, Contig
 
 class ClusterRepFilter(FilterSet):
 
@@ -18,5 +18,4 @@ class ClusterRepFilter(FilterSet):
             'tax_phylum': ['icontains','iexact'],
             'tax_domain': ['icontains','iexact'],
         }
-
 
