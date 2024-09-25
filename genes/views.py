@@ -61,7 +61,7 @@ class AbundancesTable(FilterView):
         print("n reps:", len(reps_list))
         print("type reps:", type(reps_list))
         for rep in reps_list:
-            print('rep:', rep)
+            #print('rep:', rep)
             for abundance in rep.abundance_set.all():
                 dataset.append([
                     abundance.sample.sample,
