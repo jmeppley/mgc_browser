@@ -221,7 +221,7 @@ rule gene_bulk:
                 if rep not in rep_to_pk.index:
                     continue
                 rep_id = rep_to_pk[rep]
-                for gene in genes[1:]:
+                for gene in genes:
                     gene_to_rep[gene] = rep_id
 
         with open(str(output.bulk), 'wt') as bulk_out:
