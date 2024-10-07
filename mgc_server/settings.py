@@ -85,7 +85,7 @@ WSGI_APPLICATION = 'mgc_server.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'mgc.3.0.sqlite3',
+        'NAME': BASE_DIR / 'test.sqlite3',
     }
 }
 
