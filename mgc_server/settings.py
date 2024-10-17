@@ -84,8 +84,12 @@ WSGI_APPLICATION = 'mgc_server.wsgi.application'
 
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'test.sqlite3',
+        'ENGINE': 'django.db.backends.mysql',
+        'NAME': 'mgc',
+        'USER': 'django',
+        'PASSWORD': 'unchained',
+        'HOST': 'glu.soest.hawaii.edu',
+        'PORT': '3306',  # Default MySQL port
     }
 }
 

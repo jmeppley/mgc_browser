@@ -8,7 +8,8 @@ from django.urls import reverse
 from django.utils.safestring import mark_safe
 
 class Sample(models.Model):
-    sample = models.TextField(unique=True, blank=False, null=False)
+    sample = models.CharField(max_length=30, unique=True, blank=False,
+                              null=False)
     depth = models.IntegerField(blank=False, null=False)
     cruise = models.IntegerField(blank=False, null=False)
     date = models.DateField(blank=False, null=False)
@@ -32,7 +33,8 @@ class Sample(models.Model):
 
 contig_num_rexp = re.compile(r'_(c\d+)$')
 class Contig(models.Model):
-    contig = models.TextField(unique=True, blank=False, null=False)
+    contig = models.CharField(max_length=35, unique=True, blank=False,
+                              null=False)
     length = models.IntegerField(blank=False, null=False)
     coverage = models.FloatField(blank=True, null=True)
     gc = models.FloatField(blank=False, null=False)
@@ -54,7 +56,7 @@ class Contig(models.Model):
         db_table = 'mgc_contig'
 
 class KeggKO(models.Model):
-    ko = models.TextField(unique=True, blank=False, null=False)
+    ko = models.CharField(max_length=5, unique=True, blank=False, null=False)
     name = models.TextField(blank=True, null=True)
     desc = models.TextField(blank=True, null=True)
 
@@ -69,7 +71,8 @@ class KeggKO(models.Model):
         db_table = 'mgc_kegg_ko'
 
 class KeggPathway(models.Model):
-    path = models.TextField(unique=True, blank=False, null=False)
+    path = models.CharField(max_length=10, unique=True, blank=False,
+                            null=False)
     desc = models.TextField()
     kos = models.ManyToManyField(KeggKO)
 
@@ -89,9 +92,11 @@ class KeggPathway(models.Model):
 
 class ClusterRep(models.Model):
     """ All annotations are from cluster reps """
-    rep = models.TextField(unique=True, blank=False, null=False)
-    egg_og = models.TextField(blank=True, null=True)
-    egg_desc = models.TextField(blank=True, null=True)
+    rep = models.CharField(max_length=40, unique=True, blank=False, null=False)
+    egg_og = models.CharField(max_length=10, unique=False, blank=True,
+                              null=True)
+    egg_desc = models.TextField(unique=False, blank=True,
+                                null=True)
     kegg_ko_set = models.ManyToManyField(KeggKO)
 
     @cached_property
@@ -141,13 +146,20 @@ class ClusterRep(models.Model):
             )
         )
 
-    tax_species = models.TextField(blank=True, null=True)
-    tax_genus = models.TextField(blank=True, null=True)
-    tax_family = models.TextField(blank=True, null=True)
-    tax_order = models.TextField(blank=True, null=True)
-    tax_class = models.TextField(blank=True, null=True)
-    tax_phylum = models.TextField(blank=True, null=True)
-    tax_domain = models.TextField(blank=True, null=True)
+    tax_species = models.CharField(max_length=65, unique=False, blank=True,
+                                   null=True)
+    tax_genus = models.CharField(max_length=70, unique=False, blank=True,
+                                 null=True)
+    tax_family = models.CharField(max_length=70, unique=False, blank=True,
+                                  null=True)
+    tax_order = models.CharField(max_length=55, unique=False, blank=True,
+                                 null=True)
+    tax_class = models.CharField(max_length=55, unique=False, blank=True,
+                                 null=True)
+    tax_phylum = models.CharField(max_length=30, unique=False, blank=True,
+                                  null=True)
+    tax_domain = models.CharField(max_length=10, unique=False, blank=True,
+                                  null=True)
     tax_hit_score = models.FloatField(blank=True, null=True)
 
     @cached_property
@@ -192,7 +204,7 @@ class ClusterRep(models.Model):
 
 
 class Gene(models.Model):
-    gene = models.TextField(unique=True, blank=False, null=False)
+    gene = models.CharField(max_length=40, unique=True, blank=False, null=False)
     gc = models.FloatField(blank=False, null=False)
     cluster_rep = models.ForeignKey(ClusterRep, on_delete=models.CASCADE)
     contig = models.ForeignKey(Contig, on_delete=models.CASCADE)
