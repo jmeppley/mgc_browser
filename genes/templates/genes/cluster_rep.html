@@ -5,29 +5,44 @@
 {% load querystring from django_tables2 %}
 {% load crispy_forms_tags %}
 
-{% block title %}Aloha 3.0 gene cluster representatives{% endblock %}
+{% block title %}ALOHA 3.0 gene cluster representatives{% endblock %}
 
 {% block content %}
-    <div class='form'><p>
-    <!-- display the filter -->
-    {% crispy filter.form filter.form.helper %}
-    </p></div>
+    {% if error_message %}<p><strong>{{ error_message }}</strong></p>{% endif %}
+
+    <div class="row">
+        <div class="col-md-2 sidebar"> 
+
+						<!-- summary and download link -->
+            <div class='tabletop'><p>
+						<br/>
+						{{table.rows|length}} rows returned: 
+								<ul>
+										{% if table.rows|length < 99999 %}
+												<li><a href="{% export_url "csv" %}">Download Data</a></li>
+												<li>
+														<a href="{% url 'genes:abunds' %}{% querystring %}">Download Abundances</a>
+												</li>
+										{% endif %}
+										<li><a href="{% url 'genes:reps' %}">Reset Form</a></li>
+								</ul>
+						</p></div>
+
+						<div class='div_form'><p>
+						<!-- display the filter -->
+						{% crispy filter.form filter.form.helper %}
+						</p></div>
+
+			  </div>
     
-    <!-- summary and download link -->
-    <div class='tabletop'><p>
-    <br/>
-    {{table.rows|length}} rows returned: 
-        <ul>
-            {% if table.rows|length < 99999 %}
-                <li><a href="{% export_url "csv" %}">Download Data</a></li>
-                <li>
-                    <a href="{% url 'genes:abunds' %}{% querystring %}">Download Abundances</a>
-                </li>
-            {% endif %}
-            <li><a href="{% url 'genes:reps' %}">Reset Form</a></li>
-        </ul>
-    </p></div>
+        <div class="col-md-9 main-content">
+
+						<div class='rep_table'>
+						<!-- display the table -->
+						{% render_table table %}
+						</div>
+
+        </div>
+    </div>
     
-    <!-- display the table -->
-    {% render_table table %}
 {% endblock %}

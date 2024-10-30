@@ -8,17 +8,27 @@
 {% block content %}
     {% if error_message %}<p><strong>{{ error_message }}</strong></p>{% endif %}
 
-    <div class='form'><p>
-    <!-- display the filter -->
-    {% crispy form form.helper %}
-    </p></div>
+    <div class="row">
+        <div class="col-md-2 sidebar"> 
+
+            <!-- row count at top of table-->
+            <div class='tabletop'><p>
+            {{table.rows|length}} contigs 
+            </p></div>
+
+            <div class='div_form'><p>
+            <!-- display the filter -->
+            {% crispy form form.helper %}
+            </p></div>
     
+        </div>
+    
+        <div class="col-md-9 main-content">
 
-    <!-- row count at top of table-->
-    <div class='tabletop'><p>
-    {{table.rows|length}} contigs 
-    </p></div>
+            <!-- display the table -->
+            {% render_table table %}
 
-    <!-- display the table -->
-    {% render_table table %}
+        </div>
+    </div>
+    
 {% endblock %}

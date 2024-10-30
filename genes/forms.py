@@ -6,6 +6,7 @@ from crispy_forms.layout import Layout, Submit, Div
 class ClusterRepFilterFormHelper(FormHelper):
     form_method = 'GET'
     layout = Layout(
+        Submit('submit', 'Apply Filter'),
         Div(
             'egg_og__iexact',
             'egg_desc__icontains',
@@ -22,7 +23,6 @@ class ClusterRepFilterFormHelper(FormHelper):
             'tax_domain__iexact',
             css_class='field_row',            
         ),
-        Submit('submit', 'Apply Filter'),
     )
 
 class ContigForm(forms.Form):
