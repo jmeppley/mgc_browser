@@ -1,15 +1,14 @@
-.field_row {
-  float: left;
-  width: 100%;
+body {
+    padding-top: 70px; /* Space for fixed navbar */
 }
-
-.field {
-  float: left;
-  height: 90px;
+.div_form {
   background-color: grey;
+  padding-left: 5px;
+  padding-rigth: 5px;
 }
-
-.tabletop {
-  float: left;
-  height: 60px;
+.column-with-scroll {
+    height: calc(100vh - 80px); /* Full height minus navbar and padding */
+    overflow-y: scroll;
+    border: 1px solid #ddd;
+    padding: 10px
 }

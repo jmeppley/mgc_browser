@@ -7,14 +7,27 @@
 {% block content %}
     {% if error_message %}<p><strong>{{ error_message }}</strong></p>{% endif %}
 
-    <!-- display the sample -->
-    <h1>{{ sample.sample }}</h1>
-        <ul>
-          <li><b>Cruise:</b>HOT {{sample.cruise}}</li>
-          <li><b>Depth:</b> {{sample.depth}} m</li>
-          <li><b>Date:</b> {{sample.date}} m</li>
-          <li><b>Size Fraction:</b> {{sample.size_fraction}} </li>
-        </ul>
-        <h2>{{abund_table.rows|length}} Gene Clusters Detected</h2>
-        {% render_table abund_table %}
+    <div class="row">
+        <div class="col-md-2 sidebar"> 
+
+            <!-- display the sample -->
+            <h4>Sample Metadata:</h4>
+                <ul>
+                  <li><b>Cruise:</b>HOT {{sample.cruise}}</li>
+                  <li><b>Depth:</b> {{sample.depth}} m</li>
+                  <li><b>Date:</b> {{sample.date}} m</li>
+                  <li><b>Size Fraction:</b> {{sample.size_fraction}} </li>
+                </ul>
+
+        </div>
+    
+        <div class="col-md-9 main-content column-with-scroll">
+
+            <h3>{{abund_table.rows|length}} Gene Clusters found in sample
+                {{sample.sample}}</h3>
+            {% render_table abund_table %}
+ 
+        </div>
+    </div>
+    
 {% endblock %}

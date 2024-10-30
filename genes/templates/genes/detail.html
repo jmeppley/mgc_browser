@@ -6,9 +6,12 @@
 {% block title %}Aloha 3.0 gene cluster representatives{% endblock %}
 
 {% block content %}
-<h1>{{ rep.rep }}</h1>
 {% if error_message %}<p><strong>{{ error_message }}</strong></p>{% endif %}
-<h2>Annotations</h2>
+
+    <div class="row">
+        <div class="col-md-2 sidebar"> 
+
+<h4>Cluster Annotations</h4>
 <ul>
     <li><b>KEGG</b>: {{ rep.kegg_kos_html }}</li>
     <li><b>EggNOG</b>: 
@@ -20,8 +23,16 @@
     <li><b>Cluster Size</b> {{rep.n_genes}} genes</li>
     <li><b>Abundance</b> {{rep.mean_cov}} mean coverage per 1e6 reads in {{rep.n_samples}} samples</li>
 </ul>
+
+        </div>
+    
+        <div class="col-md-9 main-content column-with-scroll">
+
 <h2>Cluster members</h2>
 {% render_table gene_table %}
 <div><a href="{% export_url "csv" %}">Download Data</a></div>
+ 
+        </div>
+    </div>
 
 {% endblock %}
