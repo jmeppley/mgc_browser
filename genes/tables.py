@@ -138,7 +138,7 @@ RANK_LOOKUP = {
 }
 def get_tax_link(rank_abbr, taxon):
     rank = RANK_LOOKUP[rank_abbr]
-    return reverse("genes:reps") + f"?tax_{rank}__iexact={taxon}"
+    return reverse("genes:reps") + f"?taxon__tax_{rank}__iexact={taxon}"
 
 def get_path_link(value):
     return reverse("genes:ko_path_detail", args=[value,])
@@ -237,4 +237,3 @@ class ClusterRepTable(Table):
     class Meta:
         model = ClusterRep
         sequence = ['rep', 'mean_cov', 'n_samples', 'n_genes', 'egg_og', 'egg_desc', 'kegg_kos', 'kegg_paths', 'lineage', 'tax_hit_score']
-        exclude = ['tax_species', 'tax_genus', 'tax_family', 'tax_order', 'tax_class', 'tax_phylum', 'tax_domain']

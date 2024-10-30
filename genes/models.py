@@ -90,6 +90,63 @@ class KeggPathway(models.Model):
         ordering = ["path"]
         db_table = 'mgc_kegg_path'
 
+class Taxon(models.Model):
+    tax_species = models.CharField(max_length=65, unique=False, blank=True,
+                                   null=True)
+    tax_genus = models.CharField(max_length=70, unique=False, blank=True,
+                                 null=True)
+    tax_family = models.CharField(max_length=70, unique=False, blank=True,
+                                  null=True)
+    tax_order = models.CharField(max_length=55, unique=False, blank=True,
+                                 null=True)
+    tax_class = models.CharField(max_length=55, unique=False, blank=True,
+                                 null=True)
+    tax_phylum = models.CharField(max_length=30, unique=False, blank=True,
+                                  null=True)
+    tax_domain = models.CharField(max_length=10, unique=False, blank=True,
+                                  null=True)
+
+
+    @cached_property
+    def lineage(self):
+        """ A simple name for this taxon """
+        lineage = "; ".join(
+            [
+                f"{rank_abbr}__{taxon}"
+                for rank_abbr, taxon
+                in reversed([
+                    ('s', self.tax_species),
+                    ('g', self.tax_genus),
+                    ('f', self.tax_family),
+                    ('o', self.tax_order),
+                    ('c', self.tax_class),
+                    ('p', self.tax_phylum),
+                    ('d', self.tax_domain),
+                ])
+                if taxon is not None
+            ]
+        )
+        return lineage
+
+    @cached_property
+    def tax_name(self):
+        """ A simple name for this taxon """
+        for taxon in [
+            self.tax_species,
+            self.tax_genus,
+            self.tax_family,
+            self.tax_order,
+            self.tax_class,
+            self.tax_phylum,
+            self.tax_domain,
+        ]:
+            if taxon is not None:
+                return taxon
+        return None
+
+    class Meta:
+        db_table = 'mgc_taxon'
+
 class ClusterRep(models.Model):
     """ All annotations are from cluster reps """
     rep = models.CharField(max_length=40, unique=True, blank=False, null=False)
@@ -98,6 +155,11 @@ class ClusterRep(models.Model):
     egg_desc = models.TextField(unique=False, blank=True,
                                 null=True)
     kegg_ko_set = models.ManyToManyField(KeggKO)
+    taxon = models.ForeignKey(Taxon,
+                              on_delete=models.CASCADE,
+                              null=True,
+                             )
+    tax_hit_score = models.FloatField(blank=True, null=True)
 
     @cached_property
     def n_genes(self):
@@ -146,61 +208,14 @@ class ClusterRep(models.Model):
             )
         )
 
-    tax_species = models.CharField(max_length=65, unique=False, blank=True,
-                                   null=True)
-    tax_genus = models.CharField(max_length=70, unique=False, blank=True,
-                                 null=True)
-    tax_family = models.CharField(max_length=70, unique=False, blank=True,
-                                  null=True)
-    tax_order = models.CharField(max_length=55, unique=False, blank=True,
-                                 null=True)
-    tax_class = models.CharField(max_length=55, unique=False, blank=True,
-                                 null=True)
-    tax_phylum = models.CharField(max_length=30, unique=False, blank=True,
-                                  null=True)
-    tax_domain = models.CharField(max_length=10, unique=False, blank=True,
-                                  null=True)
-    tax_hit_score = models.FloatField(blank=True, null=True)
-
     @cached_property
     def lineage(self):
-        """ A simple name for this taxon """
-        lineage = "; ".join(
-            [
-                f"{rank_abbr}__{taxon}"
-                for rank_abbr, taxon
-                in reversed([
-                    ('s', self.tax_species),
-                    ('g', self.tax_genus),
-                    ('f', self.tax_family),
-                    ('o', self.tax_order),
-                    ('c', self.tax_class),
-                    ('p', self.tax_phylum),
-                    ('d', self.tax_domain),
-                ])
-                if taxon is not None
-            ]
-        )
-        return lineage
-
-    @cached_property
-    def tax_name(self):
-        """ A simple name for this taxon """
-        for taxon in [
-            self.tax_species,
-            self.tax_genus,
-            self.tax_family,
-            self.tax_order,
-            self.tax_class,
-            self.tax_phylum,
-            self.tax_domain,
-        ]:
-            if taxon is not None:
-                return taxon
-        return None
+        """ Return the rep's taxon's lineage """
+        return self.taxon.lineage
 
     class Meta:
         db_table = 'mgc_cluster_rep'
+
 
 
 class Gene(models.Model):
