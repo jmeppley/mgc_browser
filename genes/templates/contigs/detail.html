@@ -5,7 +5,11 @@
 {% block title %}Aloha 3.0 contig {{ contig.contig }}{% endblock %}
 
 {% block content %}
-    <h1>{{ contig.contig }}</h1>
+
+    <div class="row">
+        <div class="col-md-2 sidebar"> 
+
+            <h4>Contig: <br/> {{ contig.contig }}</h4>
     {% if error_message %}<p><strong>{{ error_message }}</strong></p>{% endif %}
     <ul>
         <li><b>Sample:</b>
@@ -17,6 +21,15 @@
       <li><b>GC:</b> {{contig.gc}}</li>
       <li><b>Gene count:</b> {{contig.gene_count}}</li>
     </ul>
-<h2>Genes</h2>
+
+        </div>
+    
+        <div class="col-md-9 main-content column-with-scroll">
+
+<h4>Genes</h4>
     {% render_table gene_table %}
+ 
+        </div>
+    </div>
+
 {% endblock %}
