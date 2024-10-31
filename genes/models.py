@@ -56,7 +56,7 @@ class Contig(models.Model):
         db_table = 'mgc_contig'
 
 class KeggKO(models.Model):
-    ko = models.CharField(max_length=5, unique=True, blank=False, null=False)
+    ko = models.CharField(max_length=6, unique=True, blank=False, null=False)
     name = models.TextField(blank=True, null=True)
     desc = models.TextField(blank=True, null=True)
 
@@ -91,7 +91,7 @@ class KeggPathway(models.Model):
         db_table = 'mgc_kegg_path'
 
 class Taxon(models.Model):
-    tax_species = models.CharField(max_length=65, unique=False, blank=True,
+    tax_species = models.CharField(max_length=75, unique=False, blank=True,
                                    null=True)
     tax_genus = models.CharField(max_length=70, unique=False, blank=True,
                                  null=True)
