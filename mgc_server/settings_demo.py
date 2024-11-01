@@ -85,7 +85,7 @@ WSGI_APPLICATION = 'mgc_server.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'mgc',
+        'NAME': 'mgc_demo',
         'USER': 'django',
         'PASSWORD': 'unchained',
         'HOST': 'glu.soest.hawaii.edu',
