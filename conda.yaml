@@ -16,5 +16,6 @@ dependencies:
   - tablib
   - mysqlclient
   - sqlalchemy>=2
+  -pip
   - pip:
     - crispy-bulma

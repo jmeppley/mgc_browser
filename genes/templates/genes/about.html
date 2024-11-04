@@ -1,0 +1,19 @@
+{% extends "../base/base.html" %}
+
+{% block title %}Aloha 3.0 Catalog: About {% endblock %}
+
+{% block content %}
+<h1> ALOHA 3.0 Gene Catalog</h1>
+<h2>Entry Points</h2>
+<ul>
+    <li><a href="{% url 'genes:samples' %}">ALOHA 3.0 samples</a></li>
+    <li><a href="{% url 'genes:contigs' %}">ALOHA 3.0 contigs</a></li>
+    <li><a href="{% url 'genes:reps' %}">ALOHA 3.0 gene clusters</a></li>
+</ul>
+
+<h3> Contact us: </h3>
+
+For login credentials or sequence data requests, please contact jmeppley (at)
+hawaii (dot) edu.
+
+{% endblock %}

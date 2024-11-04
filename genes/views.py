@@ -2,11 +2,14 @@ from django.http import HttpResponseRedirect, HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.views import generic
+from django.template import loader as template_loader
 
 from django_filters.views import FilterView
 from django_tables2 import SingleTableMixin, SingleTableView
 from django_tables2.export.views import ExportMixin
 from django.views.generic.edit import FormMixin
+
+from django.contrib.auth.decorators import login_not_required
 
 from .models import Gene, Contig, ClusterRep, KeggPathway, KeggKO, Sample
 from .filters import ClusterRepFilter
@@ -122,6 +125,13 @@ class ContigsView(SingleTableView, FormMixin):
         else:
             return obj_mngr.all()
 
+@login_not_required
+def about(request):
+    template = template_loader.get_template('genes/about.html')
+    context = {}
+    return HttpResponse(template.render(context, request))
+
+@login_not_required
 def debug(request):
     breakpoint()
     return HttpResponse("Done debugging")
