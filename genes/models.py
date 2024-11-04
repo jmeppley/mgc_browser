@@ -31,10 +31,8 @@ class Sample(models.Model):
         db_table = 'mgc_sample'
 
 
-contig_num_rexp = re.compile(r'_(c\d+)$')
 class Contig(models.Model):
-    contig = models.CharField(max_length=35, unique=True, blank=False,
-                              null=False)
+    contig_num = models.IntegerField(blank=False, null=False)
     length = models.IntegerField(blank=False, null=False)
     coverage = models.FloatField(blank=True, null=True)
     gc = models.FloatField(blank=False, null=False)
@@ -45,8 +43,8 @@ class Contig(models.Model):
                                null=True,
                               )
     @cached_property
-    def contig_num(self):
-        return contig_num_rexp.search(self.contig).group(1)
+    def contig(self):
+        return f"{self.sample_name}_c{self.contig_num}"
 
     @cached_property
     def sample_name(self):
@@ -147,9 +145,39 @@ class Taxon(models.Model):
     class Meta:
         db_table = 'mgc_taxon'
 
+class Gene(models.Model):
+    gene_no = models.IntegerField(blank=False, null=False)
+    gc = models.FloatField(blank=False, null=False)
+    cluster_rep = models.ForeignKey(self, on_delete=models.CASCADE)
+    contig = models.ForeignKey(Contig, on_delete=models.CASCADE)
+    contig_start = models.IntegerField(blank=False, null=False)
+    contig_end = models.IntegerField(blank=False, null=False)
+    contig_frame = models.IntegerField(blank=False, null=False)
+
+    @cached_property
+    def annots(self):
+        """ TODO: What does this do? """
+        return [
+                (a, v)
+                for a, v
+                in (
+                    (a, self.__getattribute__(a))
+                    for a in ['egg_og', 'egg_desc', 'kegg_ko']
+                )
+                if v is not None
+            ]
+
+    @cached_property
+    def gene(self):
+        return f"{self.contig.contig}_{self.gene_no}"
+
+    class Meta:
+        db_table = 'mgc_gene'
+
 class ClusterRep(models.Model):
     """ All annotations are from cluster reps """
-    rep = models.CharField(max_length=40, unique=True, blank=False, null=False)
+    id = models.OneToOneField(Gene, primary_key=True)
+    n_genes = models.IntegerField(unique=False, null=False, blank=False),
     egg_og = models.CharField(max_length=10, unique=False, blank=True,
                               null=True)
     egg_desc = models.TextField(unique=False, blank=True,
@@ -160,10 +188,6 @@ class ClusterRep(models.Model):
                               null=True,
                              )
     tax_hit_score = models.FloatField(blank=True, null=True)
-
-    @cached_property
-    def n_genes(self):
-        return len(self.gene_set.all())
 
     @cached_property
     def n_samples(self):
@@ -217,42 +241,6 @@ class ClusterRep(models.Model):
         db_table = 'mgc_cluster_rep'
 
 
-
-class Gene(models.Model):
-    gene = models.CharField(max_length=40, unique=True, blank=False, null=False)
-    gc = models.FloatField(blank=False, null=False)
-    cluster_rep = models.ForeignKey(ClusterRep, on_delete=models.CASCADE)
-    contig = models.ForeignKey(Contig, on_delete=models.CASCADE)
-    contig_start = models.IntegerField(blank=False, null=False)
-    contig_end = models.IntegerField(blank=False, null=False)
-    contig_frame = models.IntegerField(blank=False, null=False)
-
-    @cached_property
-    def annots(self):
-        try:
-            return self._annots
-        except AttributeError:
-            self._annots = [
-                (a, v)
-                for a, v
-                in (
-                    (a, self.__getattribute__(a))
-                    for a in ['egg_og', 'egg_desc', 'kegg_ko']
-                )
-                if v is not None
-            ]
-            return self._annots
-
-    @cached_property
-    def gene_no(self):
-        try:
-            return self._gene_no
-        except AttributeError:
-            self._gene_no = int(re.search(r'_(\d+)$', self.gene).group(1))
-            return self._gene_no
-
-    class Meta:
-        db_table = 'mgc_gene'
 
 class Abundance(models.Model):
     cluster_rep = models.ForeignKey(ClusterRep, on_delete=models.CASCADE)
