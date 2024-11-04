@@ -1,0 +1,20 @@
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - django>=5.1
+  - snakemake-minimal
+  - pandas>=2.2
+  - polars
+  - simplejson
+  - sqlite
+  - django-tables2
+  - django-crispy-forms
+  - django-debug-toolbar
+  - django-filter
+  - django-ninja
+  - tablib
+  - mysqlclient
+  - sqlalchemy>=2
+  - pip:
+    - crispy-bulma
