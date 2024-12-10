@@ -15,7 +15,9 @@ dependencies:
   - django-ninja
   - tablib
   - mysqlclient
+  - psycopg2
   - sqlalchemy>=2
-  -pip
+  - gunicorn
+  - pip
   - pip:
     - crispy-bulma
