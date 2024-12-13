@@ -257,7 +257,7 @@ class Gene(models.Model):
 class Abundance(models.Model):
     cluster_rep = models.ForeignKey(ClusterRep, on_delete=models.CASCADE)
     sample = models.ForeignKey(Sample, on_delete=models.CASCADE)
-    abundance = models.IntegerField(blank=False, null=False)
+    abundance = models.FloatField(blank=False, null=False)
     
     class Meta:
         db_table = 'mgc_abundance'
