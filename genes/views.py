@@ -16,6 +16,7 @@ from .filters import ClusterRepFilter
 from .tables import ClusterRepTable, ContigTable, GeneTable, RepGeneTable, \
                     SampleRepsAbundTable, SampleTable
 from .forms import ClusterRepFilterFormHelper, ContigForm
+from .strings import CATALOG_VERSION
 
 class FilteredSingleTableView(SingleTableMixin, ExportMixin, FilterView):
     formhelper_class = None
@@ -48,7 +49,7 @@ class AbundancesTable(FilterView):
         approach """
         abundances = self.get_abundance_dataset(reps_list)
         response = HttpResponse(content_type="text/csv; charset=utf-8")
-        filename = "aloha.3.0.abundances.csv"
+        filename = f"aloha.{CATALOG_VERSION}.abundances.csv"
         response["Content-Disposition"] = \
                     f'attachment; filename="{filename}"'
         response.write(abundances.export("csv"))
@@ -57,7 +58,7 @@ class AbundancesTable(FilterView):
     def get_abundance_dataset(self, reps_list):
         # make an abundance dataset
         from tablib import Dataset
-        dataset = Dataset(title="ALOHA 3.0 cluster query abundances")
+        dataset = Dataset(title=f"ALOHA {CATALOG_VERSION} cluster query abundances")
         dataset.headers = ["Sample", "Cluster", "Abundance"]
         
         # self.get_table_data returns list of CLusterRep objects
