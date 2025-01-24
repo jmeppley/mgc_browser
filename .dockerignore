@@ -1,0 +1,13 @@
+.dockerignore
+.env
+mgc_server/settings_demo.py
+mgc_server/settings_deploy.py
+mgc_server/settings_pgsql_demo.py
+mgc_server/settings.py
+mgc_server/settings_sqlite_demo.py
+mgc_server/wsgi_demo_mysql.py
+mgc_server/wsgi_demo_pgsql.py
+mgc_server/wsgi_demo_sqlite.py
+mgc_server/wsgi_deploy.py
+mgc_server/wsgi.py
+

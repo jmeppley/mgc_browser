@@ -1,0 +1,7 @@
+django==5.1.2
+numpy==1.26.4
+django-tables==2.7.0
+django-crispy-forms==2.1
+django-filter==24.2
+psycopg2==2.9.9
+gunicorn==23.0.0
