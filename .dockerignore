@@ -1,5 +1,8 @@
 .dockerignore
 .env
+.git
+import
+test.sqlite3
 mgc_server/settings_demo.py
 mgc_server/settings_deploy.py
 mgc_server/settings_pgsql_demo.py
