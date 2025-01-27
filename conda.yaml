@@ -18,6 +18,7 @@ dependencies:
   - psycopg2
   - sqlalchemy>=2
   - gunicorn
+  - whitenoise
   - pip
   - pip:
     - crispy-bulma
