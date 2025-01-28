@@ -24,10 +24,28 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = 'django-insecure-1t8_b$y&f-$wj5!ru8=0*82yi!%0qf(f0$9au#p3x@%(j+%ovv'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = False
+DEBUG = (
+    ("DJANGO_DEBUG" in os.environ)
+    and 
+    (os.environ['DJANGO_DEBUG'].lower()[0] != 'f')
+)
+ALLOWED_HOSTS = ['tyrosine.soest.hawaii.edu']
 
 ALLOWED_HOSTS = ['*']
 
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+        },
+    },
+    "root": {
+        "handlers": ["console"],
+        "level": "WARNING",
+    },
+}
 
 # Application definition
 
