@@ -43,6 +43,7 @@ class SampleTable(Table):
 
     class Meta:
         model = Sample
+        exclude = ['id']
 
 class GeneTable(Table):
     """ tables of genes in a contig """
@@ -81,6 +82,11 @@ class GeneTable(Table):
         accessor="cluster_rep__egg_desc",
         verbose_name="EggNOG Description"
     )
+    cluster_rep__taxon = Column(
+        accessor='cluster_rep__lineage',
+        verbose_name='GTDB Lineage',
+        orderable=False,
+    )
 
     """
     def render_contig_loc(self, value, record):
@@ -90,10 +96,17 @@ class GeneTable(Table):
     def render_kegg_kos(self, value, record):
         return render_kegg_kos(value, record.cluster_rep)
 
+    def render_cluster_rep__taxon(self, value, record):
+        return "; ".join(
+            taxon.strip()[3:]
+            for taxon
+            in record.cluster_rep.lineage.split(';')
+        )
+
     class Meta:
         model = Gene
         sequence = ['gene', 'contig_start', 'contig_end', 'contig_frame', 'gc']
-        exclude = ['contig', 'cluster_rep']
+        exclude = ['contig', 'cluster_rep', 'id']
 
 class RepGeneTable(Table):
     """ Table of genes in a cluster """
@@ -124,7 +137,7 @@ class RepGeneTable(Table):
     class Meta:
         model = Gene
         sequence = ['sample', 'contig', 'gc', 'gene_no', 'contig_start', 'contig_end', 'contig_frame', 'contig_length', 'coverage']
-        exclude = ['gene', 'cluster_rep']
+        exclude = ['id', 'gene', 'cluster_rep']
 
 
 RANK_LOOKUP = {
@@ -237,3 +250,4 @@ class ClusterRepTable(Table):
     class Meta:
         model = ClusterRep
         sequence = ['rep', 'mean_cov', 'n_samples', 'n_genes', 'egg_og', 'egg_desc', 'kegg_kos', 'kegg_paths', 'lineage', 'tax_hit_score']
+        exclude = ['taxon', 'id',]
