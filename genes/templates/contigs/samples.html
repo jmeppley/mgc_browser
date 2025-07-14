@@ -1,7 +1,7 @@
 {% extends "../base/base.html" %}
 
 {% load render_table from django_tables2 %}
-{% load crispy_forms_tags %}
+{% load export_url from django_tables2 %}
 
 {% block title %}ALOHA 3.1 Samples{% endblock %}
 
@@ -15,4 +15,5 @@
 
     <!-- display the table -->
     {% render_table table %}
+<div><a href="{% export_url "csv" %}">Download Data</a></div>
 {% endblock %}

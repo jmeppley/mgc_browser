@@ -99,7 +99,7 @@ def _get_contig_sql(filter_str):
     print("SQL: " + sql)
     return sql
 
-class SamplesView(SingleTableView):
+class SamplesView(ExportMixin, SingleTableView):
     """ URL: /genes/samples/
     """
     template_name = "contigs/samples.html"
