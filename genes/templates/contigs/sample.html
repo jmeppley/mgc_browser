@@ -7,6 +7,7 @@
 {% block content %}
     {% if error_message %}<p><strong>{{ error_message }}</strong></p>{% endif %}
 
+    <h3>Sample: {{sample.sample}}</h3>
     <div class="row">
         <div class="col-md-2 sidebar"> 
 
@@ -23,8 +24,7 @@
     
         <div class="col-md-9 main-content column-with-scroll">
 
-            <h3>{{abund_table.rows|length}} Gene Clusters found in sample
-                {{sample.sample}}</h3>
+            <h4>{{abund_table.rows|length}} Gene Clusters: </h4>
             {% render_table abund_table %}
  
         </div>

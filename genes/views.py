@@ -190,6 +190,21 @@ class ClusterRepView(ExportMixin, SingleTableMixin, generic.DetailView):
     model = ClusterRep
     template_name = "genes/detail.html"
     context_object_name = "rep"
+
+    # override get_object to allow passing the rep name
+    def get_object(self, queryset=None):
+        # Access the pk from the URL keywords (self.kwargs)
+        passed_pk = self.kwargs.get('pk').strip()
+        if passed_pk.isdigit():
+            # just return the keyed object by calling the parent versio of
+            # get_object()
+            return super().get_object(queryset)
+
+
+        # they passed something other than a numeric key
+        # try to look up by name
+        return self.model.objects.get(rep=passed_pk)
+
     
     # for the single table mixin
     table_class = RepGeneTable
@@ -204,6 +219,19 @@ class ContigView(ExportMixin, SingleTableMixin, generic.DetailView):
     model = Contig
     template_name = "contigs/detail.html"
     context_object_name = "contig"
+
+    # override get_object to allow passing the contig name
+    def get_object(self, queryset=None):
+        # Access the pk from the URL keywords (self.kwargs)
+        passed_pk = self.kwargs.get('pk').strip()
+        if passed_pk.isdigit():
+            # just return the keyed object by calling the parent versio of
+            # get_object()
+            return super().get_object(queryset)
+
+        # they passed something other than a numeric key
+        # try to look up by name
+        return self.model.objects.get(contig=passed_pk)
 
     # for the single table mixin
     table_class = GeneTable
