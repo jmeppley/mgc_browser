@@ -25,7 +25,7 @@ class Sample(models.Model):
 
     @cached_property
     def size_fraction(self):
-        return "Cellular" if self.filter_size == 2 else "Viral"
+        return "Cellular" if self.sample.startswith('HSD00') else "Viral"
 
     class Meta:
         db_table = 'mgc_sample'
