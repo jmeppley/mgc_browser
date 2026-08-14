@@ -1,0 +1,39 @@
+services:
+  db:
+    image: postgres:18.4
+    container_name: genes_db
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - /data/dbs/postgresql/pgsql_260528:/var/lib/postgresq
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U django -d mgc"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    # No ports exposed to host — only reachable by other containers on this network
+
+  web:
+    build:
+      context: .
+      network: host
+    container_name: genes_web
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"   # bind to localhost only — not public
+    networks:
+      - default
+
+volumes:
+  postgres_data:
+  static_data:
+
+networks:
+  default:
+    name: genes_net
