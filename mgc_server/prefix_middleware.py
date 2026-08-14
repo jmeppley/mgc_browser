@@ -10,7 +10,15 @@ class StripPrefixMiddleware:
 
     def __call__(self, environ, start_response):
         path = environ.get("PATH_INFO", "")
+
         if self.prefix and path.startswith(self.prefix):
+            # Leave static-file requests fully intact — WhiteNoiseMiddleware
+            # inside Django matches these against the full STATIC_URL,
+            # which still includes the prefix.
+            if path.startswith(self.prefix + "/static/"):
+                return self.app(environ, start_response)
+
             environ["PATH_INFO"] = path[len(self.prefix):] or "/"
             environ["SCRIPT_NAME"] = self.prefix
+
         return self.app(environ, start_response)
