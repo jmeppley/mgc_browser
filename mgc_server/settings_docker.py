@@ -16,7 +16,6 @@ from pathlib import Path
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
 
@@ -67,7 +66,8 @@ DJANGO_TABLES2_TEMPLATE = "django_tables2/bootstrap.html"
 CRISPY_ALLOWED_TEMPLATE_PACKS = ("bulma",)
 CRISPY_TEMPLATE_PACK = 'bulma'
 
-LOGIN_URL = '/genes/accounts/login'
+URL_PREFIX = os.environ['URL_PREFIX']
+LOGIN_URL = URL_PREFIX + '/genes/accounts/login'
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -80,6 +80,8 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
+
+CSRF_TRUSTED_ORIGINS = ["https://glu.soest.hawaii.edu"]
 
 ROOT_URLCONF = 'mgc_server.urls'
 
