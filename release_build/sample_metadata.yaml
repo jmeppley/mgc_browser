@@ -1,0 +1,183 @@
+# Sample metadata columns: how each column of mgc.samples.parquet is labelled
+# and explained in the browser.
+#
+# Keys under `columns` are the column names in mgc.samples.parquet. Each entry has:
+#   display_name  short label for table headers and forms
+#   units         units of the stored values ("" when unitless or text)
+#   description   one or two sentences for tooltips and the column-help page
+#   type          optional: SQL type to cast the column to in the release
+#                 (e.g. DATE for a date stored as text)
+#
+# build_release.py copies this into the release as sample_columns.parquet, and
+# warns about any column that is in the data but not here, or the reverse.
+#
+# DRAFT: units marked "# verify" are guesses from HOT-DOGS conventions and the
+# value ranges in the data; check them against the source metadata.
+
+columns:
+  # --- identity and sampling -------------------------------------------------
+  Sample_id:
+    display_name: Sample
+    units: ""
+    description: Sample identifier. Contig ids start with it (sample_cN).
+  cruise:
+    display_name: HOT cruise
+    units: ""
+    description: Hawaii Ocean Time-series (HOT) cruise number.
+    type: SMALLINT  # max ~350
+  collection_date:
+    display_name: Date
+    units: ""
+    description: Date the sample was collected (UTC).  # verify: UTC or local?
+    type: DATE
+  local_time:
+    display_name: Local time
+    units: ""
+    description: Local time of collection, where recorded.
+  depth:
+    display_name: Depth
+    units: m
+    description: Sampling depth.
+    type: SMALLINT  # m, max 4000
+  depth_range:
+    display_name: Depth group
+    units: m
+    description: Nominal depth the sample is grouped under for time-series comparisons.
+  pressure:
+    display_name: Pressure
+    units: dbar
+    description: Water pressure at the sampling depth (CTD).
+  lat_lon:
+    display_name: Location
+    units: decimal degrees
+    description: Latitude and longitude of the cast.
+  geo_loc_name:
+    display_name: Geographic location
+    units: ""
+    description: Named location (INSDC geo_loc_name).
+
+  # --- filtration ------------------------------------------------------------
+  filter_size_um:
+    display_name: Filter size
+    units: µm
+    description: Pore size of the filter that collected the biomass (0.2 µm = cellular; 0.02 µm = viral fraction).
+  pre_filter_size_um:
+    display_name: Pre-filter size
+    units: µm
+    description: Pore size of the pre-filter that removed larger particles, if any.
+
+  # --- time-series flags -----------------------------------------------------
+  Omit_from_time_series:
+    display_name: Omit from time series
+    units: ""
+    description: True if the sample should be left out of time-series analyses.
+  Omit_reason:
+    display_name: Reason omitted
+    units: ""
+    description: Why the sample is omitted from the time series.
+
+  # --- sequencing and assembly -----------------------------------------------
+  Clean_reads:
+    display_name: Clean reads
+    units: reads
+    description: Number of reads after quality control.
+    type: INTEGER  # max ~2e8; INTEGER holds up to 2.1e9
+  Clean_bases:
+    display_name: Clean bases
+    units: bp
+    description: Number of bases in the reads after quality control.
+    type: BIGINT  # up to ~3e10, too big for INTEGER
+  Contig_count:
+    display_name: Contigs
+    units: contigs
+    description: Number of contigs assembled from the sample.
+    type: INTEGER
+  Gene_count:
+    display_name: Genes
+    units: genes
+    description: Number of genes predicted on the sample's contigs.
+    type: INTEGER
+
+  # --- physical and chemical measurements (HOT-DOGS) -------------------------
+  temp:
+    display_name: Temperature
+    units: °C
+    description: Water temperature (CTD, ITS-90).
+  salinity:
+    display_name: Salinity
+    units: PSS-78
+    description: Practical salinity (CTD); unitless.
+  ph:
+    display_name: pH
+    units: total scale  # verify
+    description: Seawater pH.
+  diss_oxygen:
+    display_name: Dissolved O₂
+    units: µmol/kg
+    description: Dissolved oxygen.
+  diss_inorg_carb:
+    display_name: DIC
+    units: µmol/kg
+    description: Dissolved inorganic carbon.
+  alkalinity:
+    display_name: Alkalinity
+    units: µeq/kg
+    description: Total alkalinity.
+  diss_org_carb:
+    display_name: DOC
+    units: µmol/kg  # verify
+    description: Dissolved organic carbon.
+  diss_org_nitro:
+    display_name: DON
+    units: µmol/kg  # verify
+    description: Dissolved organic nitrogen.
+  tot_diss_nitro:
+    display_name: TDN
+    units: µmol/kg  # verify
+    description: Total dissolved nitrogen.
+  tot_part_carb:
+    display_name: Particulate carbon
+    units: µmol/kg  # verify
+    description: Total particulate carbon.
+  phosphate:
+    display_name: Phosphate
+    units: µmol/kg
+    description: Dissolved phosphate (soluble reactive phosphorus).
+  silicate:
+    display_name: Silicate
+    units: µmol/kg
+    description: Dissolved silicate.
+  chlorophyll:
+    display_name: Chlorophyll a
+    units: ng/L  # verify: values 5-535
+    description: Chlorophyll a (fluorometric).
+  phaeopigments:
+    display_name: Phaeopigments
+    units: µg/L  # verify: values 0.01-0.71, so probably not the same units as chlorophyll
+    description: Phaeopigments (fluorometric).
+
+  # --- submission metadata (MIxS / INSDC) ------------------------------------
+  bioproject_accession:
+    display_name: BioProject
+    units: ""
+    description: NCBI BioProject accession for the sample's reads.
+  organism:
+    display_name: Organism
+    units: ""
+    description: INSDC organism name for the metagenome.
+  env_broad_scale:
+    display_name: Broad-scale environment
+    units: ""
+    description: MIxS env_broad_scale (ENVO term ids, |-separated).
+  env_local_scale:
+    display_name: Local environment
+    units: ""
+    description: MIxS env_local_scale (ENVO term ids, |-separated).
+  env_medium:
+    display_name: Environmental medium
+    units: ""
+    description: MIxS env_medium (ENVO term ids).
+  description:
+    display_name: Description
+    units: ""
+    description: Free-text description of the sample.

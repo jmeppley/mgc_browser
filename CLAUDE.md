@@ -47,23 +47,49 @@ ID conventions (no explicit foreign-key columns for these):
   Later the same folder can live in S3; DuckDB reads `s3://` with the same SQL.
 - **Scale-up path if ever needed:** ClickHouse.
 
-### Serving layout (built per release)
-- Integer surrogate keys for reps, genes, contigs, samples, with lookup tables back to string IDs.
-- Number rep ids in taxonomic lineage order, so a taxon query hits a contiguous id range.
+### Serving layout (built per release by `release_build/build_release.py`)
+- Integer surrogate keys (sample_id, taxon_id, rep_id, contig_id). They can change between
+  releases, so URLs and saved searches use string ids (rep, contig, sample) and look the
+  integers up via `rep_lookup` / `contigs` / `samples`.
+- Taxa come from several taxonomies: GTDB (all Bacteria/Archaea), and for eukaryotes and
+  viruses RefSeq (via `top hit DB` = GTRSDB), EukZoo, or ALOHA_vir. The taxonomy isn't in the
+  raw taxa file; the build infers it per rep from domain + `top hit DB` (`TAXONOMY_BY_DB`).
+  A source taxon used by two taxonomies becomes two release taxa. EukZoo and RefSeq disagree
+  on eukaryote names and ranks, so names are only unique within a taxonomy: match taxa on
+  (taxonomy, lineage). Taxa no rep uses have taxonomy NULL.
+- taxon_id and rep_id are in lineage order (taxonomy first), so a taxon (or whole subtree
+  within a taxonomy) is a contiguous rep_id range; `taxa.rep_id_min/max` give it.
+- Gene ids aren't stored: gene id = contig || '_' || gene_no.
 - Each table sorted for the question it answers:
 
 | Question | Table | Sorted by |
 |---|---|---|
-| Filter reps | reps | lineage (= rep id) |
-| Export abundance | abundance_by_rep | rep, sample |
-| Browse one sample | abundance_by_sample | sample, value desc |
-| Contigs with a cluster member | genes_by_rep | rep |
-| Genes on a contig | genes_by_contig | contig, start |
-| Function A and B on one contig | contig_families | family, contig |
-| Sample metadata | samples | sample |
-| Fast summaries | agg_* (sample × taxon, sample × family, rep stats) | — |
+| Filter reps (+ n_samples, mean/max abundance, family lists) | reps | rep_id (= lineage) |
+| Rep string → rep_id | rep_lookup | rep |
+| Reps with a function | rep_families | family, rep_id |
+| Export abundance | abundance_by_rep | rep_id, sample_id |
+| Browse one sample | abundance_by_sample | sample_id, abundance desc |
+| Contigs with a cluster member | genes_by_rep | rep_id, contig_id |
+| Genes on a contig | genes_by_contig | contig_id, start |
+| Contig details; contig string → id | contigs | contig_id (= contig string order) |
+| Function A and B on one contig | contig_families | family, contig_id |
+| Sample metadata (+ column labels/units) | samples, sample_columns | sample_id |
+| Taxonomy, taxon names, lineage, rep_id range | taxa | taxon_id (= lineage order) |
+| KEGG KO / pathway names and links | kegg_ko, kegg_pathway, kegg_ko_pathway | ko / pathway |
 
-- Abundance stored sparse (rep, sample, value float32), zstd, row groups ~100k–1M rows.
+- Abundance stored sparse (rep, sample, value float32), zstd. No low values are dropped.
+- Precomputed sample × taxon / sample × family summaries are deferred until a page needs them.
+
+### Release build decisions
+- Function families: KEGG from `EggNOG_KEGG`, Pfam from `EggNOG_PFAM`, plus TIGRFAM, EggNOG_OG,
+  CAZy (`FAMILY_SOURCES` in the script). The `KEGG`, `PFAM`, `BiGG_Reaction` columns are dropped.
+  Values are split on `, ; |` or whitespace, and prefixes like `ko:` are stripped.
+- KEGG metadata comes from `release_build/kegg_metadata.yaml`; sample column labels, units and
+  descriptions from `release_build/sample_metadata.yaml` (draft: units marked `# verify`).
+  All sample metadata columns are kept.
+- GC is stored and shown as a percentage.
+- The script writes `<out>.partial` and renames it when done; it won't replace an existing
+  release without `--overwrite`. `manifest.json` records sources, row counts, checks and notes.
 - Large exports run as background jobs producing a Parquet/TSV download.
 - A read-only, time-limited SQL page (plus saved/shareable searches) for open-ended exploration.
 
@@ -88,8 +114,14 @@ the dry-run output.
 - tiny (~50–150 MB, for cloud sessions and tests): start around `--fraction 0.00002`
 - small (~1–2 GB, for laptop development): start around `--fraction 0.0005`
 
+Larger local-only datasets and releases live in `test/test_local*` (git-ignored), e.g.
+`test/test_local_small_99` (`--fraction 0.0099`, ~5 GB, 592M abundance rows).
+
+The tiny subset is committed in `test/test_data/`. Build a test release from it with:
+`python release_build/build_release.py --src test/test_data --version test --out test/test_release`
+
 ## Next steps
-1. Generate the tiny and small subsets on the machine holding the full data.
-2. Write the release build script against the tiny subset.
+1. Review `release_build/sample_metadata.yaml` (units marked `# verify`).
+2. Run the release build on the full data; watch the abundance sorts (use `--temp-dir`).
 3. Benchmark the feature queries in a notebook.
 4. Build the DuckDB-backed Django views; containerize with the release mounted read-only.

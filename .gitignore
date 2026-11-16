@@ -4,3 +4,9 @@ test.*.sqlite3
 jail/
 bulk/
 .ipynb_checkpoints/
+
+# built data releases (rebuild with release_build/build_release.py)
+test/test_release/
+test/test_release.partial/
+# local-only test datasets (not for git)
+test/test_local*
