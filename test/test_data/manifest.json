@@ -1,0 +1,64 @@
+{
+  "created": "2026-11-16 08:36:12",
+  "method": "hybrid: seed clusters -> their contigs -> all genes on those contigs",
+  "args": {
+    "src": "../parquet",
+    "out": "test_tiny_1",
+    "fraction": 2e-05,
+    "max_seed_genes": 500,
+    "dry_run": false,
+    "memory_limit": "16GB",
+    "threads": 20,
+    "temp_dir": null
+  },
+  "counts": {
+    "seed_clusters": 1240,
+    "context_clusters": 5701,
+    "renamed_reps": 4337,
+    "contigs": 8918,
+    "genes": 24883,
+    "abundance_rows_estimate": 1005606
+  },
+  "tables": {
+    "cluster_reps": {
+      "rows": 6941,
+      "mb": 0.2
+    },
+    "genes": {
+      "rows": 24883,
+      "mb": 0.4
+    },
+    "contigs": {
+      "rows": 8918,
+      "mb": 0.2
+    },
+    "samples": {
+      "rows": 1409,
+      "mb": 0.1
+    },
+    "taxa": {
+      "rows": 127149,
+      "mb": 1.5
+    },
+    "abundances": {
+      "rows": 1408474,
+      "mb": 12.1
+    },
+    "subset_reps": {
+      "rows": 6941,
+      "mb": 0.1
+    }
+  },
+  "integrity": {
+    "genes_without_contig": 0,
+    "genes_without_rep": 0,
+    "reps_not_own_member": 0,
+    "duplicate_reps": 0,
+    "gene_count_mismatch": 0,
+    "seed_clusters_incomplete": 0,
+    "abundance_without_rep": 0,
+    "abundance_without_sample": 0,
+    "contigs_without_sample": 0,
+    "reps_without_taxon": 0
+  }
+}
