@@ -228,9 +228,9 @@ def define_macros(con) -> None:
                 SELECT list_sort(list_distinct(list_filter(
                     list_transform(
                         regexp_split_to_array(coalesce(cell, ''), '{FAMILY_SEPARATOR_REGEX}'),
-                        x -> regexp_replace(x, '{FAMILY_PREFIX_REGEX}', '')
+                        lambda x: regexp_replace(x, '{FAMILY_PREFIX_REGEX}', '')
                     ),
-                    x -> x <> ''
+                    lambda x: x <> ''
                 ))) AS vals
             )
             SELECT CASE WHEN len(vals) = 0 THEN NULL ELSE vals END FROM parts

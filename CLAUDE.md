@@ -119,6 +119,9 @@ Larger local-only datasets and releases live in `test/test_local*` (git-ignored)
 
 The tiny subset is committed in `test/test_data/`. Build a test release from it with:
 `python release_build/build_release.py --src test/test_data --version test --out test/test_release`
+The build is tested on DuckDB 1.4 and 2.0 (the server runs 2.0.0; note 2.0 rejects `x -> ...` lambdas,
+use `lambda x: ...`). `env/release_build.yml` is a conda env matching the server
+(`conda env create -f env/release_build.yml`, then `conda activate mgc-release`).
 
 ## Next steps
 1. Review `release_build/sample_metadata.yaml` (units marked `# verify`).

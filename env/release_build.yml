@@ -1,0 +1,12 @@
+# Conda environment for release_build/build_release.py (matches the server's DuckDB).
+#   conda env create -f env/release_build.yml
+#   conda activate mgc-release
+name: mgc-release
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pyyaml
+  - pip
+  - pip:
+      - duckdb==2.0.0
