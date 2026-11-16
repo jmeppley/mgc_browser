@@ -70,9 +70,8 @@ ID conventions (no explicit foreign-key columns for these):
 ## Test data
 `test/make_test_subset.py` builds a self-consistent subset with the same file names and columns
 ("hybrid" sampling):
-- Seed clusters: a random fraction of reps with ≤ `--max-seed-genes` members (default 500),
-  plus any picked with `--taxon` / `--family`. All their members are kept, so seed clusters are
-  complete and keep their real rep ids.
+- Seed clusters: a random fraction of reps with ≤ `--max-seed-genes` members (default 500).
+  All their members are kept, so seed clusters are complete and keep their real rep ids.
 - The contigs those members sit on, and **all** genes on those contigs.
 - Every other cluster with a kept gene becomes a partial "context" cluster. If its real rep wasn't
   kept, the longest kept member becomes the rep and inherits the old rep's annotations and

@@ -158,7 +158,5 @@ the version from the release folder's manifest instead.
 - The script has been rewritten for "hybrid" sampling (see CLAUDE.md, Test data). Every
   kept cluster now has abundance, so run `--dry-run` first and tune `--fraction` from
   the abundance estimate it prints.
-- Add `--family` picks that exercise the AND query, e.g. two KOs known to co-occur
-  on contigs, and an EggNOG OG used in the old contig search.
 - If A1 applies, copy the chemistry metadata TSV along with the subsets.
 - Check one or two `Abundance` values against the old DB to pin down the units (A4).

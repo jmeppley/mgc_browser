@@ -10,8 +10,7 @@ How the subset is chosen ("hybrid" sampling)
 --------------------------------------------
 1. Seed clusters: a reproducible random fraction of cluster reps, chosen by a
    hash of the rep id, limited to clusters with at most --max-seed-genes members
-   (so one giant cluster can't pull in 100k contigs). Clusters picked by --taxon
-   or --family are added on top, with no size limit.
+   (so one giant cluster can't pull in 100k contigs).
 2. Seed genes: every member gene of every seed cluster.
 3. Contigs: every contig that holds a seed gene.
 4. Genes: every gene on those contigs, so each contig's gene map is complete.
@@ -45,8 +44,7 @@ Usage
   python make_test_subset.py --src /path/to/mgc --out test_tiny --fraction 0.00002 --dry-run
   # 2. Real run.
   python make_test_subset.py --src /path/to/mgc --out test_tiny --fraction 0.00002
-  python make_test_subset.py --src /path/to/mgc --out test_small --fraction 0.0005 \\
-      --taxon Prochlorococcus --family K02588 --family PF00142
+  python make_test_subset.py --src /path/to/mgc --out test_small --fraction 0.0005
 
 Output
 ------
@@ -78,15 +76,6 @@ FILES = {
 }
 SUBSET_REPS_FILE = "subset_reps.parquet"
 
-# Annotation columns that --family searches. A cell may hold several values.
-FUNCTION_COLUMNS = [
-    "KEGG", "PFAM", "TIGRFAM", "EggNOG_OG", "CAZy",
-    "BiGG_Reaction", "EggNOG_KEGG", "EggNOG_PFAM",
-]
-# Characters that separate several values in one annotation cell.
-FUNCTION_SEPARATOR_REGEX = "[,;| ]+"
-TAXON_RANKS = ["domain", "phylum", "class", "order", "family", "genus", "species"]
-
 # ID conventions (the files have no explicit foreign-key columns for these):
 #   gene   "X_c12_3" lies on contig "X_c12"  (drop the trailing _N)
 #   contig "X_c12"   comes from sample "X"   (drop the trailing _cN)
@@ -107,9 +96,9 @@ def q(name: str) -> str:
     return '"' + name.replace('"', '""') + '"'
 
 
-def scalar(con: duckdb.DuckDBPyConnection, sql: str, params=None):
+def scalar(con: duckdb.DuckDBPyConnection, sql: str):
     """Run a query that returns a single value and return that value."""
-    return con.execute(sql, params or []).fetchone()[0]
+    return con.execute(sql).fetchone()[0]
 
 
 def column_type(con: duckdb.DuckDBPyConnection, relation: str, column: str) -> str:
@@ -127,45 +116,20 @@ def select_seed_reps(con, src: dict, args) -> int:
     """
     Create temp table `seed(rep)`: the cluster reps whose clusters are kept complete.
 
-    A rep is a seed when any of these holds:
-      * it falls in the random sample (hash of Gene_id below the --fraction
-        cutoff) AND its cluster has at most --max-seed-genes members;
-      * its taxon matches a --taxon name at any rank (case-insensitive);
-      * any of its annotation columns contains a --family value.
+    A rep is a seed when both hold:
+      * it falls in the random sample: hash(Gene_id) is below the --fraction cutoff;
+      * its cluster has at most --max-seed-genes members.
 
     Hashing the id (instead of random()) means the same arguments always give the
     same subset. Returns the number of seed reps.
     """
     cutoff = int(args.fraction * HASH_BUCKETS)
-    conditions = [
-        f"((hash(r.Gene_id) % {HASH_BUCKETS}) < {cutoff} "
-        f"AND r.Gene_count <= {int(args.max_seed_genes)})"
-    ]
-    params: list = []
-
-    # --taxon NAME: match NAME against every rank of the rep's taxon.
-    for name in args.taxon:
-        rank_match = " OR ".join(f"lower(t.{q(rank)}) = lower(?)" for rank in TAXON_RANKS)
-        conditions.append(f"({rank_match})")
-        params.extend([name] * len(TAXON_RANKS))
-
-    # --family VALUE: split each annotation cell into a list of values and look
-    # for any of the requested ones (exact match on whole values, not substrings).
-    if args.family:
-        for col in FUNCTION_COLUMNS:
-            conditions.append(
-                f"list_has_any(regexp_split_to_array(coalesce(r.{q(col)}, ''), "
-                f"'{FUNCTION_SEPARATOR_REGEX}'), ?::VARCHAR[])"
-            )
-            params.append(args.family)
-
     con.execute(
         "CREATE TEMP TABLE seed AS "
-        "SELECT DISTINCT r.Gene_id AS rep "
-        f"FROM {src['cluster_reps']} r "
-        f"LEFT JOIN {src['taxa']} t ON r.Taxon_id = t.\"index\" "
-        f"WHERE {' OR '.join(conditions)}",
-        params,
+        "SELECT Gene_id AS rep "
+        f"FROM {src['cluster_reps']} "
+        f"WHERE (hash(Gene_id) % {HASH_BUCKETS}) < {cutoff} "
+        f"AND Gene_count <= {int(args.max_seed_genes)}"
     )
     return scalar(con, "SELECT count(*) FROM seed")
 
@@ -456,12 +420,7 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--fraction", type=float, default=0.00002,
                     help="random fraction of cluster reps to use as seeds (default 0.00002)")
     ap.add_argument("--max-seed-genes", type=int, default=500,
-                    help="largest cluster (in member genes) allowed as a random seed (default 500); "
-                         "--taxon/--family picks are not limited")
-    ap.add_argument("--taxon", action="append", default=[],
-                    help="also seed every rep with this taxon name at any rank (repeatable)")
-    ap.add_argument("--family", action="append", default=[],
-                    help="also seed every rep with this annotation, e.g. K02588 or PF00142 (repeatable)")
+                    help="largest cluster (in member genes) allowed as a seed (default 500)")
     ap.add_argument("--dry-run", action="store_true",
                     help="print the subset size and an abundance estimate, then stop without writing")
     ap.add_argument("--memory-limit", default="16GB", help="DuckDB memory limit (default 16GB)")
