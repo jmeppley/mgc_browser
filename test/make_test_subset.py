@@ -57,6 +57,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import time
 from pathlib import Path
 
@@ -88,6 +89,10 @@ HASH_BUCKETS = 1_000_000_000
 
 # Parquet writer settings for every output file.
 PARQUET_OPTIONS = "FORMAT parquet, COMPRESSION zstd, ROW_GROUP_SIZE 122880"
+
+# Default thread cap. DuckDB's own default is every core, which is unfriendly on
+# shared machines and gains little past this point for these scans.
+MAX_DEFAULT_THREADS = 16
 # --------------------------------------------------------------------------
 
 
@@ -424,18 +429,42 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--dry-run", action="store_true",
                     help="print the subset size and an abundance estimate, then stop without writing")
     ap.add_argument("--memory-limit", default="16GB", help="DuckDB memory limit (default 16GB)")
-    ap.add_argument("--threads", type=int, default=0, help="DuckDB threads; 0 = all cores")
+    ap.add_argument("--threads", type=int, default=None,
+                    help=f"DuckDB threads (default: CPUs available to this process, "
+                         f"at most {MAX_DEFAULT_THREADS})")
     ap.add_argument("--temp-dir", default=None, help="DuckDB spill directory (needs free disk space)")
     return ap.parse_args()
+
+
+def available_cpus() -> int:
+    """
+    Return the number of CPUs this process is allowed to use.
+
+    os.cpu_count() reports every core on the machine, even when a scheduler or
+    `taskset` has restricted the process to a few of them. Use the restricted
+    count where Python can see it:
+      * os.process_cpu_count() (Python 3.13+), which honours the CPU affinity mask;
+      * os.sched_getaffinity(0) on Linux with older Pythons (e.g. Slurm, taskset);
+      * os.cpu_count() otherwise (macOS has no affinity masks).
+    None of these see container CPU quotas (docker --cpus); use --threads there.
+    """
+    if hasattr(os, "process_cpu_count"):
+        n = os.process_cpu_count()
+    elif hasattr(os, "sched_getaffinity"):
+        n = len(os.sched_getaffinity(0))
+    else:
+        n = os.cpu_count()
+    return n or 1
 
 
 def main() -> None:
     """Configure an in-memory DuckDB connection and build the subset."""
     args = parse_args()
+    threads = args.threads or min(available_cpus(), MAX_DEFAULT_THREADS)
+    print(f"Using {threads} DuckDB threads, memory limit {args.memory_limit}")
     con = duckdb.connect()
     con.execute(f"SET memory_limit = '{args.memory_limit}'")
-    if args.threads:
-        con.execute(f"SET threads = {args.threads}")
+    con.execute(f"SET threads = {threads}")
     if args.temp_dir:
         con.execute(f"SET temp_directory = '{args.temp_dir}'")
     # Output files are sorted explicitly, so DuckDB need not preserve input order.
