@@ -1,0 +1,12 @@
+# Conda environment for running and testing the Django app locally.
+#   conda env create -f env/web.yml
+#   conda activate mgc-web
+name: mgc-web
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pip
+  - pip:
+      - -r ../requirements.txt
+      - -r ../requirements-dev.txt

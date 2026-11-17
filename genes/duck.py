@@ -1,0 +1,170 @@
+"""DuckDB access to the scientific data in a release folder.
+
+The release (built by release_build/build_release.py) is a folder of Parquet
+tables plus manifest.json. This module gives each process one in-memory DuckDB
+connection with a view per release table, so application SQL can say
+``FROM reps`` without knowing where the files live. Moving the release to
+``s3://`` later only changes ``settings.MGC_RELEASE_DIR``.
+
+Usage::
+
+    from genes import duck
+    rows = duck.query("SELECT rep, gene_count FROM reps WHERE rep_id = ?", [rid])
+    rid = duck.rep_id("HOT224_1_0025m_c12_3")   # None if unknown
+
+Rules for callers:
+
+- Always pass user input as bound parameters (``?``); never format it into SQL.
+- Every call gets its own cursor, so concurrent requests in one process
+  (gunicorn threads) don't share result state.
+- Queries are interrupted after ``settings.DUCKDB_QUERY_TIMEOUT`` seconds
+  (override per call with ``timeout=``) and raise ``QueryTimeout``.
+
+The connection is opened lazily and re-opened if the process id changes, so a
+connection is never shared across a gunicorn fork.
+"""
+from __future__ import annotations
+
+import json
+import os
+import threading
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Sequence
+
+import duckdb
+from django.conf import settings
+
+
+class QueryTimeout(Exception):
+    """A query ran longer than its time limit and was interrupted."""
+
+
+_lock = threading.Lock()
+_con: duckdb.DuckDBPyConnection | None = None
+_con_pid: int | None = None
+
+
+def release_dir() -> str:
+    """Return the release folder (a local path, or later an s3:// URL)."""
+    return str(settings.MGC_RELEASE_DIR)
+
+
+@lru_cache(maxsize=None)
+def _read_manifest(path: str) -> dict:
+    with open(Path(path) / "manifest.json") as handle:
+        return json.load(handle)
+
+
+def release() -> dict:
+    """Return the release manifest (version, created, tables, checks, ...)."""
+    return _read_manifest(release_dir())
+
+
+def table_names() -> list[str]:
+    """Names of the tables in the release, as listed in its manifest."""
+    return sorted(release()["tables"])
+
+
+def _open() -> duckdb.DuckDBPyConnection:
+    """Open an in-memory connection with one view per release table."""
+    config = {"threads": int(settings.DUCKDB_THREADS),
+              "memory_limit": str(settings.DUCKDB_MEMORY_LIMIT)}
+    con = duckdb.connect(":memory:", config=config)
+    base = release_dir().rstrip("/")
+    for table in table_names():
+        path = f"{base}/{table}.parquet".replace("'", "''")
+        con.execute(f'CREATE VIEW "{table}" AS SELECT * FROM read_parquet(\'{path}\')')
+    return con
+
+
+def connection() -> duckdb.DuckDBPyConnection:
+    """Return this process's connection, opening it on first use or after a fork."""
+    global _con, _con_pid
+    pid = os.getpid()
+    if _con is None or _con_pid != pid:
+        with _lock:
+            if _con is None or _con_pid != pid:
+                _con = _open()
+                _con_pid = pid
+    return _con
+
+
+def reset() -> None:
+    """Drop the cached connection and manifest (e.g. after the release dir changes)."""
+    global _con, _con_pid
+    with _lock:
+        if _con is not None and _con_pid == os.getpid():
+            _con.close()
+        _con = None
+        _con_pid = None
+    _read_manifest.cache_clear()
+
+
+def query_rows(sql: str, params: Sequence[Any] | None = None,
+               timeout: float | None = None) -> tuple[list[str], list[tuple]]:
+    """Run a query and return ``(column_names, rows)``.
+
+    ``timeout`` is in seconds; ``None`` uses ``settings.DUCKDB_QUERY_TIMEOUT``
+    and ``0`` means no limit.
+    """
+    if timeout is None:
+        timeout = float(settings.DUCKDB_QUERY_TIMEOUT)
+    cursor = connection().cursor()
+    timed_out = threading.Event()
+
+    def interrupt():
+        timed_out.set()
+        cursor.interrupt()
+
+    timer = threading.Timer(timeout, interrupt) if timeout > 0 else None
+    try:
+        if timer:
+            timer.start()
+        try:
+            result = cursor.execute(sql, params or [])
+            rows = result.fetchall()
+        except duckdb.Error as err:
+            if timed_out.is_set():
+                raise QueryTimeout(f"query took longer than {timeout:g} s") from err
+            raise
+        columns = [d[0] for d in cursor.description] if cursor.description else []
+        return columns, rows
+    finally:
+        if timer:
+            timer.cancel()
+        cursor.close()
+
+
+def query(sql: str, params: Sequence[Any] | None = None,
+          timeout: float | None = None) -> list[dict[str, Any]]:
+    """Run a query and return its rows as dicts keyed by column name."""
+    columns, rows = query_rows(sql, params, timeout)
+    return [dict(zip(columns, row)) for row in rows]
+
+
+def scalar(sql: str, params: Sequence[Any] | None = None,
+           timeout: float | None = None) -> Any:
+    """Run a query and return the first column of the first row (or None)."""
+    _, rows = query_rows(sql, params, timeout)
+    return rows[0][0] if rows else None
+
+
+# --- string id -> integer id ------------------------------------------------
+# URLs and saved searches use the string ids, which are stable across
+# releases; the integer ids can change. Each lookup table is sorted by the
+# string, so a point lookup reads a single row group.
+
+def rep_id(rep: str) -> int | None:
+    """Integer rep_id for a cluster rep's gene id, or None if not in the release."""
+    return scalar("SELECT rep_id FROM rep_lookup WHERE rep = ?", [rep])
+
+
+def contig_id(contig: str) -> int | None:
+    """Integer contig_id for a contig id, or None if not in the release."""
+    return scalar("SELECT contig_id FROM contigs WHERE contig = ?", [contig])
+
+
+def sample_id(sample: str) -> int | None:
+    """Integer sample_id for a sample id, or None if not in the release."""
+    return scalar("SELECT sample_id FROM samples WHERE sample = ?", [sample])

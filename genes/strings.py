@@ -1,1 +1,0 @@
-CATALOG_VERSION = "3.1"

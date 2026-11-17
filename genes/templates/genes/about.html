@@ -1,14 +1,14 @@
 {% extends "../base/base.html" %}
 
-{% block title %}ALOHA 3.1 Catalog: About {% endblock %}
+{% block title %}{{ catalog_name }} {{ catalog_version }} Catalog: About {% endblock %}
 
 {% block content %}
-<h1> ALOHA 3.1 Gene Catalog</h1>
+<h1> {{ catalog_name }} {{ catalog_version }} Gene Catalog</h1>
 <h2>Entry Points</h2>
 <ul>
-    <li><a href="{% url 'genes:samples' %}">ALOHA 3.1 samples</a></li>
-    <li><a href="{% url 'genes:contigs' %}">ALOHA 3.1 contigs</a></li>
-    <li><a href="{% url 'genes:reps' %}">ALOHA 3.1 gene clusters</a></li>
+    <li><a href="{% url 'genes:samples' %}">{{ catalog_name }} {{ catalog_version }} samples</a></li>
+    <li><a href="{% url 'genes:contigs' %}">{{ catalog_name }} {{ catalog_version }} contigs</a></li>
+    <li><a href="{% url 'genes:reps' %}">{{ catalog_name }} {{ catalog_version }} gene clusters</a></li>
 </ul>
 
 <h3> Contact us: </h3>

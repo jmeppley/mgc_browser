@@ -16,25 +16,26 @@ urlpatterns = [
     #    accounts/reset/done/ [name='password_reset_complete']
     path("accounts/", include("django.contrib.auth.urls")),
 
-    # clusters and annotations
-    # ex: /genes/reps
-    path("reps/", views.ClusterRepsTable.as_view(), name="reps"),
-    path("rep_abundances/", views.AbundancesTable.as_view(), name="abunds"),
-    # ex: /genes/gene/REPID/
-    path("gene/<str:pk>/", views.ClusterRepView.as_view(), name="rep_detail"),
-    # ex: /genes/ko/KOID/
-    path("ko/<str:pk>/", views.KeggKoView.as_view(), name="ko_detail"),
-    # ex: /genes/path/PATHID/
-    path("path/<str:pk>/", views.KeggPathView.as_view(), name="ko_path_detail"),
+    # Pages below are being ported to DuckDB; until then they show a placeholder.
+    # URLs take string ids (rep gene id, contig id, sample id, KO, pathway),
+    # which stay the same across releases.
 
-    # contigs
-    # ex: /genes/contigs/"
-    path("contigs/", views.ContigsView.as_view(), name="contigs"),
-    # ex: /genes/contig/CONTIG/
-    path("contig/<str:pk>/", views.ContigView.as_view(), name="contig_detail"),
-    path("sample/<str:pk>/", views.SampleView.as_view(), name="sample_detail"),
-    path("samples/", views.SamplesView.as_view(), name="samples"),
+    # clusters and annotations
+    path("reps/", views.not_ported("Gene clusters"), name="reps"),
+    path("rep_abundances/", views.not_ported("Abundance download"), name="abunds"),
+    # ex: /genes/gene/<rep gene id>/
+    path("gene/<str:rep>/", views.not_ported("Gene cluster"), name="rep_detail"),
+    # ex: /genes/ko/K02588/
+    path("ko/<str:ko>/", views.not_ported("KEGG KO"), name="ko_detail"),
+    # ex: /genes/path/map00910/
+    path("path/<str:pathway>/", views.not_ported("KEGG pathway"), name="ko_path_detail"),
+
+    # contigs and samples
+    path("contigs/", views.not_ported("Contigs"), name="contigs"),
+    # ex: /genes/contig/<contig id>/
+    path("contig/<str:contig>/", views.not_ported("Contig"), name="contig_detail"),
+    path("sample/<str:sample>/", views.not_ported("Sample"), name="sample_detail"),
+    path("samples/", views.not_ported("Samples"), name="samples"),
 
     path("", views.about, name="about"),
-    path("debug/", views.debug, name="debug"),
 ]

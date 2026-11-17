@@ -123,8 +123,32 @@ The build is tested on DuckDB 1.4 and 2.0 (the server runs 2.0.0; note 2.0 rejec
 use `lambda x: ...`). `env/release_build.yml` is a conda env matching the server
 (`conda env create -f env/release_build.yml`, then `conda activate mgc-release`).
 
+## Web app (Django)
+- One settings file, `mgc_server/settings.py`, configured by environment variables (listed in its
+  docstring): `MGC_RELEASE_DIR` (default `test/test_release`), `DJANGO_DEBUG`, `DJANGO_SECRET_KEY`
+  (required unless debug), `URL_PREFIX`, `DJANGO_SQLITE_PATH`, `DUCKDB_THREADS`,
+  `DUCKDB_MEMORY_LIMIT`, `DUCKDB_QUERY_TIMEOUT`, `CATALOG_NAME`. Entry point: `mgc_server.wsgi`.
+- Scientific data goes through `genes/duck.py`: one in-memory DuckDB connection per process (reopened
+  after a fork) with a view per release table, so SQL says `FROM reps`. Use `duck.query/query_rows/
+  scalar` with bound `?` parameters only; queries time out (`QueryTimeout`). DuckDB 2.0: fetch from
+  `cursor.execute(...)`, not from `con.sql(...)` relations (no `fetchone()` there).
+- URLs use string ids; convert with `duck.rep_id/contig_id/sample_id` (None → 404).
+- The SQLite database holds only Django's own tables (users, sessions; later saved searches, jobs).
+  `genes` has no models; the old ORM models and migrations are gone.
+- Templates get `catalog_name` / `catalog_version` (from the release manifest) from
+  `genes.context_processors.catalog`; never hard-code the version.
+- Pages not yet ported render `genes/not_ported.html` (HTTP 501) so their URLs and links keep working.
+- Dev env: `conda env create -f env/web.yml` → `mgc-web`. Run: `DJANGO_DEBUG=true python manage.py
+  migrate`, `createsuperuser`, `runserver`. Tests: `pytest` (builds a fresh release from
+  `test/test_data` once per session; set `MGC_TEST_RELEASE=<folder>` to reuse one).
+
 ## Next steps
 1. Review `release_build/sample_metadata.yaml` (units marked `# verify`).
-2. Run the release build on the full data; watch the abundance sorts (use `--temp-dir`).
-3. Benchmark the feature queries in a notebook.
-4. Build the DuckDB-backed Django views; containerize with the release mounted read-only.
+2. Check the full-data release build (manifest checks and notes).
+3. Port the pages to DuckDB, each with tests: reps filter (plain form + parameterized SQL, same GET
+   names, lazy django-tables2 adapter with COUNT/LIMIT/OFFSET and whitelisted ORDER BY, taxon
+   filters → rep_id ranges); rep, contig, sample detail; samples list; KO and pathway pages;
+   contigs with function A AND B. Then abundance export jobs and the locked-down SQL page.
+4. Deployment: Dockerfile (Python 3.12, `mgc_server.wsgi`), compose without Postgres, release
+   mounted read-only, SQLite and exports volumes, gunicorn workers vs DuckDB memory, secrets out
+   of `.env_compose`. Recreate user accounts (not migrated).

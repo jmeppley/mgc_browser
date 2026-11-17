@@ -1,5 +1,5 @@
 <ul class="dropdown-menu">
-    <li><a href="{% url 'genes:samples' %}">ALOHA 3.1 samples</a></li>
-    <li><a href="{% url 'genes:contigs' %}">ALOHA 3.1 contigs</a></li>
-    <li><a href="{% url 'genes:reps' %}">ALOHA 3.1 gene clusters</a></li>
+    <li><a href="{% url 'genes:samples' %}">{{ catalog_name }} {{ catalog_version }} samples</a></li>
+    <li><a href="{% url 'genes:contigs' %}">{{ catalog_name }} {{ catalog_version }} contigs</a></li>
+    <li><a href="{% url 'genes:reps' %}">{{ catalog_name }} {{ catalog_version }} gene clusters</a></li>
 </ul>

@@ -1,0 +1,9 @@
+{% extends "../base/base.html" %}
+
+{% block title %}{{ catalog_name }} {{ catalog_version }}: {{ page }}{% endblock %}
+
+{% block content %}
+<h1>{{ page }}</h1>
+<p>This page is being moved to the new data release and isn't available yet.</p>
+<p><a href="{% url 'genes:about' %}">Back to the catalog home page</a></p>
+{% endblock %}

@@ -10,3 +10,9 @@ test/test_release/
 test/test_release.partial/
 # local-only test datasets (not for git)
 test/test_local*
+
+# Django app database (users, sessions) for local development
+db.sqlite3
+
+# files shared with Claude for review (not for git)
+.for.claude/
