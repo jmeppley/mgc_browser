@@ -4,7 +4,9 @@
 Runs representative gene-cluster searches through the same code the page uses
 (genes/rep_search.py + genes/duck_table.py) and prints, for each search, the
 time to count the matches, fetch the first page (default order) and fetch the
-first page sorted by number of samples.
+first page sorted by number of samples. Then times the detail pages
+(genes/detail.py) for the largest cluster, the contig with most genes and the
+sample with most clusters.
 
     python scripts/bench_queries.py /path/to/release [--threads 8] [--memory-limit 8GB]
 
@@ -119,6 +121,68 @@ def main():
     print("\nbuild = form values -> SQL (includes the taxa / Pfam lookups); count = "
           "COUNT(*) for the result size; page 1 = first 25 rows in rep_id order "
           "(+ lineage and pathways); sorted = first 25 by n_samples desc.")
+    bench_details(duck, args)
+
+
+def bench_details(duck, args):
+    from genes import detail
+
+    print("\npicking the largest cluster, contig and sample ...", flush=True)
+    rep = duck.query("SELECT rep_id, rep, gene_count FROM reps "
+                     "ORDER BY gene_count DESC LIMIT 1", timeout=0)[0]
+    contig = duck.query("SELECT contig_id, contig, gene_count, length FROM contigs "
+                        "ORDER BY gene_count DESC LIMIT 1", timeout=0)[0]
+    sample = duck.query("SELECT sample_id, sample, gene_count FROM samples "
+                        "ORDER BY gene_count DESC LIMIT 1", timeout=0)[0]
+
+    def members_csv():
+        return len(detail.member_export_rows(rep["rep_id"])[1])
+
+    def sample_count():
+        return len(detail.sample_reps_data(sample["sample_id"]))
+
+    def sample_page():
+        return detail.sample_reps_data(sample["sample_id"]).fetch(0, 25)
+
+    def sample_ascending():
+        data = detail.sample_reps_data(sample["sample_id"])
+        data.order_by(["abundance"])
+        return data.fetch(0, 25)
+
+    steps = [
+        (f"cluster {rep['rep']} ({rep['gene_count']:,} members)", [
+            ("lookup", lambda: duck.rep_id(rep["rep"])),
+            ("annotations", lambda: detail.rep_detail(rep["rep_id"])),
+            ("count members", lambda: len(detail.rep_members_data(rep["rep_id"], rep["rep"]))),
+            ("members page 1", lambda: detail.rep_members_data(rep["rep_id"], rep["rep"])
+             .fetch(0, 25)),
+            ("members CSV" if rep["gene_count"] <= 100_000 else None, members_csv),
+        ]),
+        (f"contig {contig['contig']} ({contig['gene_count']:,} genes, "
+         f"{contig['length']:,} bp)", [
+            ("lookup", lambda: duck.contig_id(contig["contig"])),
+            ("contig + sample", lambda: detail.contig_detail(contig["contig_id"])),
+            ("genes + clusters", lambda: detail.contig_genes(contig["contig_id"],
+                                                             contig["contig"])),
+        ]),
+        (f"sample {sample['sample']}", [
+            ("lookup", lambda: duck.sample_id(sample["sample"])),
+            ("metadata", lambda: detail.sample_detail(sample["sample_id"])),
+            ("count clusters", sample_count),
+            ("page 1 (most abundant)", sample_page),
+            ("page 1 (least abundant)", sample_ascending),
+        ]),
+    ]
+    for title, timings in steps:
+        print(f"\n{title}")
+        for label, fn in timings:
+            if label is None:
+                continue
+            try:
+                _, t = timed(fn)
+                print(f"  {label:28} {t:6.2f}s", flush=True)
+            except duck.QueryTimeout:
+                print(f"  {label:28} timed out after {args.timeout:g}s", flush=True)
 
 
 if __name__ == "__main__":

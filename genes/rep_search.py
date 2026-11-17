@@ -255,6 +255,19 @@ def enrich_reps(rows: list[dict]) -> list[dict]:
     return rows
 
 
+def rep_rows(rep_ids) -> dict[int, dict]:
+    """Rows of ``reps`` (with lineage, KOs and pathways) for these rep_ids, by rep_id.
+
+    For pages that list genes or abundances and show their clusters' annotations.
+    """
+    ids = sorted({int(i) for i in rep_ids if i is not None})
+    if not ids:
+        return {}
+    marks = ", ".join("?" * len(ids))
+    rows = duck.query(f"SELECT {REP_COLUMNS} FROM reps r WHERE r.rep_id IN ({marks})", ids)
+    return {r["rep_id"]: r for r in enrich_reps(rows)}
+
+
 def rep_table_data(cleaned: dict[str, Any] | None) -> DuckTableData:
     """Table data for the reps matching the search (all reps if ``cleaned`` is empty)."""
     built = build_rep_filter(cleaned or {})

@@ -1,35 +1,45 @@
 {% extends "../base/base.html" %}
 
 {% load render_table from django_tables2 %}
+{% load humanize %}
+{% load mgc %}
 
 {% block title %}{{ catalog_name }} {{ catalog_version }} contig {{ contig.contig }}{% endblock %}
 
 {% block content %}
+    {% if error_message %}<p class="alert alert-warning"><strong>{{ error_message }}</strong></p>{% endif %}
 
     <div class="row">
-        <div class="col-md-2 sidebar"> 
-
-            <h4>Contig: <br/> {{ contig.contig }}</h4>
-    {% if error_message %}<p><strong>{{ error_message }}</strong></p>{% endif %}
-    <ul>
-        <li><b>Sample:</b>
-            <a href="{% url 'genes:sample_detail' contig.sample.id %}">
-                {{contig.sample.sample}}
-            </a>
-        </li>
-      <li><b>Length:</b> {{contig.length}} bp</li>
-      <li><b>GC:</b> {{contig.gc}}</li>
-      <li><b>Gene count:</b> {{contig.gene_count}}</li>
-    </ul>
-
+        <div class="col-md-3 sidebar detail-sidebar">
+            <h4>Contig<br/><small>{{ contig.contig }}</small></h4>
+            {% if contig.sample %}
+            <dl>
+                <dt>Sample</dt>
+                <dd><a href="{% url 'genes:sample_detail' contig.sample %}">{{ contig.sample }}</a><br/>
+                    <small>HOT {{ contig.cruise }}, {{ contig.depth }} m, {{ contig.collection_date|date:"Y-m-d" }}{% if contig.filter_size_um %}, {{ contig.filter_size_um }} µm filter{% endif %}</small></dd>
+                <dt>Length</dt><dd>{{ contig.length|intcomma }} bp</dd>
+                <dt>Genes</dt><dd>{{ contig.gene_count|intcomma }}</dd>
+                <dt>GC</dt><dd>{{ contig.gc_pct|floatformat:1 }}%</dd>
+                <dt>Coverage</dt><dd>{{ contig.coverage|sig }}
+                    <small>({{ contig.coverage_per_bn_reads|sig }} per bn reads)</small></dd>
+            </dl>
+            {% endif %}
         </div>
-    
-        <div class="col-md-9 main-content column-with-scroll">
 
-<h4>Genes</h4>
-    {% render_table gene_table %}
- 
+        <div class="col-md-9 main-content column-with-scroll">
+            {% if gene_map %}
+            <h4>Gene map</h4>
+            <div class="gene-map-box">{{ gene_map }}</div>
+            <p class="gene-map-legend"><small>Upper track: forward strand; lower track: reverse.
+                <span class="swatch annotated"></span> annotated cluster
+                <span class="swatch"></span> no annotation.
+                Hover for details; click a gene for its cluster.</small></p>
+            {% endif %}
+            {% if table %}
+            <h4>Genes <small>{{ n_genes|intcomma }}</small></h4>
+            <p><a href="?{{ csv_query }}">Download genes (CSV)</a></p>
+            {% render_table table %}
+            {% endif %}
         </div>
     </div>
-
 {% endblock %}

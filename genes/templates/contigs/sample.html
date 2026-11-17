@@ -1,33 +1,29 @@
 {% extends "../base/base.html" %}
 
 {% load render_table from django_tables2 %}
+{% load humanize %}
 
 {% block title %}{{ catalog_name }} {{ catalog_version }}: Sample {{ sample.sample }}{% endblock %}
 
 {% block content %}
-    {% if error_message %}<p><strong>{{ error_message }}</strong></p>{% endif %}
+    {% if error_message %}<p class="alert alert-warning"><strong>{{ error_message }}</strong></p>{% endif %}
 
     <div class="row">
-        <div class="col-md-2 sidebar"> 
-
-            <!-- display the sample -->
-            <h4>Sample Metadata:</h4>
-                <ul>
-                  <li><b>Cruise:</b> HOT {{sample.cruise}}</li>
-                  <li><b>Depth:</b> {{sample.depth}} m</li>
-                  <li><b>Date:</b> {{sample.date}}</li>
-                  <li><b>Size Fraction:</b> {{sample.size_fraction}} </li>
-                </ul>
-
+        <div class="col-md-3 sidebar detail-sidebar">
+            <h4>Sample<br/><small>{{ sample.sample }}</small></h4>
+            <dl>
+                {% for m in sample.metadata %}{% if m.column != "sample" %}
+                <dt title="{{ m.description }}">{{ m.label }}</dt>
+                <dd>{{ m.value }}{% if m.units %} {{ m.units }}{% endif %}</dd>
+                {% endif %}{% endfor %}
+            </dl>
         </div>
-    
-        <div class="col-md-9 main-content column-with-scroll">
 
-            <h3>{{abund_table.rows|length}} Gene Clusters found in sample
-                {{sample.sample}}</h3>
-            {% render_table abund_table %}
- 
+        <div class="col-md-9 main-content column-with-scroll">
+            {% if table %}
+            <h4>{{ count|intcomma }} gene cluster{{ count|pluralize }} found in this sample</h4>
+            {% render_table table %}
+            {% endif %}
         </div>
     </div>
-    
 {% endblock %}

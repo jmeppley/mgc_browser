@@ -28,9 +28,7 @@ def test_pages_need_login(client):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("name,args", [
-    ("abunds", []), ("contigs", []), ("samples", []),
-    ("rep_detail", ["some_rep_1"]), ("contig_detail", ["some_c1"]),
-    ("sample_detail", ["some_sample"]), ("ko_detail", ["K00001"]),
+    ("abunds", []), ("contigs", []), ("samples", []), ("ko_detail", ["K00001"]),
     ("ko_path_detail", ["map00010"]),
 ])
 def test_unported_pages_show_placeholder(admin_client, name, args):

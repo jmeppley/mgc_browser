@@ -1,0 +1,29 @@
+{% extends "django_tables2/bootstrap.html" %}
+{% comment %}
+A django-tables2 table with an extra header row that groups columns
+(GroupedHeaderMixin.header_groups in genes/tables.py).
+{% endcomment %}
+{% load django_tables2 %}
+
+{% block table.thead %}
+{% if table.show_header %}
+    <thead {{ table.attrs.thead.as_html }}>
+        <tr class="column-groups">
+        {% for label, span in table.header_groups %}
+            <th colspan="{{ span }}"{% if label %} class="column-group"{% endif %}>{{ label }}</th>
+        {% endfor %}
+        </tr>
+        <tr>
+        {% for column in table.columns %}
+            <th {{ column.attrs.th.as_html }}>
+                {% if column.orderable %}
+                    <a href="{% querystring table.prefixed_order_by_field=column.order_by_alias.next %}">{{ column.header }}</a>
+                {% else %}
+                    {{ column.header }}
+                {% endif %}
+            </th>
+        {% endfor %}
+        </tr>
+    </thead>
+{% endif %}
+{% endblock table.thead %}

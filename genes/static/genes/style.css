@@ -12,3 +12,49 @@ body {
     border: 1px solid #ddd;
     padding: 10px
 }
+.detail-sidebar dt {
+    margin-top: 6px;
+}
+.detail-sidebar dd {
+    word-wrap: break-word;
+}
+.gene-map-box {
+    max-width: 100%;
+    overflow-x: auto;
+}
+.gene-map .contig, .gene-map .axis, .gene-map .tick {
+    stroke: #888;
+    stroke-width: 1;
+}
+.gene-map .tick-label {
+    font-size: 11px;
+    fill: #555;
+    text-anchor: middle;
+}
+.gene-map .gene, .gene-map-legend .swatch {
+    fill: #c6dbef;
+    background-color: #c6dbef;
+    stroke: #3182bd;
+    stroke-width: 0.5;
+}
+.gene-map .gene.annotated, .gene-map-legend .swatch.annotated {
+    fill: #3182bd;
+    background-color: #3182bd;
+}
+.gene-map a:hover .gene {
+    fill: #fd8d3c;
+}
+.gene-map-legend .swatch {
+    display: inline-block;
+    width: 14px;
+    height: 10px;
+    border: 1px solid #3182bd;
+    vertical-align: middle;
+}
+.grouped-table .column-groups th {
+    border-bottom: none;
+    text-align: center;
+}
+.grouped-table .column-groups th.column-group {
+    border-bottom: 2px solid #999;
+}

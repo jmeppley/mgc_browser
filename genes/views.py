@@ -9,14 +9,16 @@ from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_not_required
-from django.http import HttpResponseBadRequest, StreamingHttpResponse
+from django.http import Http404, HttpResponseBadRequest, StreamingHttpResponse
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.views import View
 from django_tables2 import RequestConfig
 
-from . import duck
+from . import detail, duck
 from .rep_search import RepSearchForm, export_rows, rep_table_data
-from .tables import RepTable
+from .svg import gene_map
+from .tables import ContigGeneTable, MemberTable, RepTable, SampleRepTable
 
 
 @login_not_required
@@ -85,11 +87,91 @@ def rep_search(request):
     return render(request, "genes/cluster_rep.html", context)
 
 
+# --- detail pages ---------------------------------------------------------------
+
+def _or_404(value, what: str):
+    if value is None:
+        raise Http404(f"{what} not found in this release")
+    return value
+
+
+TIMEOUT_MESSAGE = "This page took too long to load and was stopped."
+
+
+def rep_detail(request, rep):
+    """URL: /genes/gene/<rep>/  One gene cluster: annotations and member genes.
+
+    ``?export=members`` downloads all members (up to CSV_EXPORT_LIMIT).
+    """
+    rep_id = _or_404(duck.rep_id(rep), "Gene cluster")
+    context = {"rep_id_str": rep, "csv_limit": CSV_EXPORT_LIMIT}
+    try:
+        context["rep"] = _or_404(detail.rep_detail(rep_id), "Gene cluster")
+        data = detail.rep_members_data(rep_id, rep)
+        count = len(data)
+        if request.GET.get("export") == "members":
+            if count > CSV_EXPORT_LIMIT:
+                return HttpResponseBadRequest(
+                    f"This cluster has {count:,} members; downloads are limited to "
+                    f"{CSV_EXPORT_LIMIT:,}.")
+            return csv_response(*detail.member_export_rows(rep_id),
+                                filename=export_filename(f"{rep}.members"))
+        table = MemberTable(data)
+        RequestConfig(request, paginate={"per_page": 25}).configure(table)
+        context.update(table=table, count=count,
+                       csv_query=query_with(request, export="members", page=None))
+    except duck.QueryTimeout:
+        context["error_message"] = TIMEOUT_MESSAGE
+    return render(request, "genes/detail.html", context)
+
+
+def contig_detail(request, contig):
+    """URL: /genes/contig/<contig>/  One contig: its sample, a gene map and its genes.
+
+    ``?export=genes`` downloads the gene table.
+    """
+    contig_id = _or_404(duck.contig_id(contig), "Contig")
+    context = {}
+    try:
+        info = _or_404(detail.contig_detail(contig_id), "Contig")
+        genes = detail.contig_genes(contig_id, contig)
+        if request.GET.get("export") == "genes":
+            return csv_response(*detail.contig_gene_export_rows(genes),
+                                filename=export_filename(f"{contig}.genes"))
+        table = ContigGeneTable(genes)
+        RequestConfig(request, paginate={"per_page": 100}).configure(table)
+        context.update(
+            contig=info, table=table, n_genes=len(genes),
+            gene_map=gene_map(info["length"], genes,
+                              href=lambda g: reverse("genes:rep_detail", args=[g["rep"]])
+                              if g["rep"] else ""),
+            csv_query=query_with(request, export="genes", page=None))
+    except duck.QueryTimeout:
+        context.update(contig={"contig": contig}, error_message=TIMEOUT_MESSAGE)
+    return render(request, "contigs/detail.html", context)
+
+
+def sample_detail(request, sample):
+    """URL: /genes/sample/<sample>/  One sample: metadata and the clusters found in it."""
+    sample_id = _or_404(duck.sample_id(sample), "Sample")
+    context = {}
+    try:
+        context["sample"] = _or_404(detail.sample_detail(sample_id), "Sample")
+        data = detail.sample_reps_data(sample_id)
+        table = SampleRepTable(data)
+        RequestConfig(request, paginate={"per_page": 25}).configure(table)
+        context.update(table=table, count=len(data))
+    except duck.QueryTimeout:
+        context.setdefault("sample", {"sample": sample, "metadata": []})
+        context["error_message"] = TIMEOUT_MESSAGE
+    return render(request, "contigs/sample.html", context)
+
+
 # --- helpers ------------------------------------------------------------------
 
 def export_filename(what: str, ext: str = "csv") -> str:
-    """e.g. aloha.3.1.0.reps.csv"""
-    return f"{settings.CATALOG_NAME}.{duck.release().get('version', '')}.{what}.{ext}".lower()
+    """e.g. aloha.3.1.0.reps.csv (``what`` keeps its case: it may hold an id)."""
+    return f"{settings.CATALOG_NAME.lower()}.{duck.release().get('version', '')}.{what}.{ext}"
 
 
 def query_with(request, **changes) -> str:

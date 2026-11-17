@@ -140,12 +140,25 @@ use `lambda x: ...`). `env/release_build.yml` is a conda env matching the server
 - Pages not yet ported render `genes/not_ported.html` (HTTP 501) so their URLs and links keep working.
 - Tables: `genes/duck_table.py` `DuckTableData` hands django-tables2 a SQL query (COUNT for length,
   LIMIT/OFFSET for pages, ORDER BY only from a whitelist, optional per-page `enrich` hook). Reuse it
-  for every list page; `genes/tables.py` holds the Table classes.
+  for every list page; `genes/tables.py` holds the Table classes (`RepLinksMixin` renders the
+  OG/Pfam/KO/pathway/lineage links for any table with those columns). With `key`/`key_from`, a
+  sorted page first picks its keys from the narrow filter+sort columns, then reads full rows for
+  those (the default order, which follows the key, uses one query and stops early).
+- Annotations for a page of reps: `rep_search.rep_rows(rep_ids)` (reps row + lineage, KOs, pathways).
 - Reps search (`/genes/reps/`, `genes/rep_search.py`): form fields keep the old GET names
   (`egg_og__iexact`, `kegg_ko_set__ko__iexact`, `taxon__tax_<rank>__iexact|icontains`, …) plus
   Pfam/TIGRFAM/CAZy and abundance minimums. Families match exactly on `rep_families` (Pfam falls
   back to case-insensitive); taxon filters become rep_id BETWEEN ranges from `taxa`. Empty params
   are stripped by a redirect. CSV download up to 100k rows (`views.CSV_EXPORT_LIMIT`).
+- Detail pages (`genes/detail.py` queries, views in `genes/views.py`):
+  - Gene cluster `/genes/gene/<rep>/`: annotations; members paged from `genes_by_rep`, with contig
+    and sample looked up per page; not sortable (would join every member to `contigs`); members
+    CSV up to the cap. A per-sample abundance table/plot is postponed until the port is done.
+  - Contig `/genes/contig/<contig>/`: sample summary; SVG gene map (`genes/svg.py`, no JS) and a
+    gene table, both from one list of all the contig's genes (sorted/paged in memory); CSV.
+  - Sample `/genes/sample/<sample>/`: all metadata labelled from `sample_columns`; clusters from
+    `abundance_by_sample`, sortable by abundance only; no CSV (millions of rows: export jobs).
+  - `{% load mgc %}` gives the `sig` filter (significant figures).
 - `scripts/bench_queries.py <release>` times the page queries against a release; run it on the full
   release after changing query code.
 - Dev env: `conda env create -f env/web.yml` → `mgc-web`. Run: `DJANGO_DEBUG=true python manage.py
@@ -154,10 +167,10 @@ use `lambda x: ...`). `env/release_build.yml` is a conda env matching the server
 
 ## Next steps
 1. Review `release_build/sample_metadata.yaml` (units marked `# verify`); confirm abundance units.
-2. Run `scripts/bench_queries.py` on the full 3.1.0 release.
-3. Port the remaining pages to DuckDB, each with tests: rep, contig, sample detail; samples list;
-   KO and pathway pages; contigs with function A AND B. Then abundance export jobs and the
-   locked-down SQL page.
+2. Run `scripts/bench_queries.py` on the full 3.1.0 release (now includes the detail pages).
+3. Port the remaining pages to DuckDB, each with tests: samples list; KO and pathway pages;
+   contigs with function A AND B. Then abundance export jobs and the locked-down SQL page, and the
+   cluster page's per-sample abundance table/plot.
 4. Deployment: Dockerfile (Python 3.12, `mgc_server.wsgi`), compose without Postgres, release
    mounted read-only, SQLite and exports volumes, gunicorn workers vs DuckDB memory, secrets out
    of `.env_compose`. Recreate user accounts (not migrated).

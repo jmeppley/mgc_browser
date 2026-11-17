@@ -24,7 +24,7 @@ urlpatterns = [
     path("reps/", views.rep_search, name="reps"),
     path("rep_abundances/", views.not_ported("Abundance download"), name="abunds"),
     # ex: /genes/gene/<rep gene id>/
-    path("gene/<str:rep>/", views.not_ported("Gene cluster"), name="rep_detail"),
+    path("gene/<str:rep>/", views.rep_detail, name="rep_detail"),
     # ex: /genes/ko/K02588/
     path("ko/<str:ko>/", views.not_ported("KEGG KO"), name="ko_detail"),
     # ex: /genes/path/map00910/
@@ -33,8 +33,8 @@ urlpatterns = [
     # contigs and samples
     path("contigs/", views.not_ported("Contigs"), name="contigs"),
     # ex: /genes/contig/<contig id>/
-    path("contig/<str:contig>/", views.not_ported("Contig"), name="contig_detail"),
-    path("sample/<str:sample>/", views.not_ported("Sample"), name="sample_detail"),
+    path("contig/<str:contig>/", views.contig_detail, name="contig_detail"),
+    path("sample/<str:sample>/", views.sample_detail, name="sample_detail"),
     path("samples/", views.not_ported("Samples"), name="samples"),
 
     path("", views.about, name="about"),

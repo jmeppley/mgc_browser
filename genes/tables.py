@@ -21,37 +21,17 @@ def float_or_blank(value, digits=3):
     return "" if value is None else f"{value:.{digits}g}"
 
 
-class RepTable(tables.Table):
-    """Cluster reps matching a search (genes/rep_search.py)."""
+class RepLinksMixin:
+    """Renderers for cluster-annotation columns, shared by every table that shows them.
 
-    rep = tables.Column(verbose_name="Gene cluster")
-    gene_count = tables.Column(verbose_name="Members")
-    n_samples = tables.Column(verbose_name="Samples")
-    mean_abundance = tables.Column(verbose_name="Mean abundance")
-    max_abundance = tables.Column(verbose_name="Max abundance")
-    eggnog_og = tables.Column(verbose_name="EggNOG OG", orderable=False)
-    eggnog_desc = tables.Column(verbose_name="EggNOG description", orderable=False)
-    kos = tables.Column(verbose_name="KEGG KOs", orderable=False, empty_values=([], None))
-    pathways = tables.Column(verbose_name="KEGG pathways", orderable=False,
-                             empty_values=([], None))
-    pfam = tables.Column(verbose_name="Pfam", orderable=False)
-    lineage = tables.Column(verbose_name="Lineage", orderable=False, empty_values=([], None))
-    top_hit_db = tables.Column(verbose_name="Top hit DB", orderable=False)
-    top_hit_score = tables.Column(verbose_name="Top hit score")
-
-    class Meta:
-        attrs = {"class": "table table-condensed rep_table"}
-        empty_text = "No gene clusters match these filters."
+    Columns: ``rep`` (link to the cluster page), ``eggnog_og`` and ``pfam`` (links
+    to a filtered search), ``kos`` and ``pathways`` (KEGG pages), ``lineage``
+    (each name links to a search on that rank). ``value_*`` give the CSV text.
+    """
 
     def render_rep(self, value):
         return format_html('<a href="{}">{}</a>', reverse("genes:rep_detail", args=[value]),
                            value)
-
-    def render_mean_abundance(self, value):
-        return float_or_blank(value)
-
-    def render_max_abundance(self, value):
-        return float_or_blank(value)
 
     def render_eggnog_og(self, value):
         return format_html_join(", ", '<a href="{}">{}</a>',
@@ -87,3 +67,169 @@ class RepTable(tables.Table):
 
     def value_lineage(self, value):
         return "; ".join(name for _rank, name in value or [])
+
+
+def list_column(name: str, **kwargs) -> tables.Column:
+    return tables.Column(verbose_name=name, orderable=False, empty_values=([], None), **kwargs)
+
+
+def strand(value) -> str:
+    return "+" if value else "\u2212"
+
+
+class RepTable(RepLinksMixin, tables.Table):
+    """Cluster reps matching a search (genes/rep_search.py)."""
+
+    rep = tables.Column(verbose_name="Gene cluster")
+    gene_count = tables.Column(verbose_name="Members")
+    n_samples = tables.Column(verbose_name="Samples")
+    mean_abundance = tables.Column(verbose_name="Mean abundance")
+    max_abundance = tables.Column(verbose_name="Max abundance")
+    eggnog_og = tables.Column(verbose_name="EggNOG OG", orderable=False)
+    eggnog_desc = tables.Column(verbose_name="EggNOG description", orderable=False)
+    kos = tables.Column(verbose_name="KEGG KOs", orderable=False, empty_values=([], None))
+    pathways = tables.Column(verbose_name="KEGG pathways", orderable=False,
+                             empty_values=([], None))
+    pfam = tables.Column(verbose_name="Pfam", orderable=False)
+    lineage = tables.Column(verbose_name="Lineage", orderable=False, empty_values=([], None))
+    top_hit_db = tables.Column(verbose_name="Top hit DB", orderable=False)
+    top_hit_score = tables.Column(verbose_name="Top hit score")
+
+    class Meta:
+        attrs = {"class": "table table-condensed rep_table"}
+        empty_text = "No gene clusters match these filters."
+
+    def render_mean_abundance(self, value):
+        return float_or_blank(value)
+
+    def render_max_abundance(self, value):
+        return float_or_blank(value)
+
+
+class GroupedHeaderMixin:
+    """Adds a header row above the column headers that groups neighbouring columns.
+
+    ``column_groups`` maps column name -> group label; runs of columns with the
+    same label share one cell (blank for ungrouped columns). Rendered by
+    genes/templates/genes/grouped_table.html.
+    """
+
+    column_groups: dict[str, str] = {}
+
+    def header_groups(self) -> list[tuple[str, int]]:
+        groups: list[list] = []
+        for column in self.columns:
+            label = self.column_groups.get(column.name, "")
+            if groups and groups[-1][0] == label:
+                groups[-1][1] += 1
+            else:
+                groups.append([label, 1])
+        return [(label, span) for label, span in groups]
+
+
+class MemberTable(GroupedHeaderMixin, tables.Table):
+    """Member genes of one gene cluster (genes/detail.py rep_members_data)."""
+
+    sample = tables.Column(verbose_name="Sample")
+    contig = tables.Column(verbose_name="Contig")
+    gene_no = tables.Column(verbose_name="Gene #")
+    start = tables.Column(verbose_name="Start")
+    end = tables.Column(verbose_name="End")
+    fwd_strand = tables.Column(verbose_name="Strand")
+    gene_length = tables.Column(verbose_name="Length (bp)")
+    gc_pct = tables.Column(verbose_name="GC %")
+    contig_length = tables.Column(verbose_name="Length (bp)")
+    contig_gc_pct = tables.Column(verbose_name="GC %")
+    contig_gene_count = tables.Column(verbose_name="Gene count")
+
+    column_groups = {
+        "sample": "Name", "contig": "Name", "gene_no": "Name",
+        "start": "Location", "end": "Location", "fwd_strand": "Location",
+        "gene_length": "Gene", "gc_pct": "Gene",
+        "contig_length": "Contig", "contig_gc_pct": "Contig", "contig_gene_count": "Contig",
+    }
+
+    class Meta:
+        orderable = False
+        template_name = "genes/grouped_table.html"
+        attrs = {"class": "table table-condensed grouped-table"}
+        empty_text = "No member genes."
+
+    def render_gene_no(self, value, record):
+        if record["is_rep"]:
+            return format_html("{} <span class=\"label label-info\">rep</span>", value)
+        return value
+
+    def render_sample(self, value):
+        return format_html('<a href="{}">{}</a>',
+                           reverse("genes:sample_detail", args=[value]), value)
+
+    def render_contig(self, value, record):
+        """Link to the contig, showing only its c### suffix (the sample is its own column)."""
+        short = value[len(record["sample"]) + 1:] \
+            if record["sample"] and value.startswith(record["sample"] + "_") else value
+        return format_html('<a href="{}" title="{}">{}</a>',
+                           reverse("genes:contig_detail", args=[value]), value, short)
+
+    def render_fwd_strand(self, value):
+        return strand(value)
+
+    def render_gc_pct(self, value):
+        return f"{value:.1f}"
+
+    def render_contig_gc_pct(self, value):
+        return f"{value:.1f}"
+
+
+class ContigGeneTable(RepLinksMixin, tables.Table):
+    """Genes on one contig with their clusters (genes/detail.py contig_genes)."""
+
+    gene_no = tables.Column(verbose_name="Gene")
+    start = tables.Column(verbose_name="Start")
+    end = tables.Column(verbose_name="End")
+    fwd_strand = tables.Column(verbose_name="Strand")
+    gc_pct = tables.Column(verbose_name="GC %")
+    rep = tables.Column(verbose_name="Gene cluster")
+    gene_count = tables.Column(verbose_name="Cluster members")
+    n_samples = tables.Column(verbose_name="Samples")
+    eggnog_og = list_column("EggNOG OG")
+    eggnog_desc = tables.Column(verbose_name="EggNOG description", orderable=False)
+    kos = list_column("KEGG KOs")
+    pfam = list_column("Pfam")
+    lineage = list_column("Lineage")
+
+    class Meta:
+        attrs = {"class": "table table-condensed"}
+        empty_text = "No genes on this contig."
+
+    def render_rep(self, value, record):
+        link = super().render_rep(value)
+        if record["is_rep"]:
+            return format_html("{} <span class=\"label label-info\">this gene</span>", link)
+        return link
+
+    def render_fwd_strand(self, value):
+        return strand(value)
+
+    def render_gc_pct(self, value):
+        return f"{value:.1f}"
+
+
+class SampleRepTable(RepLinksMixin, tables.Table):
+    """Gene clusters found in one sample (genes/detail.py sample_reps_data)."""
+
+    rep = tables.Column(verbose_name="Gene cluster", orderable=False)
+    abundance = tables.Column(verbose_name="Abundance")
+    gene_count = tables.Column(verbose_name="Members", orderable=False)
+    n_samples = tables.Column(verbose_name="Samples", orderable=False)
+    eggnog_og = list_column("EggNOG OG")
+    eggnog_desc = tables.Column(verbose_name="EggNOG description", orderable=False)
+    kos = list_column("KEGG KOs")
+    lineage = list_column("Lineage")
+
+    class Meta:
+        attrs = {"class": "table table-condensed"}
+        empty_text = "No gene clusters found in this sample."
+
+    def render_abundance(self, value):
+        return float_or_blank(value, 4)
