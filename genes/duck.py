@@ -22,6 +22,12 @@ Rules for callers:
 
 The connection is opened lazily and re-opened if the process id changes, so a
 connection is never shared across a gunicorn fork.
+
+Parquet footers are cached per connection (``parquet_metadata_cache``): the
+release is read-only, and the big tables' footers (~75,000 row groups for the
+abundance tables) took ~2.5 s to read on every query. On the full release the
+cache costs roughly 30-70 MB per abundance table per process, the first time
+a query touches that table; ``cache_memory()`` reports it.
 """
 from __future__ import annotations
 
@@ -69,7 +75,8 @@ def table_names() -> list[str]:
 def _open() -> duckdb.DuckDBPyConnection:
     """Open an in-memory connection with one view per release table."""
     config = {"threads": int(settings.DUCKDB_THREADS),
-              "memory_limit": str(settings.DUCKDB_MEMORY_LIMIT)}
+              "memory_limit": str(settings.DUCKDB_MEMORY_LIMIT),
+              "parquet_metadata_cache": True}
     con = duckdb.connect(":memory:", config=config)
     base = release_dir().rstrip("/")
     for table in table_names():
@@ -141,6 +148,12 @@ def query(sql: str, params: Sequence[Any] | None = None,
     """Run a query and return its rows as dicts keyed by column name."""
     columns, rows = query_rows(sql, params, timeout)
     return [dict(zip(columns, row)) for row in rows]
+
+
+def cache_memory() -> int:
+    """Bytes DuckDB holds in its object cache (cached Parquet footers)."""
+    return int(scalar("SELECT coalesce(sum(memory_usage_bytes), 0) FROM duckdb_memory() "
+                      "WHERE tag = 'OBJECT_CACHE'"))
 
 
 def scalar(sql: str, params: Sequence[Any] | None = None,

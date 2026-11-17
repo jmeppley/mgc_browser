@@ -6,7 +6,9 @@ Runs representative gene-cluster searches through the same code the page uses
 time to count the matches, fetch the first page (default order) and fetch the
 first page sorted by number of samples. Then times the detail pages
 (genes/detail.py) for the largest cluster, the contig with most genes and the
-sample with most clusters.
+sample with most clusters, each step twice: "first" may include reading a
+table's Parquet footer, "again" uses the cached footer (as a running server
+would). Finally prints the memory DuckDB uses for cached footers.
 
     python scripts/bench_queries.py /path/to/release [--threads 8] [--memory-limit 8GB]
 
@@ -174,15 +176,18 @@ def bench_details(duck, args):
         ]),
     ]
     for title, timings in steps:
-        print(f"\n{title}")
+        print(f"\n{title}\n  {'':28} {'first':>7} {'again':>7}")
         for label, fn in timings:
             if label is None:
                 continue
             try:
-                _, t = timed(fn)
-                print(f"  {label:28} {t:6.2f}s", flush=True)
+                _, first = timed(fn)
+                _, again = timed(fn)
+                print(f"  {label:28} {first:6.2f}s {again:6.2f}s", flush=True)
             except duck.QueryTimeout:
                 print(f"  {label:28} timed out after {args.timeout:g}s", flush=True)
+    print(f"\nDuckDB object cache (Parquet footers of the tables used above): "
+          f"{duck.cache_memory() / 1e6:,.1f} MB")
 
 
 if __name__ == "__main__":

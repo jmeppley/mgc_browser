@@ -130,7 +130,9 @@ use `lambda x: ...`). `env/release_build.yml` is a conda env matching the server
   `DUCKDB_MEMORY_LIMIT`, `DUCKDB_QUERY_TIMEOUT`, `CATALOG_NAME`. Entry point: `mgc_server.wsgi`.
 - Scientific data goes through `genes/duck.py`: one in-memory DuckDB connection per process (reopened
   after a fork) with a view per release table, so SQL says `FROM reps`. Use `duck.query/query_rows/
-  scalar` with bound `?` parameters only; queries time out (`QueryTimeout`). DuckDB 2.0: fetch from
+  scalar` with bound `?` parameters only; queries time out (`QueryTimeout`). Parquet footers are cached per
+  connection (`parquet_metadata_cache`; the abundance footers are ~75k row groups and took ~2.5 s
+  per query uncached); `duck.cache_memory()` reports the cost. DuckDB 2.0: fetch from
   `cursor.execute(...)`, not from `con.sql(...)` relations (no `fetchone()` there).
 - URLs use string ids; convert with `duck.rep_id/contig_id/sample_id` (None → 404).
 - The SQLite database holds only Django's own tables (users, sessions; later saved searches, jobs).

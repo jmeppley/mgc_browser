@@ -57,3 +57,9 @@ def test_new_connection_after_fork(monkeypatch):
     second = duck.connection()
     assert second is not first
     assert duck.scalar("SELECT count(*) FROM samples") > 0
+
+
+def test_parquet_metadata_is_cached():
+    assert duck.scalar("SELECT current_setting('parquet_metadata_cache')") is True
+    duck.scalar("SELECT count(*) FROM abundance_by_sample WHERE sample_id = 1")
+    assert duck.cache_memory() > 0
