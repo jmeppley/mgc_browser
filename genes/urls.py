@@ -21,7 +21,7 @@ urlpatterns = [
     # which stay the same across releases.
 
     # clusters and annotations
-    path("reps/", views.not_ported("Gene clusters"), name="reps"),
+    path("reps/", views.rep_search, name="reps"),
     path("rep_abundances/", views.not_ported("Abundance download"), name="abunds"),
     # ex: /genes/gene/<rep gene id>/
     path("gene/<str:rep>/", views.not_ported("Gene cluster"), name="rep_detail"),

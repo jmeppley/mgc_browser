@@ -1,48 +1,47 @@
 {% extends "../base/base.html" %}
 
 {% load render_table from django_tables2 %}
-{% load export_url from django_tables2 %}
 {% load querystring from django_tables2 %}
+{% load humanize %}
 {% load crispy_forms_tags %}
 
 {% block title %}{{ catalog_name }} {{ catalog_version }} gene cluster representatives{% endblock %}
 
 {% block content %}
-    {% if error_message %}<p><strong>{{ error_message }}</strong></p>{% endif %}
+    {% if error_message %}<p class="alert alert-warning"><strong>{{ error_message }}</strong></p>{% endif %}
 
     <div class="row">
-        <div class="col-md-2 sidebar"> 
+        <div class="col-md-2 sidebar">
 
-						<!-- summary and download link -->
-            <div class='tabletop'><p>
-						<br/>
-						{{table.rows|length}} rows returned: 
-								<ul>
-										{% if table.rows|length < 99999 %}
-												<li><a href="{% export_url "csv" %}">Download Data</a></li>
-												<li>
-														<a href="{% url 'genes:abunds' %}{% querystring %}">Download Abundances</a>
-												</li>
-										{% endif %}
-										<li><a href="{% url 'genes:reps' %}">Reset Form</a></li>
-								</ul>
-						</p></div>
+            <!-- summary and download links -->
+            <div class='tabletop'>
+                {% if table %}
+                <p><br/>{{ count|intcomma }} gene cluster{{ count|pluralize }} found</p>
+                {% endif %}
+                <ul>
+                    {% if table and count and count <= csv_limit %}
+                    <li><a href="?{{ csv_query }}">Download table (CSV)</a></li>
+                    <li><a href="{% url 'genes:abunds' %}{% querystring %}">Download abundances</a></li>
+                    {% elif table and count %}
+                    <li>Downloads are available for up to {{ csv_limit|intcomma }} clusters; narrow the search.</li>
+                    {% endif %}
+                    <li><a href="{% url 'genes:reps' %}">Reset form</a></li>
+                </ul>
+            </div>
 
-						<div class='div_form'><p>
-						<!-- display the filter -->
-						{% crispy filter.form filter.form.helper %}
-						</p></div>
-
-			  </div>
-    
-        <div class="col-md-9 main-content column-with-scroll">
-
-						<div class='rep_table'>
-						<!-- display the table -->
-						{% render_table table %}
-						</div>
+            <div class='div_form'>
+                {% crispy form form.helper %}
+            </div>
 
         </div>
+
+        <div class="col-md-9 main-content column-with-scroll">
+            {% if table %}
+            <div class='rep_table'>
+                {% render_table table %}
+            </div>
+            {% endif %}
+        </div>
     </div>
-    
+
 {% endblock %}

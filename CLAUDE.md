@@ -138,17 +138,26 @@ use `lambda x: ...`). `env/release_build.yml` is a conda env matching the server
 - Templates get `catalog_name` / `catalog_version` (from the release manifest) from
   `genes.context_processors.catalog`; never hard-code the version.
 - Pages not yet ported render `genes/not_ported.html` (HTTP 501) so their URLs and links keep working.
+- Tables: `genes/duck_table.py` `DuckTableData` hands django-tables2 a SQL query (COUNT for length,
+  LIMIT/OFFSET for pages, ORDER BY only from a whitelist, optional per-page `enrich` hook). Reuse it
+  for every list page; `genes/tables.py` holds the Table classes.
+- Reps search (`/genes/reps/`, `genes/rep_search.py`): form fields keep the old GET names
+  (`egg_og__iexact`, `kegg_ko_set__ko__iexact`, `taxon__tax_<rank>__iexact|icontains`, …) plus
+  Pfam/TIGRFAM/CAZy and abundance minimums. Families match exactly on `rep_families` (Pfam falls
+  back to case-insensitive); taxon filters become rep_id BETWEEN ranges from `taxa`. Empty params
+  are stripped by a redirect. CSV download up to 100k rows (`views.CSV_EXPORT_LIMIT`).
+- `scripts/bench_queries.py <release>` times the page queries against a release; run it on the full
+  release after changing query code.
 - Dev env: `conda env create -f env/web.yml` → `mgc-web`. Run: `DJANGO_DEBUG=true python manage.py
   migrate`, `createsuperuser`, `runserver`. Tests: `pytest` (builds a fresh release from
   `test/test_data` once per session; set `MGC_TEST_RELEASE=<folder>` to reuse one).
 
 ## Next steps
-1. Review `release_build/sample_metadata.yaml` (units marked `# verify`).
-2. Check the full-data release build (manifest checks and notes).
-3. Port the pages to DuckDB, each with tests: reps filter (plain form + parameterized SQL, same GET
-   names, lazy django-tables2 adapter with COUNT/LIMIT/OFFSET and whitelisted ORDER BY, taxon
-   filters → rep_id ranges); rep, contig, sample detail; samples list; KO and pathway pages;
-   contigs with function A AND B. Then abundance export jobs and the locked-down SQL page.
+1. Review `release_build/sample_metadata.yaml` (units marked `# verify`); confirm abundance units.
+2. Run `scripts/bench_queries.py` on the full 3.1.0 release.
+3. Port the remaining pages to DuckDB, each with tests: rep, contig, sample detail; samples list;
+   KO and pathway pages; contigs with function A AND B. Then abundance export jobs and the
+   locked-down SQL page.
 4. Deployment: Dockerfile (Python 3.12, `mgc_server.wsgi`), compose without Postgres, release
    mounted read-only, SQLite and exports volumes, gunicorn workers vs DuckDB memory, secrets out
    of `.env_compose`. Recreate user accounts (not migrated).

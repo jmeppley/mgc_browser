@@ -1,0 +1,120 @@
+"""django-tables2 data backed by a DuckDB query.
+
+django-tables2 normally gets a Django QuerySet (or a Python list it sorts and
+slices in memory). ``DuckTableData`` gives it a SQL query instead, so the work
+stays in DuckDB:
+
+- ``len(data)``      -> ``SELECT count(*)`` over the filtered rows (run once)
+- ``data[a:b]``      -> the page's rows, via ``ORDER BY ... LIMIT ? OFFSET ?``
+- ``order_by(...)``  -> the table's sort, mapped through a whitelist of SQL
+                        expressions, so a URL can never put SQL in the query
+
+Pass an instance straight to a Table: ``MyTable(DuckTableData(...))``.
+``django_tables2.data.TableData.from_data`` uses TableData subclasses as is.
+"""
+from __future__ import annotations
+
+from typing import Any, Callable, Iterator, Sequence
+
+from django_tables2.data import TableData
+from django_tables2.utils import OrderBy
+
+from . import duck
+
+
+class DuckTableData(TableData):
+    """Rows of a DuckDB query, counted, sorted and sliced in SQL.
+
+    Arguments:
+        from_sql: everything after SELECT's column list: ``FROM ... [JOIN ...]
+            [WHERE ...]``, with ``?`` placeholders for ``params``.
+        columns: the SELECT column list, e.g. ``"r.rep_id, r.rep"``.
+        params: values for the placeholders in ``from_sql``.
+        orderable: sort alias (a table column name) -> SQL expression.
+            Only these can be sorted on.
+        default_order: ORDER BY used when the table isn't sorted.
+        tiebreak: appended to every ORDER BY so pages are stable.
+        enrich: optional ``f(rows) -> rows`` run on each fetched page, for
+            per-page lookups (e.g. lineage names for the visible rows).
+        empty: if True, the result is known to be empty and no query runs.
+    """
+
+    def __init__(self, from_sql: str, columns: str, params: Sequence[Any] = (),
+                 orderable: dict[str, str] | None = None,
+                 default_order: str = "", tiebreak: str = "",
+                 enrich: Callable[[list[dict]], list[dict]] | None = None,
+                 empty: bool = False):
+        super().__init__(data=None)
+        self.from_sql = from_sql
+        self.columns = columns
+        self.params = list(params)
+        self.orderable = orderable or {}
+        self.default_order = default_order
+        self.tiebreak = tiebreak
+        self.enrich = enrich
+        self.empty = empty
+        self._order_sql = ""
+        self._count: int | None = None
+
+    # --- what django-tables2 calls ------------------------------------------
+    def __len__(self) -> int:
+        if self._count is None:
+            self._count = 0 if self.empty else int(
+                duck.scalar(f"SELECT count(*) {self.from_sql}", self.params))
+        return self._count
+
+    def __getitem__(self, key):
+        if isinstance(key, slice):
+            start, stop, step = key.indices(len(self))
+            if step != 1:
+                raise ValueError("DuckTableData only supports contiguous slices")
+            return self.fetch(offset=start, limit=max(stop - start, 0))
+        if key < 0:
+            key += len(self)
+        rows = self.fetch(offset=key, limit=1)
+        if not rows:
+            raise IndexError(key)
+        return rows[0]
+
+    def __iter__(self) -> Iterator[dict]:
+        # Iterating the whole result is only for small tables; pages slice.
+        return iter(self.fetch(offset=0, limit=len(self)))
+
+    def order_by(self, aliases) -> None:
+        """Sort by table column aliases ('-name' = descending), via the whitelist."""
+        terms = []
+        for alias in aliases:
+            order = OrderBy(alias)
+            expr = self.orderable.get(order.bare)
+            if expr is None:
+                continue
+            terms.append(f"{expr} {'DESC' if order.is_descending else 'ASC'} NULLS LAST")
+        self._order_sql = ", ".join(terms)
+
+    @property
+    def ordering(self):
+        return None
+
+    @property
+    def verbose_name(self):
+        return "row"
+
+    @property
+    def verbose_name_plural(self):
+        return "rows"
+
+    # --- SQL --------------------------------------------------------------
+    def order_clause(self) -> str:
+        terms = [t for t in (self._order_sql or self.default_order, self.tiebreak) if t]
+        return f"ORDER BY {', '.join(terms)}" if terms else ""
+
+    def sql(self) -> str:
+        """The full query (without LIMIT/OFFSET), e.g. for exports."""
+        return f"SELECT {self.columns} {self.from_sql} {self.order_clause()}"
+
+    def fetch(self, offset: int, limit: int) -> list[dict]:
+        if self.empty or limit <= 0:
+            return []
+        rows = duck.query(f"{self.sql()} LIMIT ? OFFSET ?",
+                          self.params + [int(limit), int(offset)])
+        return self.enrich(rows) if self.enrich else rows
