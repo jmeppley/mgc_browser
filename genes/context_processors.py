@@ -4,13 +4,24 @@ from django.conf import settings
 from . import duck
 
 
+def short_version(version: str) -> str:
+    """First two parts of a dotted version: "3.1.0" -> "3.1"; "test" stays "test"."""
+    return ".".join(version.split(".")[:2])
+
+
 def catalog(request):
-    """Catalog name and release version, e.g. "ALOHA" and "3.2".
+    """Catalog name and release version for templates.
+
+    - ``catalog_name``: e.g. "ALOHA" (setting CATALOG_NAME)
+    - ``catalog_version``: short version for titles and headers, e.g. "3.1"
+    - ``catalog_version_full``: full release version, e.g. "3.1.0"
 
     The version comes from the release's manifest.json, so templates never
     hard-code it.
     """
+    version = str(duck.release().get("version", ""))
     return {
         "catalog_name": settings.CATALOG_NAME,
-        "catalog_version": duck.release().get("version", ""),
+        "catalog_version": short_version(version),
+        "catalog_version_full": version,
     }

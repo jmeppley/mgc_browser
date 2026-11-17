@@ -42,3 +42,21 @@ def test_unported_pages_show_placeholder(admin_client, name, args):
 def test_no_template_hard_codes_the_version():
     offenders = [p.name for p in TEMPLATES.rglob("*.html") if "3.1" in p.read_text()]
     assert offenders == []
+
+
+@pytest.mark.parametrize("full,short", [
+    ("3.1.0", "3.1"), ("3.1", "3.1"), ("4.0.2rc1", "4.0"), ("3", "3"), ("test", "test"),
+])
+def test_short_version(full, short):
+    from genes.context_processors import short_version
+    assert short_version(full) == short
+
+
+def test_titles_show_short_version_about_shows_full(client, monkeypatch):
+    from genes import context_processors
+    monkeypatch.setattr(context_processors.duck, "release", lambda: {"version": "3.1.0"})
+    html = client.get(reverse("genes:about")).content.decode()
+    assert "<title>ALOHA 3.1 Catalog: About" in html
+    assert "ALOHA 3.1 Gene Catalog</h1>" in html
+    assert "Data release 3.1.0" in html
+    assert html.count("3.1.0") == 1
