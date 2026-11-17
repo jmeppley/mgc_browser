@@ -72,19 +72,26 @@ def table_names() -> list[str]:
     return sorted(release()["tables"])
 
 
+#: Tables that also get a ``<table>_rows`` view with ``file_row_number`` (the
+#: row's position in the file). A filter on a row-number range reads only the
+#: row groups holding those rows, which lets a page of a large stored-order
+#: result be read directly (see genes/detail.py sample_reps_data).
+ROW_NUMBER_VIEWS = {"abundance_by_sample"}
+
+
 def _open() -> duckdb.DuckDBPyConnection:
     """Open an in-memory connection with one view per release table."""
     config = {"threads": int(settings.DUCKDB_THREADS),
               "memory_limit": str(settings.DUCKDB_MEMORY_LIMIT),
-              "parquet_metadata_cache": True,
-              # results without ORDER BY come back in file order (DuckTableData
-              # stored_order relies on this); this is DuckDB's default
-              "preserve_insertion_order": True}
+              "parquet_metadata_cache": True}
     con = duckdb.connect(":memory:", config=config)
     base = release_dir().rstrip("/")
     for table in table_names():
         path = f"{base}/{table}.parquet".replace("'", "''")
         con.execute(f'CREATE VIEW "{table}" AS SELECT * FROM read_parquet(\'{path}\')')
+        if table in ROW_NUMBER_VIEWS:
+            con.execute(f'CREATE VIEW "{table}_rows" AS '
+                        f'SELECT * FROM read_parquet(\'{path}\', file_row_number=true)')
     return con
 
 

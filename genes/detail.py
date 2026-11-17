@@ -188,33 +188,61 @@ def _add_reps(rows: list[dict]) -> list[dict]:
 
 
 @lru_cache(maxsize=None)
-def sample_cluster_count(sample_id: int) -> int:
-    """Number of clusters found in a sample, remembered per process.
+def sample_rows(sample_id: int) -> tuple[int, int]:
+    """(first file row, row count) of a sample in abundance_by_sample, per process.
 
-    Counting reads every row of the sample (up to ~18M on the full release,
-    ~1.7 s); the release is read-only, so each count is computed once.
+    The file is sorted by sample, so a sample's rows are one contiguous run.
+    Finding it reads every row of the sample (up to ~18M on the full release,
+    ~1.7 s), so it's done once; the release is read-only.
     """
-    return int(duck.scalar("SELECT count(*) FROM abundance_by_sample WHERE sample_id = ?",
-                           [sample_id]))
+    first, last, count = duck.query_rows(
+        "SELECT min(file_row_number), max(file_row_number), count(*) "
+        "FROM abundance_by_sample_rows WHERE sample_id = ?", [sample_id])[1][0]
+    if count and last - first + 1 != count:
+        raise RuntimeError(f"abundance_by_sample rows for sample_id {sample_id} "
+                           "are not contiguous; was the release sorted by sample?")
+    return (int(first or 0), int(count))
 
 
-duck.on_reset(sample_cluster_count.cache_clear)
+duck.on_reset(sample_rows.cache_clear)
 
 
-def sample_reps_data(sample_id: int) -> DuckTableData:
-    """The clusters found in a sample, most abundant first (the stored order).
+class SampleRepsData(DuckTableData):
+    """A sample's clusters. In the stored order (abundance desc, rep_id) a page
+    is a row-number range of the sample's run in the file, so it reads only the
+    row groups holding those rows. Sorting by abundance ascending falls back to
+    an ORDER BY over all the sample's rows (~2 s for the largest sample)."""
 
-    The default page is read in file order, so it stops after 25 rows; sorting
-    by abundance ascending has to read all the sample's rows.
-    """
-    return DuckTableData(
-        from_sql="FROM abundance_by_sample a WHERE a.sample_id = ?",
-        columns="a.rep_id, a.abundance",
-        params=[sample_id],
-        orderable={"abundance": "a.abundance"},
-        default_order="a.abundance DESC",
-        tiebreak="a.rep_id",
-        enrich=_add_reps,
-        count=sample_cluster_count(sample_id),
-        stored_order=True,
-    )
+    def __init__(self, sample_id: int):
+        self.first_row, count = sample_rows(sample_id)
+        super().__init__(
+            from_sql="FROM abundance_by_sample a WHERE a.sample_id = ?",
+            columns="a.rep_id, a.abundance",
+            params=[sample_id],
+            orderable={"abundance": "a.abundance"},
+            default_order="a.abundance DESC",
+            tiebreak="a.rep_id",
+            enrich=_add_reps,
+            count=count,
+        )
+
+    def page_sql(self) -> str:
+        if self._order_sql:
+            return super().page_sql()
+        return ("SELECT a.rep_id, a.abundance FROM abundance_by_sample_rows a "
+                "WHERE a.file_row_number BETWEEN ? AND ? ORDER BY a.file_row_number")
+
+    def fetch(self, offset: int, limit: int) -> list[dict]:
+        if self._order_sql:
+            return super().fetch(offset, limit)
+        limit = min(int(limit), len(self) - int(offset))
+        if self.empty or limit <= 0:
+            return []
+        lo = self.first_row + int(offset)
+        rows = duck.query(self.page_sql(), [lo, lo + limit - 1])
+        return self.enrich(rows) if self.enrich else rows
+
+
+def sample_reps_data(sample_id: int) -> SampleRepsData:
+    """The clusters found in a sample, most abundant first (the stored order)."""
+    return SampleRepsData(sample_id)
