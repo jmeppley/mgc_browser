@@ -692,7 +692,7 @@ def run_checks(con, src: dict, rel: Release) -> tuple[dict, dict]:
 def source_stats(con, src: dict, args) -> dict:
     """Row counts of each source file (read from Parquet metadata, so cheap)."""
     return {
-        name: {"path": str(Path(args.src) / SOURCE_FILES[name]),
+        name: {"path": str((Path(args.src) / SOURCE_FILES[name]).resolve()),
                "rows": scalar(con, f"SELECT count(*) FROM {expr}")}
         for name, expr in src.items()
     }
