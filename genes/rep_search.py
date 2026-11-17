@@ -268,6 +268,8 @@ def rep_table_data(cleaned: dict[str, Any] | None) -> DuckTableData:
         tiebreak="r.rep_id",
         enrich=enrich_reps,
         empty=built is None,
+        key="r.rep_id",
+        key_from="FROM reps r",
     )
 
 

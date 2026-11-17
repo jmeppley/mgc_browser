@@ -37,13 +37,19 @@ class DuckTableData(TableData):
         enrich: optional ``f(rows) -> rows`` run on each fetched page, for
             per-page lookups (e.g. lineage names for the visible rows).
         empty: if True, the result is known to be empty and no query runs.
+        key, key_from: optional two-step page fetch. ``key`` is a unique
+            column (e.g. ``"r.rep_id"``) and ``key_from`` the unfiltered FROM
+            with the same aliases (e.g. ``"FROM reps r"``). A page then first
+            finds its keys reading only the filter and sort columns, and
+            reads the full rows for just those keys. Without this, a sorted
+            page over a scattered result reads every column of every match.
     """
 
     def __init__(self, from_sql: str, columns: str, params: Sequence[Any] = (),
                  orderable: dict[str, str] | None = None,
                  default_order: str = "", tiebreak: str = "",
                  enrich: Callable[[list[dict]], list[dict]] | None = None,
-                 empty: bool = False):
+                 empty: bool = False, key: str = "", key_from: str = ""):
         super().__init__(data=None)
         self.from_sql = from_sql
         self.columns = columns
@@ -53,6 +59,8 @@ class DuckTableData(TableData):
         self.tiebreak = tiebreak
         self.enrich = enrich
         self.empty = empty
+        self.key = key
+        self.key_from = key_from
         self._order_sql = ""
         self._count: int | None = None
 
@@ -112,9 +120,16 @@ class DuckTableData(TableData):
         """The full query (without LIMIT/OFFSET), e.g. for exports."""
         return f"SELECT {self.columns} {self.from_sql} {self.order_clause()}"
 
+    def page_sql(self) -> str:
+        """The query for one page (placeholders: params, then LIMIT and OFFSET)."""
+        order = self.order_clause()
+        if not self.key:
+            return f"{self.sql()} LIMIT ? OFFSET ?"
+        return (f"SELECT {self.columns} {self.key_from} WHERE {self.key} IN "
+                f"(SELECT {self.key} {self.from_sql} {order} LIMIT ? OFFSET ?) {order}")
+
     def fetch(self, offset: int, limit: int) -> list[dict]:
         if self.empty or limit <= 0:
             return []
-        rows = duck.query(f"{self.sql()} LIMIT ? OFFSET ?",
-                          self.params + [int(limit), int(offset)])
+        rows = duck.query(self.page_sql(), self.params + [int(limit), int(offset)])
         return self.enrich(rows) if self.enrich else rows

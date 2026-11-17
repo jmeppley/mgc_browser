@@ -158,6 +158,17 @@ def test_sorting(admin_client, column, descending):
         f"SELECT rep FROM reps ORDER BY {column} {order} NULLS LAST, rep_id LIMIT 25")[1]]
 
 
+@pytest.mark.parametrize("sort", ["-n_samples", "gene_count", "-top_hit_score", ""])
+def test_two_step_pages_match_one_step(sort):
+    """The key-first page fetch returns exactly what the plain query would."""
+    data = rep_table_data({"pfam__iexact": common_family("pfam")})
+    if sort:
+        data.order_by([sort])
+    for offset in (0, 7):
+        plain = duck.query(f"{data.sql()} LIMIT ? OFFSET ?", data.params + [10, offset])
+        assert [r["rep"] for r in data.fetch(offset, 10)] == [r["rep"] for r in plain]
+
+
 def test_unknown_sort_is_ignored(admin_client):
     response = admin_client.get(URL, {"sort": "rep_id; DROP TABLE reps"})
     assert response.status_code == 200
