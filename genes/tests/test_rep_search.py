@@ -167,6 +167,7 @@ def test_two_step_pages_match_one_step(sort):
     for offset in (0, 7):
         plain = duck.query(f"{data.sql()} LIMIT ? OFFSET ?", data.params + [10, offset])
         assert [r["rep"] for r in data.fetch(offset, 10)] == [r["rep"] for r in plain]
+    assert ("IN (SELECT r.rep_id" in data.page_sql()) == bool(sort)
 
 
 def test_unknown_sort_is_ignored(admin_client):

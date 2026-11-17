@@ -43,6 +43,8 @@ class DuckTableData(TableData):
             finds its keys reading only the filter and sort columns, and
             reads the full rows for just those keys. Without this, a sorted
             page over a scattered result reads every column of every match.
+            Only used when the table is sorted: in the default order (which
+            should follow the key) the plain query can stop early and is faster.
     """
 
     def __init__(self, from_sql: str, columns: str, params: Sequence[Any] = (),
@@ -123,7 +125,7 @@ class DuckTableData(TableData):
     def page_sql(self) -> str:
         """The query for one page (placeholders: params, then LIMIT and OFFSET)."""
         order = self.order_clause()
-        if not self.key:
+        if not self.key or not self._order_sql:
             return f"{self.sql()} LIMIT ? OFFSET ?"
         return (f"SELECT {self.columns} {self.key_from} WHERE {self.key} IN "
                 f"(SELECT {self.key} {self.from_sql} {order} LIMIT ? OFFSET ?) {order}")
