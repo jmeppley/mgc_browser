@@ -160,6 +160,10 @@ use `lambda x: ...`). `env/release_build.yml` is a conda env matching the server
     gene table, both from one list of all the contig's genes (sorted/paged in memory); CSV.
   - Sample `/genes/sample/<sample>/`: all metadata labelled from `sample_columns`; clusters from
     `abundance_by_sample`, sortable by abundance only; no CSV (millions of rows: export jobs).
+    The default page is read in file order (`DuckTableData(stored_order=True)`, no ORDER BY) so it
+    stops after 25 rows; a sample's cluster count (up to ~18M rows, ~1.7 s) is computed once per
+    process (`detail.sample_cluster_count`, cleared by `duck.reset()`). Ascending sort still scans
+    the whole sample (~2 s on the full release).
   - `{% load mgc %}` gives the `sig` filter (significant figures).
 - `scripts/bench_queries.py <release>` times the page queries against a release; run it on the full
   release after changing query code.

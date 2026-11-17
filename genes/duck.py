@@ -76,7 +76,10 @@ def _open() -> duckdb.DuckDBPyConnection:
     """Open an in-memory connection with one view per release table."""
     config = {"threads": int(settings.DUCKDB_THREADS),
               "memory_limit": str(settings.DUCKDB_MEMORY_LIMIT),
-              "parquet_metadata_cache": True}
+              "parquet_metadata_cache": True,
+              # results without ORDER BY come back in file order (DuckTableData
+              # stored_order relies on this); this is DuckDB's default
+              "preserve_insertion_order": True}
     con = duckdb.connect(":memory:", config=config)
     base = release_dir().rstrip("/")
     for table in table_names():
@@ -97,8 +100,18 @@ def connection() -> duckdb.DuckDBPyConnection:
     return _con
 
 
+_reset_hooks: list = []
+
+
+def on_reset(hook):
+    """Register ``hook()`` to run on reset(), e.g. to clear a cache of query results."""
+    _reset_hooks.append(hook)
+    return hook
+
+
 def reset() -> None:
-    """Drop the cached connection and manifest (e.g. after the release dir changes)."""
+    """Drop the cached connection, manifest and result caches (e.g. after the
+    release dir changes)."""
     global _con, _con_pid
     with _lock:
         if _con is not None and _con_pid == os.getpid():
@@ -106,6 +119,8 @@ def reset() -> None:
         _con = None
         _con_pid = None
     _read_manifest.cache_clear()
+    for hook in _reset_hooks:
+        hook()
 
 
 def query_rows(sql: str, params: Sequence[Any] | None = None,

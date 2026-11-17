@@ -239,3 +239,28 @@ def test_detail_timeout_shows_message(admin_client, sample, monkeypatch):
     response = admin_client.get(reverse("genes:sample_detail", args=[sample["sample"]]))
     assert response.status_code == 200
     assert b"took too long" in response.content
+
+
+def test_sample_pages_follow_stored_order(admin_client, sample):
+    """Unsorted pages are read in file order (no ORDER BY); they must match it."""
+    data = detail.sample_reps_data(sample["sample_id"])
+    assert "ORDER BY" not in data.page_sql()
+    expected = duck.query("SELECT rep_id FROM abundance_by_sample WHERE sample_id = ? "
+                          "ORDER BY abundance DESC, rep_id LIMIT 25 OFFSET 50",
+                          [sample["sample_id"]])
+    assert [r["rep_id"] for r in data.fetch(50, 25)] == [r["rep_id"] for r in expected]
+    data.order_by(["abundance"])
+    assert "ORDER BY" in data.page_sql()
+
+
+def test_sample_count_is_remembered(sample, monkeypatch):
+    detail.sample_cluster_count.cache_clear()
+    assert detail.sample_cluster_count(sample["sample_id"]) == sample["n"]
+
+    def no_more_queries(*args, **kwargs):
+        raise AssertionError("count queried again")
+    monkeypatch.setattr(duck, "scalar", no_more_queries)
+    assert len(detail.sample_reps_data(sample["sample_id"])) == sample["n"]
+    monkeypatch.undo()
+    duck.reset()
+    assert detail.sample_cluster_count.cache_info().currsize == 0

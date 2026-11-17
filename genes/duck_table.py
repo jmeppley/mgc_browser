@@ -37,6 +37,12 @@ class DuckTableData(TableData):
         enrich: optional ``f(rows) -> rows`` run on each fetched page, for
             per-page lookups (e.g. lineage names for the visible rows).
         empty: if True, the result is known to be empty and no query runs.
+        count: the number of rows, if already known (skips the COUNT query).
+        stored_order: the files already hold the rows in ``default_order``
+            (e.g. abundance_by_sample: sample, abundance desc, rep_id). Then an
+            unsorted page is read without ORDER BY, in file order, and stops
+            after its rows instead of sorting every match. Relies on DuckDB's
+            preserve_insertion_order (on by default, set in genes/duck.py).
         key, key_from: optional two-step page fetch. ``key`` is a unique
             column (e.g. ``"r.rep_id"``) and ``key_from`` the unfiltered FROM
             with the same aliases (e.g. ``"FROM reps r"``). A page then first
@@ -51,7 +57,8 @@ class DuckTableData(TableData):
                  orderable: dict[str, str] | None = None,
                  default_order: str = "", tiebreak: str = "",
                  enrich: Callable[[list[dict]], list[dict]] | None = None,
-                 empty: bool = False, key: str = "", key_from: str = ""):
+                 empty: bool = False, key: str = "", key_from: str = "",
+                 count: int | None = None, stored_order: bool = False):
         super().__init__(data=None)
         self.from_sql = from_sql
         self.columns = columns
@@ -64,7 +71,8 @@ class DuckTableData(TableData):
         self.key = key
         self.key_from = key_from
         self._order_sql = ""
-        self._count: int | None = None
+        self._count: int | None = count
+        self.stored_order = stored_order
 
     # --- what django-tables2 calls ------------------------------------------
     def __len__(self) -> int:
@@ -125,6 +133,8 @@ class DuckTableData(TableData):
     def page_sql(self) -> str:
         """The query for one page (placeholders: params, then LIMIT and OFFSET)."""
         order = self.order_clause()
+        if self.stored_order and not self._order_sql:
+            return f"SELECT {self.columns} {self.from_sql} LIMIT ? OFFSET ?"
         if not self.key or not self._order_sql:
             return f"{self.sql()} LIMIT ? OFFSET ?"
         return (f"SELECT {self.columns} {self.key_from} WHERE {self.key} IN "

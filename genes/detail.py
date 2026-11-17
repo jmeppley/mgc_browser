@@ -15,6 +15,7 @@ rows shown only (``rep_rows``, ``_member_context``).
 from __future__ import annotations
 
 import datetime
+from functools import lru_cache
 from typing import Any
 
 from . import duck
@@ -186,8 +187,26 @@ def _add_reps(rows: list[dict]) -> list[dict]:
     return rows
 
 
+@lru_cache(maxsize=None)
+def sample_cluster_count(sample_id: int) -> int:
+    """Number of clusters found in a sample, remembered per process.
+
+    Counting reads every row of the sample (up to ~18M on the full release,
+    ~1.7 s); the release is read-only, so each count is computed once.
+    """
+    return int(duck.scalar("SELECT count(*) FROM abundance_by_sample WHERE sample_id = ?",
+                           [sample_id]))
+
+
+duck.on_reset(sample_cluster_count.cache_clear)
+
+
 def sample_reps_data(sample_id: int) -> DuckTableData:
-    """The clusters found in a sample, most abundant first (the stored order)."""
+    """The clusters found in a sample, most abundant first (the stored order).
+
+    The default page is read in file order, so it stops after 25 rows; sorting
+    by abundance ascending has to read all the sample's rows.
+    """
     return DuckTableData(
         from_sql="FROM abundance_by_sample a WHERE a.sample_id = ?",
         columns="a.rep_id, a.abundance",
@@ -196,4 +215,6 @@ def sample_reps_data(sample_id: int) -> DuckTableData:
         default_order="a.abundance DESC",
         tiebreak="a.rep_id",
         enrich=_add_reps,
+        count=sample_cluster_count(sample_id),
+        stored_order=True,
     )
