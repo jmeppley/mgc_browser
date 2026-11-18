@@ -276,3 +276,28 @@ def sample_table(data, columns) -> SampleTable:
                        "td": {"class": "nowrap"} if c.get("is_date") else {}}))
              for c in columns if c["column_name"] != "sample"]
     return SampleTable(data, extra_columns=extra)
+
+
+class PathwayKoTable(tables.Table):
+    """The KOs of one KEGG pathway with their cluster counts (genes/kegg.py).
+    Its own URL prefix, so it pages and sorts apart from the clusters table."""
+
+    ko = tables.Column(verbose_name="KO")
+    symbol = tables.Column(verbose_name="Symbol", orderable=False)
+    definition = tables.Column(verbose_name="Definition", orderable=False)
+    n_clusters = tables.Column(verbose_name="Gene clusters")
+
+    class Meta:
+        attrs = {"class": "table table-condensed"}
+        empty_text = "This pathway has no KOs."
+        prefix = "ko-"
+
+    def render_ko(self, value):
+        return format_html('<a href="{}">{}</a>', reverse("genes:ko_detail", args=[value]),
+                           value)
+
+    def render_n_clusters(self, value, record):
+        if not value:
+            return "0"
+        return format_html('<a href="{}">{}</a>',
+                           reps_url(kegg_ko_set__ko__iexact=record["ko"]), f"{value:,}")

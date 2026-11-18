@@ -26,9 +26,9 @@ urlpatterns = [
     # ex: /genes/gene/<rep gene id>/
     path("gene/<str:rep>/", views.rep_detail, name="rep_detail"),
     # ex: /genes/ko/K02588/
-    path("ko/<str:ko>/", views.not_ported("KEGG KO"), name="ko_detail"),
+    path("ko/<str:ko>/", views.ko_detail, name="ko_detail"),
     # ex: /genes/path/map00910/
-    path("path/<str:pathway>/", views.not_ported("KEGG pathway"), name="ko_path_detail"),
+    path("path/<str:pathway>/", views.pathway_detail, name="ko_path_detail"),
 
     # contigs and samples
     path("contigs/", views.not_ported("Contigs"), name="contigs"),

@@ -6,7 +6,8 @@ Runs representative gene-cluster searches through the same code the page uses
 time to count the matches, fetch the first page (default order) and fetch the
 first page sorted by number of samples. Then times the detail pages
 (genes/detail.py) for the largest cluster, the contig with most genes and the
-sample with most clusters, each step twice: "first" may include reading a
+sample with most clusters, and the KO and pathway pages (genes/kegg.py) for
+the most common KO and the pathway with most KOs, each step twice: "first" may include reading a
 table's Parquet footer, "again" uses the cached footer (as a running server
 would). Finally prints the memory DuckDB uses for cached footers.
 
@@ -70,6 +71,7 @@ def searches(duck):
     common_ko, rare_ko = family("kegg"), family("kegg", most_common=False)
     common_og, rare_og = family("eggnog_og"), family("eggnog_og", most_common=False)
     pfam = family("pfam")
+    big_pathway, small_pathway = pathways(duck)
     return [
         ("no filter", {}),
         (f"KO {common_ko} (most common)", {"kegg_ko_set__ko__iexact": common_ko}),
@@ -86,7 +88,20 @@ def searches(duck):
         (f"KO {common_ko} + phylum contains 'bacteria'",
          {"kegg_ko_set__ko__iexact": common_ko, "taxon__tax_phylum__icontains": "bacteria"}),
         (f"Pfam {pfam} + n_samples >= 100", {"pfam__iexact": pfam, "min_samples": 100}),
+        (f"pathway {big_pathway} (most KOs)", {"kegg_pathway__iexact": big_pathway}),
+        (f"pathway {small_pathway} (typical)", {"kegg_pathway__iexact": small_pathway}),
+        (f"pathway {big_pathway} + phylum contains 'bacteria'",
+         {"kegg_pathway__iexact": big_pathway, "taxon__tax_phylum__icontains": "bacteria"}),
     ]
+
+
+def pathways(duck):
+    """The pathway with the most KOs, and one of median size."""
+    sizes = duck.query("SELECT pathway, count(*) AS n FROM kegg_ko_pathway "
+                       "GROUP BY pathway ORDER BY n DESC, pathway")
+    if not sizes:
+        raise SystemExit("no KEGG pathways in this release")
+    return sizes[0]["pathway"], sizes[len(sizes) // 2]["pathway"]
 
 
 def timed(fn):
@@ -124,6 +139,7 @@ def main():
           "COUNT(*) for the result size; page 1 = first 25 rows in rep_id order "
           "(+ lineage and pathways); sorted = first 25 by n_samples desc.")
     bench_details(duck, args)
+    bench_kegg(duck, args)
 
 
 def bench_details(duck, args):
@@ -189,6 +205,57 @@ def bench_details(duck, args):
                 print(f"  {label:28} timed out after {args.timeout:g}s", flush=True)
     print(f"\nDuckDB object cache (Parquet footers of the tables used above): "
           f"{duck.cache_memory() / 1e6:,.1f} MB")
+
+
+
+def run_steps(steps, args, duck):
+    """Print each (title, [(label, fn), ...]) block, timing every step twice."""
+    for title, timings in steps:
+        print(f"\n{title}\n  {'':28} {'first':>7} {'again':>7}")
+        for label, fn in timings:
+            if label is None:
+                continue
+            try:
+                _, first = timed(fn)
+                _, again = timed(fn)
+                print(f"  {label:28} {first:6.2f}s {again:6.2f}s", flush=True)
+            except duck.QueryTimeout:
+                print(f"  {label:28} timed out after {args.timeout:g}s", flush=True)
+
+
+def bench_kegg(duck, args):
+    """The KO page for the most common KO and the pathway page for the biggest pathway."""
+    from genes import kegg
+    from genes.rep_search import rep_table_data
+
+    ko = pick(duck, "SELECT family FROM rep_families WHERE source = 'kegg' "
+                    "GROUP BY family ORDER BY count(*) DESC, family LIMIT 1")
+    pathway, _ = pathways(duck)
+    n_kos = kegg.pathway_detail(pathway)["n_kos"]
+
+    def clusters(filters, sort=None):
+        data = rep_table_data(filters)
+        if sort:
+            data.order_by([sort])
+        return lambda: data.fetch(0, 25)
+
+    ko_filter = {"kegg_ko_set__ko__iexact": ko}
+    path_filter = {"kegg_pathway__iexact": pathway}
+    run_steps([
+        (f"KO page {ko}", [
+            ("KO + pathways", lambda: kegg.ko_detail(ko)),
+            ("count clusters", lambda: len(rep_table_data(ko_filter))),
+            ("clusters page 1", clusters(ko_filter)),
+        ]),
+        (f"pathway page {pathway} ({n_kos:,} KOs)", [
+            ("pathway", lambda: kegg.pathway_detail(pathway)),
+            ("KO table page 1 (counts)", lambda: kegg.pathway_kos_data(pathway, n_kos)
+             .fetch(0, 50)),
+            ("count clusters", lambda: len(rep_table_data(path_filter))),
+            ("clusters page 1", clusters(path_filter)),
+            ("clusters by samples", clusters(path_filter, "-n_samples")),
+        ]),
+    ], args, duck)
 
 
 if __name__ == "__main__":

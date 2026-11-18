@@ -15,6 +15,8 @@ How each filter uses the release layout (see CLAUDE.md, "Serving layout"):
 - Taxon ranks: matched on the small ``taxa`` table first. A taxon's reps are a
   contiguous rep_id range (``rep_id_min``..``rep_id_max``) and ``reps`` is
   sorted by rep_id, so a few ``BETWEEN`` ranges skip most of the file.
+- KEGG pathway: the reps with any of the pathway's KOs (``kegg_ko_pathway``),
+  matched on ``rep_families`` like a KO.
 - Description and abundance thresholds: plain conditions on ``reps``.
 """
 from __future__ import annotations
@@ -71,6 +73,7 @@ class RepSearchForm(forms.Form):
     pfam__iexact = forms.CharField(label="Pfam", required=False)
     tigrfam__iexact = forms.CharField(label="TIGRFAM", required=False)
     cazy__iexact = forms.CharField(label="CAZy", required=False)
+    kegg_pathway__iexact = forms.CharField(label="KEGG pathway", required=False)
 
     min_samples = forms.IntegerField(label="Min. samples", required=False, min_value=0)
     min_mean_abundance = forms.FloatField(label="Min. mean abundance", required=False,
@@ -92,7 +95,8 @@ class RepSearchForm(forms.Form):
         self.helper.form_method = "GET"
         self.helper.layout = Layout(
             Submit("submit", "Apply Filter"),
-            Div(*FAMILY_FILTERS, "egg_desc__icontains", css_class="field_row"),
+            Div(*FAMILY_FILTERS, "kegg_pathway__iexact", "egg_desc__icontains",
+                css_class="field_row"),
             Div(*[taxon_field(r, "iexact") for r in reversed(RANKS)], css_class="field_row"),
             Div(*ABUNDANCE_FILTERS, css_class="field_row"),
             *[taxon_field(r, "icontains") for r in RANKS],
@@ -111,6 +115,20 @@ class RepSearchForm(forms.Form):
 
 def clean_family(value: str) -> str:
     return FAMILY_PREFIX.sub("", value.strip())
+
+
+def clean_pathway(value: str) -> str:
+    """A KEGG pathway id as the release stores it: "path:map00010" or
+    "map00010" -> "ko00010" (the old pages used map ids)."""
+    value = value.strip().lower()
+    value = value[5:] if value.startswith("path:") else value
+    return "ko" + value[3:] if value.startswith("map") else value
+
+
+def pathway_condition(pathway: str) -> tuple[str, list]:
+    """Condition: the rep has any KO of this pathway."""
+    return ("r.rep_id IN (SELECT rep_id FROM rep_families WHERE source = 'kegg' AND family IN "
+            "(SELECT ko FROM kegg_ko_pathway WHERE pathway = ?))", [pathway])
 
 
 def family_condition(source: str, family: str) -> tuple[str, list]:
@@ -178,6 +196,11 @@ def build_rep_filter(cleaned: dict[str, Any]) -> tuple[str, list] | None:
             sql, p = family_condition(source, clean_family(value))
             conditions.append(sql)
             params += p
+
+    if cleaned.get("kegg_pathway__iexact"):
+        sql, p = pathway_condition(clean_pathway(cleaned["kegg_pathway__iexact"]))
+        conditions.append(sql)
+        params += p
 
     if cleaned.get("egg_desc__icontains"):
         conditions.append("r.eggnog_desc ILIKE '%' || ? || '%'")

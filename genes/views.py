@@ -16,10 +16,12 @@ from django.views import View
 from django_tables2 import RequestConfig
 
 from . import detail, duck
-from . import sample_list
-from .rep_search import RepSearchForm, export_rows, rep_table_data
+from . import kegg, sample_list
+from .rep_search import (RepSearchForm, clean_family, clean_pathway, export_rows,
+                         rep_table_data)
 from .svg import gene_map
-from .tables import ContigGeneTable, MemberTable, RepTable, SampleRepTable, sample_table
+from .tables import (ContigGeneTable, MemberTable, PathwayKoTable, RepTable,
+                     SampleRepTable, sample_table)
 
 
 @login_not_required
@@ -120,6 +122,68 @@ def samples(request):
     except duck.QueryTimeout:
         context = {"error_message": TIMEOUT_MESSAGE}
     return render(request, "contigs/samples.html", context)
+
+
+# --- KEGG KO and pathway pages ---------------------------------------------------
+
+def _cluster_table(request, filters: dict, what: str):
+    """The reps search's table for ``filters`` (search field -> value), with the
+    context for the count, CSV and "Refine in search" links. Returns (context,
+    response): response is the CSV download if one was asked for."""
+    data = rep_table_data(filters)
+    table = RepTable(data)
+    RequestConfig(request, paginate={"per_page": 25}).configure(table)
+    count = len(data)
+    context = {"table": table, "count": count, "csv_limit": CSV_EXPORT_LIMIT,
+               "csv_query": query_with(request, export="csv", page=None),
+               "search_url": f"{reverse('genes:reps')}?{urlencode(filters)}"}
+    if request.GET.get("export") == "csv":
+        if count > CSV_EXPORT_LIMIT:
+            return context, HttpResponseBadRequest(
+                f"{count:,} gene clusters match; downloads are limited to "
+                f"{CSV_EXPORT_LIMIT:,}. Use the reps search to narrow them.")
+        return context, csv_response(*export_rows(data), filename=export_filename(what))
+    return context, None
+
+
+def ko_detail(request, ko):
+    """URL: /genes/ko/<ko>/  A KEGG KO: names, pathways and its gene clusters."""
+    canonical = clean_family(ko).upper()
+    if canonical != ko:
+        return redirect("genes:ko_detail", canonical)
+    context = {"ko_id": ko}
+    try:
+        context["ko"] = _or_404(kegg.ko_detail(ko), "KEGG KO")
+        tables_context, response = _cluster_table(
+            request, {"kegg_ko_set__ko__iexact": ko}, f"ko.{ko}")
+        if response:
+            return response
+        context.update(tables_context)
+    except duck.QueryTimeout:
+        context["error_message"] = TIMEOUT_MESSAGE
+    return render(request, "genes/ko.html", context)
+
+
+def pathway_detail(request, pathway):
+    """URL: /genes/path/<pathway>/  A KEGG pathway: its KOs (with cluster counts)
+    and the gene clusters carrying any of them. map/path: ids redirect to ko ids."""
+    canonical = clean_pathway(pathway)
+    if canonical != pathway:
+        return redirect("genes:ko_path_detail", canonical)
+    context = {"pathway_id": pathway}
+    try:
+        info = _or_404(kegg.pathway_detail(pathway), "KEGG pathway")
+        context["pathway"] = info
+        ko_table = PathwayKoTable(kegg.pathway_kos_data(pathway, info["n_kos"]))
+        RequestConfig(request, paginate={"per_page": 50}).configure(ko_table)
+        tables_context, response = _cluster_table(
+            request, {"kegg_pathway__iexact": pathway}, f"pathway.{pathway}")
+        if response:
+            return response
+        context.update(tables_context, ko_table=ko_table)
+    except duck.QueryTimeout:
+        context["error_message"] = TIMEOUT_MESSAGE
+    return render(request, "genes/ko_path.html", context)
 
 
 # --- detail pages ---------------------------------------------------------------

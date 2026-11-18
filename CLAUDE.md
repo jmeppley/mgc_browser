@@ -164,6 +164,12 @@ use `lambda x: ...`). `env/release_build.yml` is a conda env matching the server
   `DEFAULT_COLUMNS`). Column names in SQL come only from `sample_columns`; headers show units and
   the description as a tooltip. 100 per page, sortable by any shown column; CSV = every column of
   the filtered samples. The empty-field redirect keeps repeated values (`GET.lists()`).
+- KEGG pages (`genes/kegg.py`): KO `/genes/ko/<ko>/` (symbol, definition, pathways) and pathway
+  `/genes/path/<pathway>/` (its KOs with cluster counts, own table prefix `ko-`). Both embed the reps
+  search's table via `rep_table_data` with the KO filter or the `kegg_pathway__iexact` filter (reps
+  with any of the pathway's KOs, a semi-join on `rep_families`; `clean_pathway` turns old `map`/`path:`
+  ids into the release's `ko` ids, and those URLs redirect). Pathway clusters are queried at page
+  time; if that is slow on the full release, add pathway rows to `rep_families` at build.
 - Detail pages (`genes/detail.py` queries, views in `genes/views.py`):
   - Gene cluster `/genes/gene/<rep>/`: annotations; members paged from `genes_by_rep`, with contig
     and sample looked up per page; not sortable (would join every member to `contigs`); members
@@ -186,8 +192,8 @@ use `lambda x: ...`). `env/release_build.yml` is a conda env matching the server
 ## Next steps
 1. Review `release_build/sample_metadata.yaml` (units marked `# verify`); confirm abundance units.
 2. Run `scripts/bench_queries.py` on the full 3.1.0 release (now includes the detail pages).
-3. Port the remaining pages to DuckDB, each with tests: KO and pathway pages;
-   contigs with function A AND B. Then abundance export jobs and the locked-down SQL page, and the
+3. Port the remaining pages to DuckDB, each with tests: contigs with function A AND B.
+   Then abundance export jobs and the locked-down SQL page, and the
    cluster page's per-sample abundance table/plot.
 4. Deployment: Dockerfile (Python 3.12, `mgc_server.wsgi`), compose without Postgres, release
    mounted read-only, SQLite and exports volumes, gunicorn workers vs DuckDB memory, secrets out

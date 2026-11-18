@@ -1,27 +1,48 @@
 {% extends "../base/base.html" %}
 
 {% load render_table from django_tables2 %}
-{% load export_url from django_tables2 %}
+{% load humanize %}
 
-{% block title %}{{ catalog_name }} {{ catalog_version }} {{ path.path }} gene clusters {% endblock %}
+{% block title %}{{ catalog_name }} {{ catalog_version }} KEGG {{ pathway_id }}{% endblock %}
 
 {% block content %}
-<h1>KEGG Pathway {{ path.path }}</h1>
-<h2>{{ path.desc }}</h1>
-{% if error_message %}<p><strong>{{ error_message }}</strong></p>{% endif %}
-{% if kos %}
-<h2>KEGG Genes:</h2>
-<ul>
-    {% for ko in kos %}
-    <li><b><a href="{% url 'genes:ko_detail' ko.id  %}">{{ ko.ko }}</a></b>:
-        {{ ko.desc }}; {{ ko.name }}</li>
-    {% endfor %}
-</ul>
-{% endif %}
-<h2>Matching Gene Clusters</h2>
-{% render_table gene_table %}
-<div><a href="{% export_url "csv" %}">Download Data</a></div>
+    {% if error_message %}<p class="alert alert-warning"><strong>{{ error_message }}</strong></p>{% endif %}
 
+    <div class="row">
+        <div class="col-md-3 sidebar detail-sidebar">
+            <h4>KEGG pathway<br/><small>{{ pathway_id }}</small></h4>
+            {% if pathway %}
+            <dl>
+                <dt>Name</dt><dd>{{ pathway.name }}</dd>
+                <dt>KOs</dt><dd>{{ pathway.n_kos|intcomma }}</dd>
+                <dt>KEGG</dt>
+                <dd><a href="https://www.kegg.jp/pathway/{{ pathway_id }}" target="_blank" rel="noopener">{{ pathway_id }} map at kegg.jp</a></dd>
+            </dl>
+            {% endif %}
+            {% if table %}
+            <p>{{ count|intcomma }} gene cluster{{ count|pluralize }}</p>
+            <ul>
+                <li><a href="{{ search_url }}">Refine in search</a></li>
+                {% if count and count <= csv_limit %}
+                <li><a href="?{{ csv_query }}">Download clusters (CSV)</a></li>
+                {% elif count %}
+                <li>Downloads are available for up to {{ csv_limit|intcomma }} clusters; refine in search.</li>
+                {% endif %}
+            </ul>
+            {% endif %}
+        </div>
+
+        <div class="col-md-9 main-content column-with-scroll">
+            {% if ko_table %}
+            <h4>KOs in this pathway</h4>
+            {% render_table ko_table %}
+            {% endif %}
+            {% if table %}
+            <h4>Gene clusters with any of these KOs</h4>
+            <div class='rep_table'>
+                {% render_table table %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
 {% endblock %}
-
-
