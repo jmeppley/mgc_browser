@@ -99,7 +99,7 @@ def test_pathway_ko_table(admin_client, pathway):
         "SELECT kp.ko, count(f.rep_id) AS n FROM kegg_ko_pathway kp LEFT JOIN rep_families f "
         "ON f.family = kp.ko AND f.source = 'kegg' WHERE kp.pathway = ? "
         "GROUP BY kp.ko ORDER BY n DESC, kp.ko", [pathway["pathway"]])
-    assert links(html, "ko_detail")[:50] == [r["ko"] for r in expected[:50]]
+    assert links(html, "ko_detail")[:20] == [r["ko"] for r in expected[:20]]
     assert any(r["n"] == 0 for r in expected)
     assert f'{pathway["n_kos"]:,}</dd>' in html
 

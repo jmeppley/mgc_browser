@@ -175,7 +175,7 @@ def pathway_detail(request, pathway):
         info = _or_404(kegg.pathway_detail(pathway), "KEGG pathway")
         context["pathway"] = info
         ko_table = PathwayKoTable(kegg.pathway_kos_data(pathway, info["n_kos"]))
-        RequestConfig(request, paginate={"per_page": 50}).configure(ko_table)
+        RequestConfig(request, paginate={"per_page": 20}).configure(ko_table)
         tables_context, response = _cluster_table(
             request, {"kegg_pathway__iexact": pathway}, f"pathway.{pathway}")
         if response:
