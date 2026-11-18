@@ -68,16 +68,20 @@ ID conventions (no explicit foreign-key columns for these):
 | Rep string → rep_id | rep_lookup | rep |
 | Reps with a function | rep_families | family, rep_id |
 | Export abundance | abundance_by_rep | rep_id, sample_id |
-| Browse one sample | abundance_by_sample | sample_id, abundance desc |
+| Browse one sample (page = `abundance_rank BETWEEN`) | abundance_by_sample | sample_id, abundance_rank (1..n by abundance desc, rep_id) |
 | Contigs with a cluster member | genes_by_rep | rep_id, contig_id |
 | Genes on a contig | genes_by_contig | contig_id, start |
 | Contig details; contig string → id | contigs | contig_id (= contig string order) |
 | Function A and B on one contig | contig_families | family, contig_id |
-| Sample metadata (+ column labels/units) | samples, sample_columns | sample_id |
+| Sample metadata (+ column labels/units, n_clusters) | samples, sample_columns | sample_id |
 | Taxonomy, taxon names, lineage, rep_id range | taxa | taxon_id (= lineage order) |
 | KEGG KO / pathway names and links | kegg_ko, kegg_pathway, kegg_ko_pathway | ko / pathway |
 
 - Abundance stored sparse (rep, sample, value float32), zstd. No low values are dropped.
+  The two abundance tables use 1,048,576-row row groups (others 122,880): with ~9B rows the smaller
+  size gave ~75k row groups, a ~22 MB footer per file, and ~0.2 s of footer search per query.
+- `samples.n_clusters` (derived, labelled under `derived_columns` in sample_metadata.yaml) is a
+  sample's row count in abundance_by_sample, so pages needn't count up to ~18M rows.
 - Precomputed sample × taxon / sample × family summaries are deferred until a page needs them.
 
 ### Release build decisions

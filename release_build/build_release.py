@@ -18,7 +18,7 @@ Inputs
 Release tables (one Parquet file each)
 --------------------------------------
   table                  sorted by                  answers
-  samples                sample_id                  sample metadata browsing
+  samples                sample_id                  sample metadata browsing (+ n_clusters)
   sample_columns         position                   labels/units for sample columns
   taxa                   taxon_id (= lineage order) taxonomy, names, lineage, rep_id range
   reps                   rep_id (= lineage order)   filter reps; rep stats; annotations
@@ -29,7 +29,7 @@ Release tables (one Parquet file each)
   genes_by_rep           rep_id, contig_id          contigs holding a cluster member
   contig_families        family, contig_id          contigs with function A AND B
   abundance_by_rep       rep_id, sample_id          abundance export for a rep search
-  abundance_by_sample    sample_id, abundance desc  top reps in one sample
+  abundance_by_sample    sample_id, abundance_rank  reps in one sample, by abundance
   kegg_ko                ko                         KO symbol and definition
   kegg_pathway           pathway                    pathway name
   kegg_ko_pathway        ko, pathway                KO <-> pathway links
@@ -150,7 +150,17 @@ GENE_TO_CONTIG = "regexp_extract({}, '^(.*)_[0-9]+$', 1)"
 GENE_TO_NUMBER = "regexp_extract({}, '_([0-9]+)$', 1)"
 CONTIG_TO_SAMPLE = "regexp_extract({}, '^(.*)_c[0-9]+$', 1)"
 
-PARQUET_OPTIONS = "FORMAT parquet, COMPRESSION zstd, ROW_GROUP_SIZE 122880"
+# Parquet V2 encodings (DELTA_BINARY_PACKED for integers, BYTE_STREAM_SPLIT for
+# floats): abundance_rank (1, 2, 3, ... per sample) shrinks from ~1.7 bytes/row
+# to almost nothing and rep_id lists get smaller too; reads are as fast or faster.
+PARQUET_OPTIONS = ("FORMAT parquet, COMPRESSION zstd, PARQUET_VERSION V2, "
+                   "ROW_GROUP_SIZE {row_group_size}")
+ROW_GROUP_SIZE = 122_880
+# The two ~9B-row abundance tables use bigger row groups: with 122,880 rows each
+# had ~75,000 row groups, a ~22 MB footer that every query had to search
+# (~75 MB of cache per web worker, ~0.2 s per query). A lookup (one sample's
+# page, one rep's samples) then reads one ~1M-row group, a few MB.
+ABUNDANCE_ROW_GROUP_SIZE = 1_048_576
 MAX_DEFAULT_THREADS = 16
 # --------------------------------------------------------------------------
 
@@ -188,7 +198,8 @@ class Release:
         """SQL expression that reads release table `name`."""
         return f"read_parquet('{self.path(name)}')"
 
-    def write(self, con, name: str, sql: str, order_by: str | None) -> None:
+    def write(self, con, name: str, sql: str, order_by: str | None,
+              row_group_size: int = ROW_GROUP_SIZE) -> None:
         """
         Write the result of `sql`, sorted by `order_by`, as release table `name`.
 
@@ -199,7 +210,8 @@ class Release:
         t0 = time.time()
         path = self.path(name)
         order = f" ORDER BY {order_by}" if order_by else ""
-        con.execute(f"COPY (SELECT * FROM ({sql}){order}) TO '{path}' ({PARQUET_OPTIONS})")
+        options = PARQUET_OPTIONS.format(row_group_size=row_group_size)
+        con.execute(f"COPY (SELECT * FROM ({sql}){order}) TO '{path}' ({options})")
         n = scalar(con, f"SELECT count(*) FROM {self.table(name)}")
         mb = path.stat().st_size / 1e6
         secs = time.time() - t0
@@ -432,12 +444,17 @@ def build_genes(con, src: dict, rel: Release) -> None:
 
 def build_abundance(con, src: dict, rel: Release) -> None:
     """
-    Write `abundance_by_rep` and `abundance_by_sample` (rep_id, sample_id, abundance).
+    Write `abundance_by_rep` (rep_id, sample_id, abundance) and
+    `abundance_by_sample` (sample_id, abundance_rank, rep_id, abundance).
 
     Abundance is stored as FLOAT (float32), sparse as in the source: only the
     rows present in the source file. Rows whose rep or sample is unknown are
     dropped (counted in the checks). abundance_by_sample is the same data
-    sorted by sample, highest abundance first.
+    sorted by sample, highest abundance first (ties by rep_id), with
+    abundance_rank = 1, 2, 3, ... within each sample. A page of a sample's
+    reps is then `WHERE sample_id = ? AND abundance_rank BETWEEN ? AND ?`,
+    which row-group statistics narrow to the groups holding it (a LIMIT/OFFSET
+    has to read or sort all of a sample's rows: up to ~18M).
 
     On the full data (~9B rows) these two sorts are the most expensive part of
     the build; give DuckDB a --temp-dir with plenty of free space.
@@ -449,12 +466,44 @@ def build_abundance(con, src: dict, rel: Release) -> None:
         f"JOIN {rel.table('rep_lookup')} r ON r.rep = a.Gene_id "
         f"JOIN {rel.table('samples')} s ON s.sample = a.Sample",
         "rep_id, sample_id",
+        row_group_size=ABUNDANCE_ROW_GROUP_SIZE,
     )
     rel.write(
         con, "abundance_by_sample",
-        f"SELECT sample_id, rep_id, abundance FROM {rel.table('abundance_by_rep')}",
-        "sample_id, abundance DESC, rep_id",
+        f"SELECT sample_id, row_number() OVER (PARTITION BY sample_id "
+        f"ORDER BY abundance DESC, rep_id)::INTEGER AS abundance_rank, rep_id, abundance "
+        f"FROM {rel.table('abundance_by_rep')}",
+        "sample_id, abundance_rank",
+        row_group_size=ABUNDANCE_ROW_GROUP_SIZE,
     )
+
+
+def add_sample_counts(con, rel: Release, sample_meta: dict) -> None:
+    """
+    Add derived columns to `samples` once abundance is written, and describe
+    them in `sample_columns` (labels from `derived_columns` in the YAML):
+
+      n_clusters   rows of the sample in abundance_by_sample (clusters with
+                   abundance), so the sample page needn't count up to ~18M rows
+    """
+    derived = sample_meta.get("derived_columns", {})
+    con.execute(f"CREATE TEMP TABLE samples_base AS SELECT * FROM {rel.table('samples')}")
+    con.execute(f"CREATE TEMP TABLE sample_columns_base AS "
+                f"SELECT * FROM {rel.table('sample_columns')}")
+    rel.write(
+        con, "samples",
+        "SELECT s.*, coalesce(a.n, 0)::INTEGER AS n_clusters FROM samples_base s "
+        f"LEFT JOIN (SELECT sample_id, count(*) AS n FROM {rel.table('abundance_by_sample')} "
+        "GROUP BY sample_id) a USING (sample_id)",
+        "sample_id",
+    )
+    meta = derived.get("n_clusters", {})
+    con.execute(
+        "INSERT INTO sample_columns_base SELECT (SELECT max(position) + 1 FROM "
+        "sample_columns_base), 'n_clusters', NULL, ?, ?, ?",
+        [meta.get("display_name", "n_clusters"), meta.get("units", ""),
+         meta.get("description", "")])
+    rel.write(con, "sample_columns", "SELECT * FROM sample_columns_base", "position")
 
 
 def build_reps(con, src: dict, rel: Release) -> None:
@@ -632,6 +681,12 @@ def run_checks(con, src: dict, rel: Release) -> tuple[dict, dict]:
         # lineage ordering must give each taxon a contiguous rep_id range
         "taxa_with_noncontiguous_reps":
             f"SELECT count(*) FROM {t('taxa')} WHERE n_reps > 0 AND n_reps <> rep_id_max - rep_id_min + 1",
+        # abundance_rank must run 1..n within each sample, and n = samples.n_clusters
+        "sample_ranks_not_1_to_n":
+            f"SELECT count(*) FROM (SELECT sample_id, count(*) AS n, min(abundance_rank) AS lo, "
+            f"max(abundance_rank) AS hi FROM {t('abundance_by_sample')} GROUP BY sample_id) a "
+            f"FULL JOIN {t('samples')} s USING (sample_id) "
+            "WHERE coalesce(a.n, 0) <> s.n_clusters OR (a.n > 0 AND (a.lo <> 1 OR a.hi <> a.n))",
         "rep_gene_count_mismatch":
             f"SELECT count(*) FROM {t('reps')} r LEFT JOIN "
             f"(SELECT rep_id, count(*) AS n FROM {t('genes_by_rep')} GROUP BY rep_id) g USING (rep_id) "
@@ -729,6 +784,7 @@ def build(con, args) -> None:
     build_contigs(con, src, rel)
     build_genes(con, src, rel)
     build_abundance(con, src, rel)
+    add_sample_counts(con, rel, sample_meta)
     build_reps(con, src, rel)
     build_families(con, rel)
     build_taxa(con, rel)

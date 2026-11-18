@@ -181,3 +181,10 @@ columns:
     display_name: Description
     units: ""
     description: Free-text description of the sample.
+
+# Columns the build adds to `samples` (not in mgc.samples.parquet).
+derived_columns:
+  n_clusters:
+    display_name: Gene clusters
+    units: clusters
+    description: Number of gene clusters with abundance in this sample.
