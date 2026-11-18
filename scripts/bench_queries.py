@@ -134,20 +134,21 @@ def bench_details(duck, args):
                      "ORDER BY gene_count DESC LIMIT 1", timeout=0)[0]
     contig = duck.query("SELECT contig_id, contig, gene_count, length FROM contigs "
                         "ORDER BY gene_count DESC LIMIT 1", timeout=0)[0]
-    sample = duck.query("SELECT sample_id, sample, gene_count FROM samples "
-                        "ORDER BY gene_count DESC LIMIT 1", timeout=0)[0]
+    sample = duck.query("SELECT sample_id, sample, n_clusters FROM samples "
+                        "ORDER BY n_clusters DESC LIMIT 1", timeout=0)[0]
 
     def members_csv():
         return len(detail.member_export_rows(rep["rep_id"])[1])
 
-    def sample_count():
-        return len(detail.sample_reps_data(sample["sample_id"]))
+    def sample_middle():
+        return detail.sample_reps_data(sample["sample_id"], sample["n_clusters"]) \
+            .fetch(sample["n_clusters"] // 2, 25)
 
     def sample_page():
-        return detail.sample_reps_data(sample["sample_id"]).fetch(0, 25)
+        return detail.sample_reps_data(sample["sample_id"], sample["n_clusters"]).fetch(0, 25)
 
     def sample_ascending():
-        data = detail.sample_reps_data(sample["sample_id"])
+        data = detail.sample_reps_data(sample["sample_id"], sample["n_clusters"])
         data.order_by(["abundance"])
         return data.fetch(0, 25)
 
@@ -167,11 +168,11 @@ def bench_details(duck, args):
             ("genes + clusters", lambda: detail.contig_genes(contig["contig_id"],
                                                              contig["contig"])),
         ]),
-        (f"sample {sample['sample']}", [
+        (f"sample {sample['sample']} ({sample['n_clusters']:,} clusters)", [
             ("lookup", lambda: duck.sample_id(sample["sample"])),
             ("metadata", lambda: detail.sample_detail(sample["sample_id"])),
-            ("count clusters", sample_count),
             ("page 1 (most abundant)", sample_page),
+            ("page in the middle", sample_middle),
             ("page 1 (least abundant)", sample_ascending),
         ]),
     ]

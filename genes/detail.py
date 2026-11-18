@@ -6,7 +6,7 @@ Every lookup is by integer id on a table sorted by that id (see CLAUDE.md,
 - cluster:  ``reps`` (rep_id), members from ``genes_by_rep`` (rep_id, contig_id)
 - contig:   ``contigs`` (contig_id), genes from ``genes_by_contig`` (contig_id, start)
 - sample:   ``samples`` + ``sample_columns``, clusters from ``abundance_by_sample``
-            (sample_id, abundance desc)
+            (sample_id, abundance_rank)
 
 Contig and sample fields for a page of cluster members, and cluster
 annotations for a contig's genes or a sample's clusters, are looked up for the
@@ -15,7 +15,6 @@ rows shown only (``rep_rows``, ``_member_context``).
 from __future__ import annotations
 
 import datetime
-from functools import lru_cache
 from typing import Any
 
 from . import duck
@@ -187,34 +186,15 @@ def _add_reps(rows: list[dict]) -> list[dict]:
     return rows
 
 
-@lru_cache(maxsize=None)
-def sample_rows(sample_id: int) -> tuple[int, int]:
-    """(first file row, row count) of a sample in abundance_by_sample, per process.
-
-    The file is sorted by sample, so a sample's rows are one contiguous run.
-    Finding it reads every row of the sample (up to ~18M on the full release,
-    ~1.7 s), so it's done once; the release is read-only.
-    """
-    first, last, count = duck.query_rows(
-        "SELECT min(file_row_number), max(file_row_number), count(*) "
-        "FROM abundance_by_sample_rows WHERE sample_id = ?", [sample_id])[1][0]
-    if count and last - first + 1 != count:
-        raise RuntimeError(f"abundance_by_sample rows for sample_id {sample_id} "
-                           "are not contiguous; was the release sorted by sample?")
-    return (int(first or 0), int(count))
-
-
-duck.on_reset(sample_rows.cache_clear)
-
-
 class SampleRepsData(DuckTableData):
-    """A sample's clusters. In the stored order (abundance desc, rep_id) a page
-    is a row-number range of the sample's run in the file, so it reads only the
-    row groups holding those rows. Sorting by abundance ascending falls back to
-    an ORDER BY over all the sample's rows (~2 s for the largest sample)."""
+    """A sample's clusters, by abundance. ``abundance_by_sample`` is sorted by
+    (sample_id, abundance_rank), rank 1..n = abundance desc, rep_id. So a page
+    in either direction is a rank range, which reads only the row group or two
+    holding it: most abundant first counts up from rank 1, least abundant
+    first counts down from rank n (ties then come in rep_id descending).
+    Abundance is the only sort; the row count comes from ``samples.n_clusters``."""
 
-    def __init__(self, sample_id: int):
-        self.first_row, count = sample_rows(sample_id)
+    def __init__(self, sample_id: int, count: int):
         super().__init__(
             from_sql="FROM abundance_by_sample a WHERE a.sample_id = ?",
             columns="a.rep_id, a.abundance",
@@ -223,26 +203,34 @@ class SampleRepsData(DuckTableData):
             default_order="a.abundance DESC",
             tiebreak="a.rep_id",
             enrich=_add_reps,
-            count=count,
+            count=int(count or 0),
         )
+        self.ascending = False
+
+    def order_by(self, aliases) -> None:
+        super().order_by(aliases)
+        self.ascending = self._order_sql.startswith("a.abundance ASC")
 
     def page_sql(self) -> str:
-        if self._order_sql:
-            return super().page_sql()
-        return ("SELECT a.rep_id, a.abundance FROM abundance_by_sample_rows a "
-                "WHERE a.file_row_number BETWEEN ? AND ? ORDER BY a.file_row_number")
+        """Placeholders: sample_id, then the lowest and highest rank."""
+        return ("SELECT a.rep_id, a.abundance FROM abundance_by_sample a "
+                "WHERE a.sample_id = ? AND a.abundance_rank BETWEEN ? AND ? "
+                f"ORDER BY a.abundance_rank {'DESC' if self.ascending else 'ASC'}")
 
     def fetch(self, offset: int, limit: int) -> list[dict]:
-        if self._order_sql:
-            return super().fetch(offset, limit)
-        limit = min(int(limit), len(self) - int(offset))
+        n, offset = len(self), max(int(offset), 0)
+        limit = min(int(limit), n - offset)
         if self.empty or limit <= 0:
             return []
-        lo = self.first_row + int(offset)
-        rows = duck.query(self.page_sql(), [lo, lo + limit - 1])
+        if self.ascending:
+            lo, hi = n - offset - limit + 1, n - offset
+        else:
+            lo, hi = offset + 1, offset + limit
+        rows = duck.query(self.page_sql(), self.params + [lo, hi])
         return self.enrich(rows) if self.enrich else rows
 
 
-def sample_reps_data(sample_id: int) -> SampleRepsData:
-    """The clusters found in a sample, most abundant first (the stored order)."""
-    return SampleRepsData(sample_id)
+def sample_reps_data(sample_id: int, count: int) -> SampleRepsData:
+    """The clusters found in a sample (``count`` = its ``n_clusters``), most
+    abundant first."""
+    return SampleRepsData(sample_id, count)

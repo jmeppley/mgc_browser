@@ -220,7 +220,7 @@ def test_sample_clusters_by_abundance(admin_client, sample):
                      [sample["sample_id"]])
     assert links(html, "rep_detail") == [r["rep"] for r in top]
     bottom = duck.query("SELECT r.rep FROM abundance_by_sample a JOIN reps r USING (rep_id) "
-                        "WHERE a.sample_id = ? ORDER BY a.abundance ASC, a.rep_id LIMIT 25",
+                        "WHERE a.sample_id = ? ORDER BY a.abundance ASC, a.rep_id DESC LIMIT 25",
                         [sample["sample_id"]])
     assert links(html_of(admin_client.get(url, {"sort": "abundance"})), "rep_detail") == \
         [r["rep"] for r in bottom]
@@ -241,30 +241,32 @@ def test_detail_timeout_shows_message(admin_client, sample, monkeypatch):
     assert b"took too long" in response.content
 
 
-@pytest.mark.parametrize("offset,limit", [(0, 25), (50, 25), (-3, 25)])
-def test_sample_pages_by_row_range(sample, offset, limit):
-    """Unsorted pages are row-number ranges; they must match the ORDER BY query.
-    The last case is the sample's last page, which must not run into the next sample."""
-    data = detail.sample_reps_data(sample["sample_id"])
+@pytest.mark.parametrize("offset,limit", [(0, 25), (50, 25), (-3, 25), (-1, 25)])
+@pytest.mark.parametrize("ascending", [False, True])
+def test_sample_pages_by_rank_range(sample, offset, limit, ascending):
+    """Pages in both directions are abundance_rank ranges; they must match the
+    ORDER BY query. The negative offsets are the sample's last pages, which
+    must not run past either end of the sample."""
+    data = detail.sample_reps_data(sample["sample_id"], sample["n"])
+    if ascending:
+        data.order_by(["abundance"])
     offset = offset % sample["n"]
-    assert "file_row_number BETWEEN" in data.page_sql()
+    assert "abundance_rank BETWEEN" in data.page_sql()
+    direction = "ASC, rep_id DESC" if ascending else "DESC, rep_id"
     expected = duck.query("SELECT rep_id FROM abundance_by_sample WHERE sample_id = ? "
-                          "ORDER BY abundance DESC, rep_id LIMIT ? OFFSET ?",
+                          f"ORDER BY abundance {direction} LIMIT ? OFFSET ?",
                           [sample["sample_id"], limit, offset])
     assert [r["rep_id"] for r in data.fetch(offset, limit)] == [r["rep_id"] for r in expected]
-    data.order_by(["abundance"])
-    assert "ORDER BY a.abundance ASC" in data.page_sql()
 
 
-def test_sample_count_is_remembered(sample, monkeypatch):
-    detail.sample_rows.cache_clear()
-    assert detail.sample_rows(sample["sample_id"])[1] == sample["n"]
+def test_sample_count_comes_from_samples(admin_client, sample, monkeypatch):
+    assert detail.sample_detail(sample["sample_id"])["n_clusters"] == sample["n"]
 
-    def no_more_queries(*args, **kwargs):
-        raise AssertionError("count queried again")
-    monkeypatch.setattr(duck, "scalar", no_more_queries)
-    monkeypatch.setattr(duck, "query_rows", no_more_queries)
-    assert len(detail.sample_reps_data(sample["sample_id"])) == sample["n"]
-    monkeypatch.undo()
-    duck.reset()
-    assert detail.sample_rows.cache_info().currsize == 0
+    scalar = duck.scalar
+
+    def no_count(sql, *args, **kwargs):
+        assert "count(" not in sql.lower(), "sample clusters counted"
+        return scalar(sql, *args, **kwargs)
+    monkeypatch.setattr(duck, "scalar", no_count)
+    response = admin_client.get(reverse("genes:sample_detail", args=[sample["sample"]]))
+    assert f"{sample['n']:,} gene clusters found" in html_of(response)

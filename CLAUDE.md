@@ -164,11 +164,10 @@ use `lambda x: ...`). `env/release_build.yml` is a conda env matching the server
     gene table, both from one list of all the contig's genes (sorted/paged in memory); CSV.
   - Sample `/genes/sample/<sample>/`: all metadata labelled from `sample_columns`; clusters from
     `abundance_by_sample`, sortable by abundance only; no CSV (millions of rows: export jobs).
-    A sample's rows are one contiguous run of the file: its first row and count (up to ~18M rows,
-    ~1.7 s) are found once per process (`detail.sample_rows`, cleared by `duck.reset()`), and a
-    default-order page is a `file_row_number BETWEEN` range on the `abundance_by_sample_rows` view
-    (`duck.ROW_NUMBER_VIEWS`), which reads only the row groups holding it. (A LIMIT without ORDER
-    BY did not stop early on the full release.) Ascending sort still scans the whole sample (~2 s).
+    The count is `samples.n_clusters`; a page in either direction is an `abundance_rank BETWEEN`
+    range (ascending counts down from rank n, so ties come rep_id descending), reading one or two
+    row groups (~0.2–0.4 s on the full release, largest sample ~18M rows). Don't page with
+    LIMIT/OFFSET (no early stop on the full release) or `file_row_number` (quadratic in row groups).
   - `{% load mgc %}` gives the `sig` filter (significant figures).
 - `scripts/bench_queries.py <release>` times the page queries against a release; run it on the full
   release after changing query code.

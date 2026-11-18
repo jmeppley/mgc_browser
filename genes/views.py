@@ -157,7 +157,7 @@ def sample_detail(request, sample):
     context = {}
     try:
         context["sample"] = _or_404(detail.sample_detail(sample_id), "Sample")
-        data = detail.sample_reps_data(sample_id)
+        data = detail.sample_reps_data(sample_id, context["sample"]["n_clusters"])
         table = SampleRepTable(data)
         RequestConfig(request, paginate={"per_page": 25}).configure(table)
         context.update(table=table, count=len(data))

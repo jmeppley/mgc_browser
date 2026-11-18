@@ -72,13 +72,6 @@ def table_names() -> list[str]:
     return sorted(release()["tables"])
 
 
-#: Tables that also get a ``<table>_rows`` view with ``file_row_number`` (the
-#: row's position in the file). A filter on a row-number range reads only the
-#: row groups holding those rows, which lets a page of a large stored-order
-#: result be read directly (see genes/detail.py sample_reps_data).
-ROW_NUMBER_VIEWS = {"abundance_by_sample"}
-
-
 def _open() -> duckdb.DuckDBPyConnection:
     """Open an in-memory connection with one view per release table."""
     config = {"threads": int(settings.DUCKDB_THREADS),
@@ -89,9 +82,6 @@ def _open() -> duckdb.DuckDBPyConnection:
     for table in table_names():
         path = f"{base}/{table}.parquet".replace("'", "''")
         con.execute(f'CREATE VIEW "{table}" AS SELECT * FROM read_parquet(\'{path}\')')
-        if table in ROW_NUMBER_VIEWS:
-            con.execute(f'CREATE VIEW "{table}_rows" AS '
-                        f'SELECT * FROM read_parquet(\'{path}\', file_row_number=true)')
     return con
 
 
@@ -107,18 +97,8 @@ def connection() -> duckdb.DuckDBPyConnection:
     return _con
 
 
-_reset_hooks: list = []
-
-
-def on_reset(hook):
-    """Register ``hook()`` to run on reset(), e.g. to clear a cache of query results."""
-    _reset_hooks.append(hook)
-    return hook
-
-
 def reset() -> None:
-    """Drop the cached connection, manifest and result caches (e.g. after the
-    release dir changes)."""
+    """Drop the cached connection and manifest (e.g. after the release dir changes)."""
     global _con, _con_pid
     with _lock:
         if _con is not None and _con_pid == os.getpid():
@@ -126,8 +106,6 @@ def reset() -> None:
         _con = None
         _con_pid = None
     _read_manifest.cache_clear()
-    for hook in _reset_hooks:
-        hook()
 
 
 def query_rows(sql: str, params: Sequence[Any] | None = None,
