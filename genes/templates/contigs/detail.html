@@ -16,7 +16,7 @@
             <dl>
                 <dt>Sample</dt>
                 <dd><a href="{% url 'genes:sample_detail' contig.sample %}">{{ contig.sample }}</a><br/>
-                    <small>HOT {{ contig.cruise }}, {{ contig.depth }} m, {{ contig.collection_date|date:"Y-m-d" }}{% if contig.filter_size_um %}, {{ contig.filter_size_um }} µm filter{% endif %}</small></dd>
+                    <small>HOT {{ contig.cruise }}, {{ contig.depth }} m, {{ contig.collection_date|date:"m/d/Y" }}{% if contig.filter_size_um %}, {{ contig.filter_size_um }} µm filter{% endif %}</small></dd>
                 <dt>Length</dt><dd>{{ contig.length|intcomma }} bp</dd>
                 <dt>Genes</dt><dd>{{ contig.gene_count|intcomma }}</dd>
                 <dt>GC</dt><dd>{{ contig.gc_pct|floatformat:1 }}%</dd>

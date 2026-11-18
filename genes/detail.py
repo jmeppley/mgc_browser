@@ -20,6 +20,7 @@ from typing import Any
 from . import duck
 from .duck_table import DuckTableData
 from .rep_search import REP_COLUMNS, enrich_reps, rep_rows
+from .sample_list import DATE_FORMAT, DATE_FORMAT_LABEL, HIDDEN_COLUMNS
 
 
 def _in_list(values) -> tuple[str, list]:
@@ -151,8 +152,10 @@ def format_value(value: Any) -> str:
         return f"{value:,}"
     if isinstance(value, float):
         return f"{value:g}"
-    if isinstance(value, (datetime.date, datetime.datetime)):
-        return value.isoformat()
+    if isinstance(value, datetime.datetime):
+        return value.strftime(f"{DATE_FORMAT} %H:%M")
+    if isinstance(value, datetime.date):
+        return value.strftime(DATE_FORMAT)
     return str(value)
 
 
@@ -166,10 +169,15 @@ def sample_detail(sample_id: int) -> dict[str, Any] | None:
     for col in duck.query("SELECT column_name, display_name, units, description "
                           "FROM sample_columns ORDER BY position"):
         value = sample.get(col["column_name"])
-        if value is None or value == "":
+        if value is None or value == "" or col["column_name"] in HIDDEN_COLUMNS:
             continue
-        metadata.append({"column": col["column_name"], "label": col["display_name"],
-                         "units": col["units"] or "", "description": col["description"] or "",
+        label = col["display_name"]
+        if isinstance(value, datetime.date):
+            label = f"{label} ({DATE_FORMAT_LABEL})"  # a format, so not after the value
+        metadata.append({"column": col["column_name"], "label": label,
+                         # "count" reads oddly after a number ("83,729,544 count")
+                         "units": "" if col["units"] == "count" else (col["units"] or ""),
+                         "description": col["description"] or "",
                          "value": format_value(value)})
     sample["metadata"] = metadata
     return sample

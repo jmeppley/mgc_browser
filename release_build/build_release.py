@@ -256,8 +256,8 @@ def build_samples(con, src: dict, rel: Release, sample_meta: dict) -> list[str]:
     """
     Write `samples` and `sample_columns`. Returns warnings about the YAML.
 
-    samples: every source column, plus integer sample_id (1-based, in Sample_id
-    order). Column names are lower-cased, and Sample_id becomes `sample` so it
+    samples: every source column except the YAML's `drop_columns`, plus integer
+    sample_id (1-based, in Sample_id order). Column names are lower-cased, and Sample_id becomes `sample` so it
     can't clash with sample_id (DuckDB names are case-insensitive). Columns with
     a `type` in sample_metadata.yaml are cast to it (e.g. collection_date ->
     DATE), and ROUND_SAMPLE_COLUMNS are rounded.
@@ -266,15 +266,20 @@ def build_samples(con, src: dict, rel: Release, sample_meta: dict) -> list[str]:
     column name, the source column name, and the YAML's display_name, units and
     description.
     """
-    source_cols = [r[0] for r in con.execute(f"DESCRIBE SELECT * FROM {src['samples']}").fetchall()]
+    all_cols = [r[0] for r in con.execute(f"DESCRIBE SELECT * FROM {src['samples']}").fetchall()]
     yaml_cols = sample_meta.get("columns", {})
+    # drop_columns names may be given in release (lower-case) or source case.
+    drop = {c.lower() for c in sample_meta.get("drop_columns", [])}
+    source_cols = [c for c in all_cols if c.lower() not in drop]
 
     warnings = []
+    for col in sorted(drop - {c.lower() for c in all_cols}):
+        warnings.append(f"{SAMPLE_METADATA_YAML.name} drops {col!r}, which is not in the samples file")
     for col in source_cols:
         if col not in yaml_cols:
             warnings.append(f"sample column {col!r} is not described in {SAMPLE_METADATA_YAML.name}")
     for col in yaml_cols:
-        if col not in source_cols:
+        if col not in all_cols:
             warnings.append(f"{SAMPLE_METADATA_YAML.name} describes {col!r}, which is not in the samples file")
 
     def release_name(col: str) -> str:

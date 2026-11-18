@@ -1,18 +1,45 @@
 {% extends "../base/base.html" %}
 
 {% load render_table from django_tables2 %}
+{% load humanize %}
 {% load crispy_forms_tags %}
 
-{% block title %}{{ catalog_name }} {{ catalog_version }} Samples{% endblock %}
+{% block title %}{{ catalog_name }} {{ catalog_version }} samples{% endblock %}
 
 {% block content %}
-    {% if error_message %}<p><strong>{{ error_message }}</strong></p>{% endif %}
+    {% if error_message %}<p class="alert alert-warning"><strong>{{ error_message }}</strong></p>{% endif %}
 
-    <!-- row count at top of table-->
-    <div class='tabletop'><p>
-    {{table.rows|length}} samples
-    </p></div>
+    <div class="row">
+        <div class="col-md-3 sidebar">
 
-    <!-- display the table -->
-    {% render_table table %}
+            <!-- summary and download links -->
+            <div class='tabletop'>
+                {% if table %}
+                <p><br/>{{ count|intcomma }} sample{{ count|pluralize }} found</p>
+                {% endif %}
+                <ul>
+                    {% if table and count %}
+                    <li><a href="?{{ csv_query }}">Download all columns (CSV)</a></li>
+                    {% endif %}
+                    <li><a href="{% url 'genes:samples' %}">Reset form</a></li>
+                </ul>
+            </div>
+
+            {% if form %}
+            <div class='div_form'>
+                {% crispy form form.helper %}
+            </div>
+            {% endif %}
+
+        </div>
+
+        <div class="col-md-9 main-content column-with-scroll">
+            {% if table %}
+            <div class='rep_table'>
+                {% render_table table %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
 {% endblock %}

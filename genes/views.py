@@ -16,9 +16,10 @@ from django.views import View
 from django_tables2 import RequestConfig
 
 from . import detail, duck
+from . import sample_list
 from .rep_search import RepSearchForm, export_rows, rep_table_data
 from .svg import gene_map
-from .tables import ContigGeneTable, MemberTable, RepTable, SampleRepTable
+from .tables import ContigGeneTable, MemberTable, RepTable, SampleRepTable, sample_table
 
 
 @login_not_required
@@ -85,6 +86,40 @@ def rep_search(request):
     context.update(table=table, count=count,
                    csv_query=query_with(request, export="csv", page=None))
     return render(request, "genes/cluster_rep.html", context)
+
+
+def samples(request):
+    """URL: /genes/samples/  The release's samples: filters, column chooser, CSV.
+
+    ``?export=csv`` downloads every column of the filtered samples (at most a
+    few thousand rows, so no cap).
+    """
+    # Drop empty fields (and the button), keeping repeated values (cols).
+    pairs = [(k, v) for k, values in request.GET.lists() for v in values]
+    trimmed = [(k, v) for k, v in pairs if v.strip() and k != "submit"]
+    if len(trimmed) != len(pairs):
+        return redirect(f"{request.path}?{urlencode(trimmed)}" if trimmed else request.path)
+
+    try:
+        form = sample_list.SampleFilterForm(request.GET or None)
+        context = {"form": form}
+        if form.is_bound and not form.is_valid():
+            context["error_message"] = "Please fix the highlighted filters."
+            return render(request, "contigs/samples.html", context)
+        cleaned = form.cleaned_data if form.is_bound else None
+        columns = form.shown_columns() if form.is_bound else [
+            c for c in form.columns if c["column_name"] in sample_list.DEFAULT_COLUMNS]
+        data = sample_list.sample_table_data(cleaned, columns)
+        table = sample_table(data, columns)
+        RequestConfig(request, paginate={"per_page": 100}).configure(table)
+        if request.GET.get("export") == "csv":
+            return csv_response(*sample_list.export_rows(data),
+                                filename=export_filename("samples"))
+        context.update(table=table, count=len(data),
+                       csv_query=query_with(request, export="csv", page=None))
+    except duck.QueryTimeout:
+        context = {"error_message": TIMEOUT_MESSAGE}
+    return render(request, "contigs/samples.html", context)
 
 
 # --- detail pages ---------------------------------------------------------------

@@ -8,6 +8,8 @@
 #   type          optional: SQL type to cast the column to in the release
 #                 (e.g. DATE for a date stored as text)
 #
+# Columns listed under `drop_columns` are left out of the release.
+#
 # build_release.py copies this into the release as sample_columns.parquet, and
 # warns about any column that is in the data but not here, or the reverse.
 #
@@ -79,22 +81,22 @@ columns:
   # --- sequencing and assembly -----------------------------------------------
   Clean_reads:
     display_name: Clean reads
-    units: reads
+    units: count
     description: Number of reads after quality control.
     type: INTEGER  # max ~2e8; INTEGER holds up to 2.1e9
   Clean_bases:
     display_name: Clean bases
-    units: bp
+    units: count
     description: Number of bases in the reads after quality control.
     type: BIGINT  # up to ~3e10, too big for INTEGER
   Contig_count:
     display_name: Contigs
-    units: contigs
+    units: count
     description: Number of contigs assembled from the sample.
     type: INTEGER
   Gene_count:
     display_name: Genes
-    units: genes
+    units: count
     description: Number of genes predicted on the sample's contigs.
     type: INTEGER
 
@@ -156,35 +158,26 @@ columns:
     units: µg/L  # verify: values 0.01-0.71, so probably not the same units as chlorophyll
     description: Phaeopigments (fluorometric).
 
-  # --- submission metadata (MIxS / INSDC) ------------------------------------
-  bioproject_accession:
-    display_name: BioProject
-    units: ""
-    description: NCBI BioProject accession for the sample's reads.
-  organism:
-    display_name: Organism
-    units: ""
-    description: INSDC organism name for the metagenome.
-  env_broad_scale:
-    display_name: Broad-scale environment
-    units: ""
-    description: MIxS env_broad_scale (ENVO term ids, |-separated).
-  env_local_scale:
-    display_name: Local environment
-    units: ""
-    description: MIxS env_local_scale (ENVO term ids, |-separated).
-  env_medium:
-    display_name: Environmental medium
-    units: ""
-    description: MIxS env_medium (ENVO term ids).
+  # --- free text ---------------------------------------------------------------
   description:
     display_name: Description
     units: ""
     description: Free-text description of the sample.
 
+# Columns of mgc.samples.parquet the build leaves out of the release (not
+# shown in the browser; the web app also hides them in older releases, see
+# genes/sample_list.py HIDDEN_COLUMNS).
+drop_columns:
+  - bioproject_accession
+  - geo_loc_name
+  - env_medium
+  - env_local_scale
+  - env_broad_scale
+  - organism
+
 # Columns the build adds to `samples` (not in mgc.samples.parquet).
 derived_columns:
   n_clusters:
     display_name: Gene clusters
-    units: clusters
+    units: count
     description: Number of gene clusters with abundance in this sample.

@@ -233,3 +233,46 @@ class SampleRepTable(RepLinksMixin, tables.Table):
 
     def render_abundance(self, value):
         return float_or_blank(value, 4)
+
+
+class MetadataColumn(tables.Column):
+    """A sample metadata value, formatted like on the sample page."""
+
+    def render(self, value):
+        from .detail import format_value
+        return format_value(value)
+
+
+class DateColumn(tables.Column):
+    """A date as mm/dd/yyyy (see sample_list.DATE_FORMAT), never wrapped."""
+
+    def render(self, value):
+        from .sample_list import DATE_FORMAT
+        return value.strftime(DATE_FORMAT)
+
+
+class SampleTable(tables.Table):
+    """The samples list. Only the sample column is fixed; the view adds the
+    chosen metadata columns with ``extra_columns`` (see ``sample_table``)."""
+
+    # nowrap: the dashes in sample ids would otherwise be where the table wraps.
+    sample = tables.Column(verbose_name="Sample", attrs={"td": {"class": "nowrap"}})
+
+    class Meta:
+        attrs = {"class": "table table-condensed"}
+        empty_text = "No samples match these filters."
+
+    def render_sample(self, value):
+        return format_html('<a href="{}">{}</a>', reverse("genes:sample_detail", args=[value]),
+                           value)
+
+
+def sample_table(data, columns) -> SampleTable:
+    """A SampleTable showing ``columns`` (rows of sample_columns, sample first)."""
+    from .sample_list import column_label
+    extra = [(c["column_name"], (DateColumn if c.get("is_date") else MetadataColumn)(
+                verbose_name=column_label(c),
+                attrs={"th": {"title": c["description"] or ""},
+                       "td": {"class": "nowrap"} if c.get("is_date") else {}}))
+             for c in columns if c["column_name"] != "sample"]
+    return SampleTable(data, extra_columns=extra)

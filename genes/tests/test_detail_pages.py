@@ -207,8 +207,12 @@ def test_sample_metadata(admin_client, sample):
             continue
         assert f'<dt title="{m["description"]}">{m["label"]}</dt>'.replace("'", "&#x27;") in html
         assert f"<dd>{m['value']}" in html.replace("&#x27;", "'")
+    date = next(m for m in meta if m["column"] == "collection_date")
+    assert re.fullmatch(r"\d\d/\d\d/\d{4}", date["value"]) and date["label"] == "Date (mm/dd/yyyy)"
     clean_reads = next(m for m in meta if m["column"] == "clean_reads")
-    assert "," in clean_reads["value"] and clean_reads["units"] == "reads"
+    assert "," in clean_reads["value"] and clean_reads["units"] == ""
+    depth = next(m for m in meta if m["column"] == "depth")
+    assert depth["units"] == "m"
 
 
 def test_sample_clusters_by_abundance(admin_client, sample):

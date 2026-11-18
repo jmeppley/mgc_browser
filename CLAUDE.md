@@ -90,7 +90,9 @@ ID conventions (no explicit foreign-key columns for these):
   Values are split on `, ; |` or whitespace, and prefixes like `ko:` are stripped.
 - KEGG metadata comes from `release_build/kegg_metadata.yaml`; sample column labels, units and
   descriptions from `release_build/sample_metadata.yaml` (draft: units marked `# verify`).
-  All sample metadata columns are kept.
+  All sample metadata columns are kept except `drop_columns` in the YAML (submission metadata:
+  BioProject, geo_loc_name, organism, env_*); the app hides those in older releases too
+  (`sample_list.HIDDEN_COLUMNS`).
 - GC is stored and shown as a percentage.
 - The script writes `<out>.partial` and renames it when done; it won't replace an existing
   release without `--overwrite`. `manifest.json` records sources, row counts, checks and notes.
@@ -156,6 +158,12 @@ use `lambda x: ...`). `env/release_build.yml` is a conda env matching the server
   Pfam/TIGRFAM/CAZy and abundance minimums. Families match exactly on `rep_families` (Pfam falls
   back to case-insensitive); taxon filters become rep_id BETWEEN ranges from `taxa`. Empty params
   are stripped by a redirect. CSV download up to 100k rows (`views.CSV_EXPORT_LIMIT`).
+- Samples list (`/genes/samples/`, `genes/sample_list.py`): filters (cruise, depth group, size
+  fraction, date and depth ranges, time-series flag: default only samples in the time series,
+  `time_series=all` for all) and a column chooser (`cols`, repeated; default
+  `DEFAULT_COLUMNS`). Column names in SQL come only from `sample_columns`; headers show units and
+  the description as a tooltip. 100 per page, sortable by any shown column; CSV = every column of
+  the filtered samples. The empty-field redirect keeps repeated values (`GET.lists()`).
 - Detail pages (`genes/detail.py` queries, views in `genes/views.py`):
   - Gene cluster `/genes/gene/<rep>/`: annotations; members paged from `genes_by_rep`, with contig
     and sample looked up per page; not sortable (would join every member to `contigs`); members
@@ -178,7 +186,7 @@ use `lambda x: ...`). `env/release_build.yml` is a conda env matching the server
 ## Next steps
 1. Review `release_build/sample_metadata.yaml` (units marked `# verify`); confirm abundance units.
 2. Run `scripts/bench_queries.py` on the full 3.1.0 release (now includes the detail pages).
-3. Port the remaining pages to DuckDB, each with tests: samples list; KO and pathway pages;
+3. Port the remaining pages to DuckDB, each with tests: KO and pathway pages;
    contigs with function A AND B. Then abundance export jobs and the locked-down SQL page, and the
    cluster page's per-sample abundance table/plot.
 4. Deployment: Dockerfile (Python 3.12, `mgc_server.wsgi`), compose without Postgres, release

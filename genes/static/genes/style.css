@@ -58,3 +58,45 @@ body {
 .grouped-table .column-groups th.column-group {
     border-bottom: 2px solid #999;
 }
+
+/* samples list filter panel */
+.sample_filters {
+    padding-top: 5px;          /* same gap above the button as on its left */
+}
+.div_form input[type="number"] {
+    width: 60%;
+}
+.filter_group {
+    margin-top: 12px;
+}
+.filter_group summary {
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    list-style: none;          /* hide the browser's own marker ... */
+}
+.filter_group summary::-webkit-details-marker {
+    display: none;             /* ... in Safari too */
+}
+.filter_group summary::before {
+    content: "\25B8\00A0";   /* closed: ▸ */
+}
+.filter_group[open] summary::before {
+    content: "\25BE\00A0";   /* open: ▾ */
+}
+/* Bootstrap 3 places .checkbox inputs 20px left, expecting a padded wrapper
+   that this form's markup doesn't have; keep them in the flow instead. */
+.filter_group label.checkbox {
+    color: white;
+    font-weight: normal;
+    margin: 2px 0;
+}
+.filter_group label.checkbox input[type="checkbox"] {
+    position: static;
+    margin: 0 4px 0 0;
+}
+
+td.nowrap {
+    white-space: nowrap;
+}
