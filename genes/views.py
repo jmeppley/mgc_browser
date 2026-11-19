@@ -16,11 +16,11 @@ from django.views import View
 from django_tables2 import RequestConfig
 
 from . import detail, duck
-from . import kegg, sample_list
+from . import contig_search, kegg, sample_list
 from .rep_search import (RepSearchForm, clean_family, clean_pathway, export_rows,
                          rep_table_data)
 from .svg import gene_map
-from .tables import (ContigGeneTable, MemberTable, PathwayKoTable, RepTable,
+from .tables import (ContigGeneTable, ContigTable, MemberTable, PathwayKoTable, RepTable,
                      SampleRepTable, sample_table)
 
 
@@ -122,6 +122,48 @@ def samples(request):
     except duck.QueryTimeout:
         context = {"error_message": TIMEOUT_MESSAGE}
     return render(request, "contigs/samples.html", context)
+
+
+def contigs(request):
+    """URL: /genes/contigs/  Contigs carrying functions A AND B, with contig
+    filters (see genes/contig_search.py); every contig when nothing is filtered. ``?export=csv`` downloads the
+    result (up to CSV_EXPORT_LIMIT contigs) with the matching genes. The old
+    page's ``contig_ogs_filter=COG1,COG2`` redirects to the equivalent slots.
+    """
+    pairs = [(k, v) for k, values in request.GET.lists() for v in values]
+    if "contig_ogs_filter" in request.GET:
+        pairs = [(k, v) for k, v in pairs if k != "contig_ogs_filter"] + \
+            contig_search.legacy_params(request.GET["contig_ogs_filter"])
+        return redirect(f"{request.path}?{urlencode(pairs)}" if pairs else request.path)
+    trimmed = [(k, v) for k, v in pairs if v.strip() and k != "submit"]
+    if len(trimmed) != len(pairs):
+        return redirect(f"{request.path}?{urlencode(trimmed)}" if trimmed else request.path)
+
+    form = contig_search.ContigSearchForm(request.GET or None)
+    context = {"form": form, "csv_limit": CSV_EXPORT_LIMIT}
+    if form.is_bound and not form.is_valid():
+        context["error_message"] = "Please fix the highlighted filters."
+        return render(request, "contigs/index.html", context)
+    try:
+        search = form.search()
+        data = contig_search.contig_table_data(search)
+        table = ContigTable(data, exclude=[] if search.slots else ["matches"])
+        RequestConfig(request, paginate={"per_page": 25}).configure(table)
+        count = len(data)
+        if request.GET.get("export") == "csv":
+            if count > CSV_EXPORT_LIMIT:
+                return HttpResponseBadRequest(
+                    f"{count:,} contigs match; downloads are limited to "
+                    f"{CSV_EXPORT_LIMIT:,}. Narrow the search.")
+            return csv_response(*contig_search.export_rows(data, search),
+                                filename=export_filename("contigs"))
+    except duck.QueryTimeout:
+        context["error_message"] = (
+            "This search took too long and was stopped. Try adding more filters.")
+        return render(request, "contigs/index.html", context)
+    context.update(table=table, count=count, unknown=search.unknown,
+                   csv_query=query_with(request, export="csv", page=None))
+    return render(request, "contigs/index.html", context)
 
 
 # --- KEGG KO and pathway pages ---------------------------------------------------

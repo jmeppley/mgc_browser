@@ -1,34 +1,48 @@
 {% extends "../base/base.html" %}
 
 {% load render_table from django_tables2 %}
+{% load humanize %}
 {% load crispy_forms_tags %}
 
 {% block title %}{{ catalog_name }} {{ catalog_version }} contigs{% endblock %}
 
 {% block content %}
-    {% if error_message %}<p><strong>{{ error_message }}</strong></p>{% endif %}
+    {% if error_message %}<p class="alert alert-warning"><strong>{{ error_message }}</strong></p>{% endif %}
+    {% for slot in unknown %}
+    <p class="alert alert-info">No gene clusters carry {{ slot.source_label }} {{ slot.given }}.</p>
+    {% endfor %}
 
     <div class="row">
-        <div class="col-md-2 sidebar"> 
+        <div class="col-md-3 sidebar">
 
-            <!-- row count at top of table-->
-            <div class='tabletop'><p>
-            {{table.rows|length}} contigs 
-            </p></div>
+            <!-- summary and download links -->
+            <div class='tabletop'>
+                {% if table %}
+                <p><br/>{{ count|intcomma }} contig{{ count|pluralize }} found</p>
+                {% endif %}
+                <ul>
+                    {% if table and count and count <= csv_limit %}
+                    <li><a href="?{{ csv_query }}">Download contigs and matching genes (CSV)</a></li>
+                    {% elif table and count %}
+                    <li>Downloads are available for up to {{ csv_limit|intcomma }} contigs.</li>
+                    {% endif %}
+                    <li><a href="{% url 'genes:contigs' %}">Reset form</a></li>
+                </ul>
+            </div>
 
-            <div class='div_form'><p>
-            <!-- display the filter -->
-            {% crispy form form.helper %}
-            </p></div>
+            <div class='div_form'>
+                {% crispy form form.helper %}
+            </div>
 
         </div>
-    
+
         <div class="col-md-9 main-content column-with-scroll">
-
-            <!-- display the table -->
-            {% render_table table %}
-
+            {% if table %}
+            <div class='rep_table'>
+                {% render_table table %}
+            </div>
+            {% endif %}
         </div>
     </div>
-    
+
 {% endblock %}

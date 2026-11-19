@@ -7,11 +7,13 @@ time to count the matches, fetch the first page (default order) and fetch the
 first page sorted by number of samples. Then times the detail pages
 (genes/detail.py) for the largest cluster, the contig with most genes and the
 sample with most clusters, and the KO and pathway pages (genes/kegg.py) for
-the most common KO and the pathway with most KOs, each step twice: "first" may include reading a
+the most common KO and the pathway with most KOs, and the contigs search for the
+two families on most contigs and a pair of mid-sized KOs, each step twice: "first" may include reading a
 table's Parquet footer, "again" uses the cached footer (as a running server
 would). Finally prints the memory DuckDB uses for cached footers.
 
     python scripts/bench_queries.py /path/to/release [--threads 8] [--memory-limit 8GB]
+        [--only searches details kegg contigs]
 
 The first run after a release is copied may be slower (cold file cache), so
 run it twice. Search values that depend on the data (a common KO, a rare
@@ -29,6 +31,9 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
 
+PARTS = ["searches", "details", "kegg", "contigs"]
+
+
 def parse_args():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("release", help="release folder (built by release_build/build_release.py)")
@@ -36,6 +41,8 @@ def parse_args():
     ap.add_argument("--memory-limit", default="8GB", help="DuckDB memory limit (default 8GB)")
     ap.add_argument("--timeout", type=float, default=300,
                     help="seconds before a query is interrupted (default 300)")
+    ap.add_argument("--only", nargs="+", choices=PARTS, default=PARTS,
+                    help="run only these parts (default: all)")
     return ap.parse_args()
 
 
@@ -114,12 +121,26 @@ def main():
     args = parse_args()
     setup_django(args)
     from genes import duck
-    from genes.rep_search import rep_table_data
 
     release = duck.release()
     print(f"release {release['version']} at {duck.release_dir()} "
           f"({release['tables']['reps']['rows']:,} reps), DuckDB threads={args.threads}, "
           f"memory={args.memory_limit}\n")
+    if "searches" in args.only:
+        bench_searches(duck, args)
+    if "details" in args.only:
+        bench_details(duck, args)
+    if "kegg" in args.only:
+        bench_kegg(duck, args)
+    if "contigs" in args.only:
+        bench_contigs(duck, args)
+    print(f"\nDuckDB object cache (Parquet footers of the tables used above): "
+          f"{duck.cache_memory() / 1e6:,.1f} MB")
+
+
+def bench_searches(duck, args):
+    from genes.rep_search import rep_table_data
+
     print(f"{'search':52} {'matches':>12} {'build':>7} {'count':>7} {'page 1':>7} "
           f"{'sorted':>7}")
     for label, cleaned in searches(duck):
@@ -138,8 +159,6 @@ def main():
     print("\nbuild = form values -> SQL (includes the taxa / Pfam lookups); count = "
           "COUNT(*) for the result size; page 1 = first 25 rows in rep_id order "
           "(+ lineage and pathways); sorted = first 25 by n_samples desc.")
-    bench_details(duck, args)
-    bench_kegg(duck, args)
 
 
 def bench_details(duck, args):
@@ -203,9 +222,6 @@ def bench_details(duck, args):
                 print(f"  {label:28} {first:6.2f}s {again:6.2f}s", flush=True)
             except duck.QueryTimeout:
                 print(f"  {label:28} timed out after {args.timeout:g}s", flush=True)
-    print(f"\nDuckDB object cache (Parquet footers of the tables used above): "
-          f"{duck.cache_memory() / 1e6:,.1f} MB")
-
 
 
 def run_steps(steps, args, duck):
@@ -255,6 +271,68 @@ def bench_kegg(duck, args):
             ("clusters page 1", clusters(path_filter)),
             ("clusters by samples", clusters(path_filter, "-n_samples")),
         ]),
+    ], args, duck)
+
+
+def bench_contigs(duck, args):
+    """The contigs search: every contig (no filters), the two families on the most
+    contigs (AND, + min length, + gene distance) and a pair of mid-sized KOs."""
+    from genes import contig_search
+
+    big = duck.query("SELECT source, family FROM contig_families GROUP BY ALL "
+                     "ORDER BY count(*) DESC, family LIMIT 2")
+    kos = duck.query("SELECT family FROM contig_families WHERE source = 'kegg' GROUP BY family "
+                     "ORDER BY count(*) DESC, family LIMIT 2 OFFSET 200")
+    a, b = [(r["source"], r["family"]) for r in big]
+    k1, k2 = [("kegg", r["family"]) for r in kos]
+
+    def params(*slots, **extra):
+        p = {}
+        for n, (source, family) in enumerate(slots, 1):
+            p.update({f"f{n}_source": source, f"f{n}_family": family})
+        return {**p, **extra}
+
+    def steps(query):
+        form = contig_search.ContigSearchForm(query)
+        assert form.is_valid(), form.errors
+
+        def page(sort=None):
+            def run():
+                data = contig_search.contig_table_data(form.search())
+                if sort:
+                    data.order_by([sort])
+                return data.fetch(0, 25)
+            return run
+        return [
+            ("resolve ids", form.search),
+            ("count", lambda: len(contig_search.contig_table_data(form.search()))),
+            ("page 1 (+ matching genes)", page()),
+            ("page 1 by length", page("-length")),
+        ]
+
+    def every(offset, sort=None):
+        def run():
+            data = contig_search.contig_table_data(contig_search.ContigSearch())
+            if sort:
+                data.order_by([sort])
+            return data.fetch(offset, 25)
+        return run
+
+    n = duck.release()["tables"]["contigs"]["rows"]
+    name = lambda *fs: " AND ".join(f[1] for f in fs)  # noqa: E731
+    run_steps([
+        (f"contigs: no filters ({n:,})", [
+            ("page 1", every(0)),
+            ("middle page", every(n // 2)),
+            ("last page (contig desc)", every(0, "-contig")),
+            ("page 1 by length", every(0, "-length")),
+            ("page 100 by length", every(2475, "-length")),
+        ]),
+        (f"contigs {name(a, b)}", steps(params(a, b))),
+        (f"contigs {name(a, b)}, length >= 10 kb", steps(params(a, b, min_length=10_000))),
+        (f"contigs {name(a, b)}, within 3 genes", steps(params(a, b, max_distance=3))),
+        (f"contigs {name(k1, k2)}", steps(params(k1, k2))),
+        (f"contigs {name(k1, k2)}, within 3 genes", steps(params(k1, k2, max_distance=3))),
     ], args, duck)
 
 

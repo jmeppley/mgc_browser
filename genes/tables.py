@@ -10,6 +10,7 @@ from urllib.parse import urlencode
 import django_tables2 as tables
 from django.urls import reverse
 from django.utils.html import format_html, format_html_join
+from django.utils.safestring import mark_safe
 
 
 def reps_url(**params) -> str:
@@ -301,3 +302,59 @@ class PathwayKoTable(tables.Table):
             return "0"
         return format_html('<a href="{}">{}</a>',
                            reps_url(kegg_ko_set__ko__iexact=record["ko"]), f"{value:,}")
+
+
+class ContigTable(tables.Table):
+    """Contigs carrying a set of functions (genes/contig_search.py)."""
+
+    sample = tables.Column(verbose_name="Sample", orderable=False,
+                           attrs={"td": {"class": "nowrap"}})
+    contig = tables.Column(verbose_name="Contig", attrs={"td": {"class": "nowrap"}})
+    length = tables.Column(verbose_name="Length (bp)")
+    gene_count = tables.Column(verbose_name="Genes")
+    gc_pct = tables.Column(verbose_name="GC %")
+    coverage_per_bn_reads = tables.Column(verbose_name="Coverage (per bn reads)")
+    matches = tables.Column(verbose_name="Matching genes", orderable=False,
+                            empty_values=([], None))
+
+    class Meta:
+        attrs = {"class": "table table-condensed"}
+        empty_text = "No contigs carry these functions."
+
+    def render_sample(self, value):
+        return format_html('<a href="{}">{}</a>', reverse("genes:sample_detail", args=[value]),
+                           value)
+
+    def render_contig(self, value, record):
+        """Link to the contig, showing only its c### suffix (the sample is its own column)."""
+        sample = record["sample"]
+        short = value[len(sample) + 1:] if sample and value.startswith(sample + "_") else value
+        return format_html('<a href="{}" title="{}">{}</a>',
+                           reverse("genes:contig_detail", args=[value]), value, short)
+
+    def render_length(self, value):
+        return f"{value:,}"
+
+    def render_gc_pct(self, value):
+        return f"{value:.1f}"
+
+    def render_coverage_per_bn_reads(self, value):
+        return float_or_blank(value)
+
+    def render_matches(self, value):
+        """e.g. ABC_tran: 3, 7 · COG1028: 4, each family linked to its clusters."""
+        from .contig_search import SOURCE_LABELS
+        return format_html_join(
+            mark_safe(" &middot; "), '<a href="{}" title="{}">{}</a>: {}',
+            ((reps_url(**{FAMILY_SEARCH_FIELDS[slot.source]: slot.family}),
+              SOURCE_LABELS[slot.source], slot.family, ", ".join(map(str, genes)))
+             for slot, genes in value))
+
+
+def _family_search_fields() -> dict[str, str]:
+    """contig_families source -> the reps search field for it."""
+    from .rep_search import FAMILY_FILTERS
+    return {source: name for name, (source, _label) in FAMILY_FILTERS.items()}
+
+
+FAMILY_SEARCH_FIELDS = _family_search_fields()

@@ -24,6 +24,7 @@
             <p>{{ count|intcomma }} gene cluster{{ count|pluralize }}</p>
             <ul>
                 <li><a href="{{ search_url }}">Refine in search</a></li>
+                {% if count %}<li><a href="{% url 'genes:contigs' %}?f1_source=kegg&amp;f1_family={{ ko_id|urlencode }}">Contigs with {{ ko_id }}</a></li>{% endif %}
                 {% if count and count <= csv_limit %}
                 <li><a href="?{{ csv_query }}">Download table (CSV)</a></li>
                 {% elif count %}

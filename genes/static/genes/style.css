@@ -100,3 +100,34 @@ body {
 td.nowrap {
     white-space: nowrap;
 }
+
+/* contigs search: one function slot per line (number, type, id) */
+.function_slot {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 4px 0;
+}
+.function_slot .form-group {
+    margin-bottom: 0;
+}
+.function_slot .slot_no {
+    color: white;
+    font-weight: bold;
+    width: 1em;
+}
+.function_slot select,
+.function_slot input[type="text"] {
+    padding: 2px 4px;
+    height: 26px;
+}
+.function_slot > div:last-child {
+    flex: 1;
+    min-width: 0;
+}
+.function_slot input[type="text"] {
+    width: 100%;
+}
+.function_slot select {
+    width: auto;
+}

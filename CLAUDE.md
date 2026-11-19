@@ -170,6 +170,16 @@ use `lambda x: ...`). `env/release_build.yml` is a conda env matching the server
   with any of the pathway's KOs, a semi-join on `rep_families`; `clean_pathway` turns old `map`/`path:`
   ids into the release's `ko` ids, and those URLs redirect). Pathway clusters are queried at page
   time; if that is slow on the full release, add pathway rows to `rep_families` at build.
+- Contigs search (`/genes/contigs/`, `genes/contig_search.py`): up to 4 function slots
+  (`fN_source` kegg/pfam/tigrfam/eggnog_og/cazy, `fN_family`), INTERSECTed on `contig_families`
+  (no NOT: removed to keep the sidebar narrow). Ids resolve exactly, then case-insensitively; an
+  unknown id gives 0 results with a notice. Filters: min length, min genes, max gene distance (some
+  window of `max_distance` + 1 genes holds every function; carriers via `rep_families` +
+  `genes_by_rep`). With no filters it lists every contig (`AllContigsData`: count from the
+  manifest, pages in contig order are `contig_id BETWEEN` ranges since contig_id is 1..n).
+  Each row lists the gene numbers carrying each function (page enrich via `genes_by_contig`); CSV
+  adds one column per function. The old `contig_ogs_filter=COG1,COG2` redirects to slots. The KO
+  page and the cluster page's annotations link here (`?f1_source=..&f1_family=..`).
 - Detail pages (`genes/detail.py` queries, views in `genes/views.py`):
   - Gene cluster `/genes/gene/<rep>/`: annotations; members paged from `genes_by_rep`, with contig
     and sample looked up per page; not sortable (would join every member to `contigs`); members
@@ -191,10 +201,10 @@ use `lambda x: ...`). `env/release_build.yml` is a conda env matching the server
 
 ## Next steps
 1. Review `release_build/sample_metadata.yaml` (units marked `# verify`); confirm abundance units.
-2. Run `scripts/bench_queries.py` on the full 3.1.0 release (now includes the detail pages).
-3. Port the remaining pages to DuckDB, each with tests: contigs with function A AND B.
-   Then abundance export jobs and the locked-down SQL page, and the
-   cluster page's per-sample abundance table/plot.
+2. Run `scripts/bench_queries.py` on the full 3.1.0 release (`--only contigs` for the new
+   contigs search; the other parts were run on release 01).
+3. Port the remaining pages to DuckDB, each with tests: abundance export jobs and the
+   locked-down SQL page, and the cluster page's per-sample abundance table/plot.
 4. Deployment: Dockerfile (Python 3.12, `mgc_server.wsgi`), compose without Postgres, release
    mounted read-only, SQLite and exports volumes, gunicorn workers vs DuckDB memory, secrets out
    of `.env_compose`. Recreate user accounts (not migrated).

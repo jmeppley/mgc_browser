@@ -31,7 +31,7 @@ urlpatterns = [
     path("path/<str:pathway>/", views.pathway_detail, name="ko_path_detail"),
 
     # contigs and samples
-    path("contigs/", views.not_ported("Contigs"), name="contigs"),
+    path("contigs/", views.contigs, name="contigs"),
     # ex: /genes/contig/<contig id>/
     path("contig/<str:contig>/", views.contig_detail, name="contig_detail"),
     path("sample/<str:sample>/", views.sample_detail, name="sample_detail"),

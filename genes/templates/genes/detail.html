@@ -26,17 +26,17 @@
                     {% else %}none{% endif %}</dd>
                 {% if rep.eggnog_desc %}<dt>EggNOG description</dt><dd>{{ rep.eggnog_desc }}</dd>{% endif %}
                 {% if rep.eggnog_og %}<dt>EggNOG OG</dt>
-                <dd>{% for og in rep.eggnog_og %}<a href="{% url 'genes:reps' %}?egg_og__iexact={{ og|urlencode }}">{{ og }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+                <dd>{% for og in rep.eggnog_og %}<a href="{% url 'genes:reps' %}?egg_og__iexact={{ og|urlencode }}">{{ og }}</a> <small><a href="{% url 'genes:contigs' %}?f1_source=eggnog_og&amp;f1_family={{ og|urlencode }}" title="Contigs with {{ og }}">contigs</a></small>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
                 {% if rep.kos %}<dt>KEGG KOs</dt>
-                <dd>{% for ko in rep.kos %}<a href="{% url 'genes:ko_detail' ko.ko %}">{{ ko.ko }}</a>{% if ko.symbol %} ({{ ko.symbol }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+                <dd>{% for ko in rep.kos %}<a href="{% url 'genes:ko_detail' ko.ko %}">{{ ko.ko }}</a>{% if ko.symbol %} ({{ ko.symbol }}){% endif %} <small><a href="{% url 'genes:contigs' %}?f1_source=kegg&amp;f1_family={{ ko.ko|urlencode }}" title="Contigs with {{ ko.ko }}">contigs</a></small>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
                 {% if rep.pathways %}<dt>KEGG pathways</dt>
                 <dd>{% for p in rep.pathways %}<a href="{% url 'genes:ko_path_detail' p.pathway %}">{{ p.pathway }}</a> {{ p.name }}{% if not forloop.last %}<br/>{% endif %}{% endfor %}</dd>{% endif %}
                 {% if rep.pfam %}<dt>Pfam</dt>
-                <dd>{% for f in rep.pfam %}<a href="{% url 'genes:reps' %}?pfam__iexact={{ f|urlencode }}">{{ f }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+                <dd>{% for f in rep.pfam %}<a href="{% url 'genes:reps' %}?pfam__iexact={{ f|urlencode }}">{{ f }}</a> <small><a href="{% url 'genes:contigs' %}?f1_source=pfam&amp;f1_family={{ f|urlencode }}" title="Contigs with {{ f }}">contigs</a></small>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
                 {% if rep.tigrfam %}<dt>TIGRFAM</dt>
-                <dd>{% for f in rep.tigrfam %}<a href="{% url 'genes:reps' %}?tigrfam__iexact={{ f|urlencode }}">{{ f }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+                <dd>{% for f in rep.tigrfam %}<a href="{% url 'genes:reps' %}?tigrfam__iexact={{ f|urlencode }}">{{ f }}</a> <small><a href="{% url 'genes:contigs' %}?f1_source=tigrfam&amp;f1_family={{ f|urlencode }}" title="Contigs with {{ f }}">contigs</a></small>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
                 {% if rep.cazy %}<dt>CAZy</dt>
-                <dd>{% for f in rep.cazy %}<a href="{% url 'genes:reps' %}?cazy__iexact={{ f|urlencode }}">{{ f }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+                <dd>{% for f in rep.cazy %}<a href="{% url 'genes:reps' %}?cazy__iexact={{ f|urlencode }}">{{ f }}</a> <small><a href="{% url 'genes:contigs' %}?f1_source=cazy&amp;f1_family={{ f|urlencode }}" title="Contigs with {{ f }}">contigs</a></small>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
                 {% if rep.top_hit %}<dt>Top hit</dt>
                 <dd>{{ rep.top_hit }}<br/><small>{{ rep.top_hit_db }}, {{ rep.top_hit_pct_id|floatformat:1 }}% id, score {{ rep.top_hit_score|floatformat:1 }}</small></dd>{% endif %}
             </dl>
