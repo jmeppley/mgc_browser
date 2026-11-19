@@ -113,6 +113,56 @@ def test_phylum_contains_and_combined_ranks():
                           taxon__tax_class__iexact="Gammaproteobacteria")
 
 
+RANKS_SQL = ["domain", "phylum", "class", '"order"', "family", "genus", "species"]
+
+
+def any_rank(test):
+    """taxa condition: ``test`` (with {c} for the column) holds at some rank."""
+    return "(" + " OR ".join(test.format(c=f"t.{c}") for c in RANKS_SQL) + ")"
+
+
+@pytest.mark.parametrize("rank", ["phylum", "class", "family", "genus"])
+def test_taxon_box_matches_any_rank_exactly(rank):
+    name = duck.scalar(f'SELECT t."{rank}" FROM reps r JOIN taxa t USING (taxon_id) '
+                       f'WHERE t."{rank}" IS NOT NULL GROUP BY 1 ORDER BY count(*) DESC LIMIT 1')
+    found = search_ids(taxon=name.upper())
+    assert found and found == expected(taxa_join(any_rank("lower({c}) = lower(?)")),
+                                       [name] * 7)
+    assert search_ids(**{f"taxon__tax_{rank}__iexact": name}) <= found
+
+
+def test_taxon_box_falls_back_to_contains():
+    # a GTDB-style suffixed name, searched without its suffix
+    genus = duck.scalar("SELECT genus FROM taxa WHERE n_reps > 0 AND regexp_matches(genus, "
+                        "'^[A-Za-z]+_[A-Z]$') ORDER BY genus LIMIT 1")
+    stem = genus.split("_")[0]
+    exact = expected(taxa_join(any_rank("lower({c}) = lower(?)")), [stem] * 7)
+    found = search_ids(taxon=stem)
+    if exact:  # the stem is a taxon of its own: exact match wins
+        assert found == exact
+    else:
+        assert found == expected(taxa_join(any_rank("contains(lower({c}), lower(?))")),
+                                 [stem] * 7)
+        assert expected(taxa_join("t.genus = ?"), [genus]) <= found
+
+
+def test_taxon_box_ands_with_rank_fields_and_unknown_matches_nothing():
+    row = duck.query("SELECT t.phylum, t.class FROM reps r JOIN taxa t USING (taxon_id) "
+                     "WHERE t.class IS NOT NULL GROUP BY ALL ORDER BY count(*) DESC LIMIT 1")[0]
+    assert search_ids(taxon=row["class"], taxon__tax_phylum__iexact=row["phylum"]) == \
+        expected(taxa_join("t.class = ? AND t.phylum = ?"), [row["class"], row["phylum"]])
+    assert build_rep_filter({"taxon": "Nosuchtaxonanywhere"}) is None
+
+
+def test_form_shows_taxon_box_and_only_rank_fields_in_the_url(admin_client):
+    html = admin_client.get(URL).content.decode()
+    assert 'name="taxon"' in html
+    assert re.search(r'<input type="hidden" name="taxon__tax_genus__iexact"', html)
+    html = admin_client.get(URL, {"taxon__tax_genus__iexact": "X"}).content.decode()
+    assert re.search(r'<input type="text" name="taxon__tax_genus__iexact"[^>]*value="X"', html)
+    assert re.search(r'<input type="hidden" name="taxon__tax_class__iexact"', html)
+
+
 def test_many_taxon_ranges_use_taxon_join(monkeypatch):
     monkeypatch.setattr("genes.rep_search.MAX_RANGES", 0)
     assert search_ids(taxon__tax_domain__iexact="Bacteria") == \

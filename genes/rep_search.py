@@ -12,7 +12,12 @@ How each filter uses the release layout (see CLAUDE.md, "Serving layout"):
 
 - Function families: ``rep_families`` is sorted by family, so an exact match
   on the stored id reads only the row groups holding that family.
-- Taxon ranks: matched on the small ``taxa`` table first. A taxon's reps are a
+- Taxon: one box (``taxon``) matches a name at any rank: exactly (ignoring
+  case) if some taxon has that name, else as a substring (GTDB names carry
+  suffixes, e.g. "Prochlorococcus" -> "Prochlorococcus_A"). The old per-rank
+  fields (``taxon__tax_<rank>__iexact|icontains``, used by lineage links) still
+  work and are shown only when a URL sets them. All are matched on the small
+  ``taxa`` table first. A taxon's reps are a
   contiguous rep_id range (``rep_id_min``..``rep_id_max``) and ``reps`` is
   sorted by rep_id, so a few ``BETWEEN`` ranges skip most of the file.
 - KEGG pathway: the reps with any of the pathway's KOs (``kegg_ko_pathway``),
@@ -74,6 +79,9 @@ class RepSearchForm(forms.Form):
     tigrfam__iexact = forms.CharField(label="TIGRFAM", required=False)
     cazy__iexact = forms.CharField(label="CAZy", required=False)
     kegg_pathway__iexact = forms.CharField(label="KEGG pathway", required=False)
+    taxon = forms.CharField(
+        label="Taxon (any rank)", required=False,
+        help_text="An exact name at any rank, else names containing it.")
 
     min_samples = forms.IntegerField(label="Min. samples", required=False, min_value=0)
     min_mean_abundance = forms.FloatField(label="Min. mean abundance", required=False,
@@ -83,11 +91,14 @@ class RepSearchForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Taxon ranks: an exact field (shown) and a "contains" field (accepted
-        # from URLs like the old page's, not shown to keep the form short).
+        # Taxon ranks: an exact and a "contains" field per rank, accepted from
+        # URLs (lineage links, the old page). The "taxon" box replaces them in
+        # the form; an exact rank field is shown only when the URL sets it.
         for rank in RANKS:
-            self.fields[taxon_field(rank, "iexact")] = forms.CharField(
-                label=rank.capitalize(), required=False)
+            name = taxon_field(rank, "iexact")
+            self.fields[name] = forms.CharField(
+                label=rank.capitalize(), required=False,
+                widget=forms.TextInput if self.data.get(name) else forms.HiddenInput)
             self.fields[taxon_field(rank, "icontains")] = forms.CharField(
                 label=f"{rank.capitalize()} contains", required=False,
                 widget=forms.HiddenInput)
@@ -97,7 +108,8 @@ class RepSearchForm(forms.Form):
             Submit("submit", "Apply Filter"),
             Div(*FAMILY_FILTERS, "kegg_pathway__iexact", "egg_desc__icontains",
                 css_class="field_row"),
-            Div(*[taxon_field(r, "iexact") for r in reversed(RANKS)], css_class="field_row"),
+            Div("taxon", *[taxon_field(r, "iexact") for r in reversed(RANKS)],
+                css_class="field_row"),
             Div(*ABUNDANCE_FILTERS, css_class="field_row"),
             *[taxon_field(r, "icontains") for r in RANKS],
         )
@@ -142,17 +154,31 @@ def family_condition(source: str, family: str) -> tuple[str, list]:
             "WHERE family = ? AND source = ?)", [family, source])
 
 
+ANY_RANK = "any"
+
+
 def taxa_where(rank_filters: list[tuple[str, str, str]]) -> tuple[str, list]:
-    """SQL condition on ``taxa`` for (rank, lookup, value) filters, all ANDed."""
+    """SQL condition on ``taxa`` for (rank, lookup, value) filters, all ANDed.
+    Rank ``ANY_RANK`` matches the value at any rank."""
     conditions, params = [], []
     for rank, lookup, value in rank_filters:
-        column = f'"{rank}"'  # rank comes from RANKS, never from the request
+        # ranks come from RANKS, never from the request
+        columns = [f'"{r}"' for r in (RANKS if rank == ANY_RANK else [rank])]
         if lookup == "iexact":
-            conditions.append(f"lower({column}) = lower(?)")
+            terms = [f"lower({c}) = lower(?)" for c in columns]
         else:
-            conditions.append(f"contains(lower({column}), lower(?))")
-        params.append(value)
+            terms = [f"contains(lower({c}), lower(?))" for c in columns]
+        conditions.append(f"({' OR '.join(terms)})")
+        params += [value] * len(columns)
     return " AND ".join(conditions), params
+
+
+def any_rank_filter(value: str) -> tuple[str, str, str]:
+    """The ``taxon`` box: an exact name at any rank if some taxon (with reps)
+    has it, else names containing it."""
+    where, params = taxa_where([(ANY_RANK, "iexact", value)])
+    exact = duck.scalar(f"SELECT 1 FROM taxa WHERE n_reps > 0 AND {where} LIMIT 1", params)
+    return ANY_RANK, "iexact" if exact else "icontains", value
 
 
 def taxon_ranges(rank_filters: list[tuple[str, str, str]]) -> list[tuple[int, int]]:
@@ -209,6 +235,8 @@ def build_rep_filter(cleaned: dict[str, Any]) -> tuple[str, list] | None:
     rank_filters = [(rank, lookup, cleaned[taxon_field(rank, lookup)])
                     for rank in RANKS for lookup in ("iexact", "icontains")
                     if cleaned.get(taxon_field(rank, lookup))]
+    if cleaned.get("taxon"):
+        rank_filters.append(any_rank_filter(cleaned["taxon"]))
     if rank_filters:
         taxon = taxon_condition(rank_filters)
         if taxon is None:

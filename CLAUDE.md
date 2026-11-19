@@ -156,7 +156,10 @@ use `lambda x: ...`). `env/release_build.yml` is a conda env matching the server
 - Reps search (`/genes/reps/`, `genes/rep_search.py`): form fields keep the old GET names
   (`egg_og__iexact`, `kegg_ko_set__ko__iexact`, `taxon__tax_<rank>__iexact|icontains`, …) plus
   Pfam/TIGRFAM/CAZy and abundance minimums. Families match exactly on `rep_families` (Pfam falls
-  back to case-insensitive); taxon filters become rep_id BETWEEN ranges from `taxa`. Empty params
+  back to case-insensitive); taxon filters become rep_id BETWEEN ranges from `taxa`. One `taxon`
+  box matches a name at any rank (exactly, ignoring case; if no taxon has the name, as a substring,
+  since GTDB names carry suffixes like `_A`). The per-rank fields stay for URLs (lineage links) and
+  appear in the form only when set. Empty params
   are stripped by a redirect. CSV download up to 100k rows (`views.CSV_EXPORT_LIMIT`).
 - Samples list (`/genes/samples/`, `genes/sample_list.py`): filters (cruise, depth group, size
   fraction, date and depth ranges, time-series flag: default only samples in the time series,
@@ -201,8 +204,10 @@ use `lambda x: ...`). `env/release_build.yml` is a conda env matching the server
 
 ## Next steps
 1. Review `release_build/sample_metadata.yaml` (units marked `# verify`); confirm abundance units.
-2. Run `scripts/bench_queries.py` on the full 3.1.0 release (`--only contigs` for the new
-   contigs search; the other parts were run on release 01).
+2. Speed up the contigs search's gene-distance filter: on the full release a page with it takes
+   ~3.4 s (KO pair) to ~5 s (ABC_tran AND BPD_transp_1), because the carriers query runs twice
+   (count and page). First step: run it once per request and reuse the contig ids; see
+   `.for.claude/build_full_01.D.bench.out`. Everything else benchmarks fine on release 01.
 3. Port the remaining pages to DuckDB, each with tests: abundance export jobs and the
    locked-down SQL page, and the cluster page's per-sample abundance table/plot.
 4. Deployment: Dockerfile (Python 3.12, `mgc_server.wsgi`), compose without Postgres, release

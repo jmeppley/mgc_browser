@@ -4,7 +4,7 @@ body {
 .div_form {
   background-color: grey;
   padding-left: 5px;
-  padding-rigth: 5px;
+  padding-right: 5px;
 }
 .column-with-scroll {
     height: calc(100vh - 80px); /* Full height minus navbar and padding */
@@ -66,6 +66,10 @@ body {
 .div_form input[type="number"] {
     width: 60%;
 }
+.div_form input[type="text"] {
+    width: 100%;               /* fit inside the grey box's padding */
+    box-sizing: border-box;
+}
 .filter_group {
     margin-top: 12px;
 }
@@ -107,7 +111,6 @@ td.nowrap {
     align-items: center;
     gap: 4px;
     margin: 4px 0;
-    padding-right: 6px;        /* keep the id box off the grey box's edge */
 }
 .function_slot .form-group {
     margin-bottom: 0;
