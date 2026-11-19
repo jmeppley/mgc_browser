@@ -135,3 +135,11 @@ td.nowrap {
 .function_slot select {
     width: auto;
 }
+
+/* info icon in a field label: its title is the explanation */
+.info_icon {
+    color: white;
+    font-size: 11px;
+    cursor: help;
+    top: 2px;
+}

@@ -60,5 +60,14 @@
 		</div>
 </div>
 
+<script>
+// Info icons in form labels (rep_search.info_label): show their explanation on
+// hover or keyboard focus after a short pause (the browser's own title tooltip
+// waits about a second, and that can't be changed).
+$(function () {
+    $(".info_icon").tooltip({placement: "right", container: "body", trigger: "hover focus",
+                             animation: false, delay: {show: 300, hide: 0}});
+});
+</script>
 </body>
 </html>

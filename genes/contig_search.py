@@ -26,7 +26,7 @@ from django_tables2.utils import OrderBy
 
 from . import duck
 from .duck_table import DuckTableData
-from .rep_search import clean_family
+from .rep_search import clean_family, info_label
 
 N_SLOTS = 4
 
@@ -91,8 +91,10 @@ class ContigSearchForm(forms.Form):
     min_length = forms.IntegerField(label="Min. length (bp)", required=False, min_value=0)
     min_genes = forms.IntegerField(label="Min. genes", required=False, min_value=0)
     max_distance = forms.IntegerField(
-        label="Max. gene distance", required=False, min_value=0,
-        help_text="The required functions lie within this many genes of each other.")
+        label=info_label("Max. gene distance",
+                         "With two or more functions: all of them lie within this many genes "
+                         "of each other (0 = on the same gene)."),
+        required=False, min_value=0)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

@@ -213,6 +213,8 @@ def test_blank_page_lists_every_contig(admin_client):
     assert count_shown(html) == duck.scalar("SELECT count(*) FROM contigs")
     assert contig_links(html) == all_contigs()
     assert "Matching genes" not in html
+    assert re.search(r'Max. gene distance <span class="glyphicon glyphicon-info-sign info_icon"[^>]*'
+                     r'title="With two or more functions', html)
     assert "Matching genes" in html_of(admin_client.get(URL, params(("pfam", "ACT"))))
 
 

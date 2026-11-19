@@ -32,6 +32,7 @@ from typing import Any
 from crispy_forms.helper import FormHelper
 from crispy_forms.layout import Div, Layout, Submit
 from django import forms
+from django.utils.html import format_html
 
 from . import duck
 from .duck_table import DuckTableData
@@ -65,6 +66,13 @@ ABUNDANCE_FILTERS = {
 }
 
 
+def info_label(label: str, explanation: str) -> str:
+    """A field label with an info icon whose tooltip gives the explanation
+    (instead of help text under the field, which is hard to read on grey)."""
+    return format_html('{} <span class="glyphicon glyphicon-info-sign info_icon" tabindex="0" '
+                       'title="{}" aria-label="{}"></span>', label, explanation, explanation)
+
+
 def taxon_field(rank: str, lookup: str) -> str:
     return f"taxon__tax_{rank}__{lookup}"
 
@@ -80,8 +88,11 @@ class RepSearchForm(forms.Form):
     cazy__iexact = forms.CharField(label="CAZy", required=False)
     kegg_pathway__iexact = forms.CharField(label="KEGG pathway", required=False)
     taxon = forms.CharField(
-        label="Taxon (any rank)", required=False,
-        help_text="An exact name at any rank, else names containing it.")
+        label=info_label("Taxon (any rank)",
+                         "A taxon name at any rank, ignoring case. If no taxon has exactly "
+                         "this name, matches names containing it (e.g. GTDB's suffixed "
+                         "names like Prochlorococcus_A)."),
+        required=False)
 
     min_samples = forms.IntegerField(label="Min. samples", required=False, min_value=0)
     min_mean_abundance = forms.FloatField(label="Min. mean abundance", required=False,

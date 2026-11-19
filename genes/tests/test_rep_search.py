@@ -157,6 +157,9 @@ def test_taxon_box_ands_with_rank_fields_and_unknown_matches_nothing():
 def test_form_shows_taxon_box_and_only_rank_fields_in_the_url(admin_client):
     html = admin_client.get(URL).content.decode()
     assert 'name="taxon"' in html
+    assert re.search(r'Taxon \(any rank\) <span class="glyphicon glyphicon-info-sign info_icon" '
+                     r'tabindex="0" title="A taxon name at any rank', html)
+    assert "help" not in re.search(r'name="taxon".*?</div>\s*</div>', html, re.S).group(0)
     assert re.search(r'<input type="hidden" name="taxon__tax_genus__iexact"', html)
     html = admin_client.get(URL, {"taxon__tax_genus__iexact": "X"}).content.decode()
     assert re.search(r'<input type="text" name="taxon__tax_genus__iexact"[^>]*value="X"', html)
