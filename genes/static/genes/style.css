@@ -107,6 +107,7 @@ td.nowrap {
     align-items: center;
     gap: 4px;
     margin: 4px 0;
+    padding-right: 6px;        /* keep the id box off the grey box's edge */
 }
 .function_slot .form-group {
     margin-bottom: 0;
