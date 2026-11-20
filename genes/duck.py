@@ -75,11 +75,14 @@ def table_names() -> list[str]:
 def _open() -> duckdb.DuckDBPyConnection:
     """Open an in-memory connection with one view per release table."""
     config = {"threads": int(settings.DUCKDB_THREADS),
-              "memory_limit": str(settings.DUCKDB_MEMORY_LIMIT),
-              "parquet_metadata_cache": True}
+              "memory_limit": str(settings.DUCKDB_MEMORY_LIMIT)}
     if getattr(settings, "DUCKDB_TEMP_DIR", ""):
         config["temp_directory"] = str(settings.DUCKDB_TEMP_DIR)
     con = duckdb.connect(":memory:", config=config)
+    # SET after connecting, not in config: conda-forge's DuckDB 1.5 rejects
+    # parquet_metadata_cache at connect time unless it can autoload the
+    # (built-in) parquet extension, which needs internet access.
+    con.execute("SET GLOBAL parquet_metadata_cache = true")
     base = release_dir().rstrip("/")
     for table in table_names():
         path = f"{base}/{table}.parquet".replace("'", "''")
