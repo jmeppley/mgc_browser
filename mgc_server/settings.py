@@ -16,6 +16,8 @@ Docker deployment differ only by environment variables:
   DUCKDB_THREADS         threads per DuckDB connection (one per process; default 4)
   DUCKDB_MEMORY_LIMIT    memory limit per DuckDB connection (default 4GB)
   DUCKDB_QUERY_TIMEOUT   seconds before a query is interrupted (default 60)
+  DUCKDB_TEMP_DIR        where DuckDB spills large sorts/joins (default: DuckDB's own,
+                         ./.tmp; the container sets a writable volume path)
 
 The scientific data is read-only and comes from the release through
 genes/duck.py; the Django database holds only the app's own tables.
@@ -56,6 +58,7 @@ CATALOG_NAME = os.environ.get("CATALOG_NAME", "ALOHA")
 DUCKDB_THREADS = int(os.environ.get("DUCKDB_THREADS", "4"))
 DUCKDB_MEMORY_LIMIT = os.environ.get("DUCKDB_MEMORY_LIMIT", "4GB")
 DUCKDB_QUERY_TIMEOUT = float(os.environ.get("DUCKDB_QUERY_TIMEOUT", "60"))
+DUCKDB_TEMP_DIR = os.environ.get("DUCKDB_TEMP_DIR", "")
 
 LOGGING = {
     "version": 1,

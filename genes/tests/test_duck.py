@@ -63,3 +63,13 @@ def test_parquet_metadata_is_cached():
     assert duck.scalar("SELECT current_setting('parquet_metadata_cache')") is True
     duck.scalar("SELECT count(*) FROM abundance_by_sample WHERE sample_id = 1")
     assert duck.cache_memory() > 0
+
+
+def test_temp_directory_comes_from_settings(settings, tmp_path):
+    settings.DUCKDB_TEMP_DIR = str(tmp_path / "spill")
+    duck.reset()
+    try:
+        assert duck.scalar("SELECT current_setting('temp_directory')") == str(tmp_path / "spill")
+    finally:
+        settings.DUCKDB_TEMP_DIR = ""
+        duck.reset()

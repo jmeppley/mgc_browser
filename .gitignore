@@ -16,3 +16,7 @@ db.sqlite3
 
 # files shared with Claude for review (not for git)
 .for.claude/
+
+# secrets and deployment settings (template: env/deploy.env.example)
+.env
+.env_compose

@@ -198,6 +198,15 @@ use `lambda x: ...`). `env/release_build.yml` is a conda env matching the server
   - `{% load mgc %}` gives the `sig` filter (significant figures).
 - `scripts/bench_queries.py <release>` times the page queries against a release; run it on the full
   release after changing query code.
+- Deployment (`docs/deploy_duckdb.md`): `Dockerfile` (python 3.12-slim, collectstatic at build,
+  non-root, health check on `<prefix>/genes/`), `docker/entrypoint.sh` (migrate, then gunicorn
+  gthread; workers/threads/timeout from env), `docker-compose.yaml` (project `mgc-duck`, one
+  service, 127.0.0.1:8001, release mounted read-only at `/release`, volume `mgc_duck_data` at
+  `/data` for SQLite and DuckDB spill space `DUCKDB_TEMP_DIR`). It runs alongside the PostgreSQL
+  site (`genes_db`/`genes_web`, port 8000) from a `git worktree` of this branch. Settings come
+  from an untracked `.env` (template `env/deploy.env.example`; `.env`/`.env_compose` are no
+  longer tracked). `manage.py import_users users.json` copies accounts (password hashes
+  included) from the old site's `dumpdata auth.user`.
 - Dev env: `conda env create -f env/web.yml` → `mgc-web`. Run: `DJANGO_DEBUG=true python manage.py
   migrate`, `createsuperuser`, `runserver`. Tests: `pytest` (builds a fresh release from
   `test/test_data` once per session; set `MGC_TEST_RELEASE=<folder>` to reuse one).
@@ -210,6 +219,6 @@ use `lambda x: ...`). `env/release_build.yml` is a conda env matching the server
    `.for.claude/build_full_01.D.bench.out`. Everything else benchmarks fine on release 01.
 3. Port the remaining pages to DuckDB, each with tests: abundance export jobs and the
    locked-down SQL page, and the cluster page's per-sample abundance table/plot.
-4. Deployment: Dockerfile (Python 3.12, `mgc_server.wsgi`), compose without Postgres, release
-   mounted read-only, SQLite and exports volumes, gunicorn workers vs DuckDB memory, secrets out
-   of `.env_compose`. Recreate user accounts (not migrated).
+4. Deployment: done for side-by-side comparison (see `docs/deploy_duckdb.md`). Later: an exports
+   volume path for the abundance export jobs, and switching the public URL over from the
+   PostgreSQL site.

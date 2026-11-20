@@ -77,6 +77,8 @@ def _open() -> duckdb.DuckDBPyConnection:
     config = {"threads": int(settings.DUCKDB_THREADS),
               "memory_limit": str(settings.DUCKDB_MEMORY_LIMIT),
               "parquet_metadata_cache": True}
+    if getattr(settings, "DUCKDB_TEMP_DIR", ""):
+        config["temp_directory"] = str(settings.DUCKDB_TEMP_DIR)
     con = duckdb.connect(":memory:", config=config)
     base = release_dir().rstrip("/")
     for table in table_names():
