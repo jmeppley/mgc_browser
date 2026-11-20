@@ -8,7 +8,11 @@ name: mgc-duck
 
 services:
   web:
-    build: .
+    build:
+      context: .
+      # Build steps use the host's network (and DNS): on some servers the
+      # default build network can't resolve names, so pip install fails.
+      network: host
     image: mgc-duck-web
     container_name: mgc_duck_web
     restart: unless-stopped
