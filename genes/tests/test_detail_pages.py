@@ -55,9 +55,9 @@ def test_unknown_ids_are_404(admin_client, name):
     assert admin_client.get(reverse(f"genes:{name}", args=["no_such_id"])).status_code == 404
 
 
-def test_detail_pages_need_login(client, big_rep):
+def test_detail_pages_are_public(client, big_rep):
     response = client.get(reverse("genes:rep_detail", args=[big_rep["rep"]]))
-    assert response.status_code == 302
+    assert response.status_code == 200
 
 
 # --- gene cluster ---------------------------------------------------------------

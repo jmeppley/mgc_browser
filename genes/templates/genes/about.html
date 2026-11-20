@@ -2,6 +2,8 @@
 
 {% block title %}{{ catalog_name }} {{ catalog_version }} Catalog: About {% endblock %}
 
+{% block robots %}index, nofollow{% endblock %}
+
 {% block content %}
 <h1> {{ catalog_name }} {{ catalog_version }} Gene Catalog</h1>
 <p>Data release {{ catalog_version_full }}</p>
@@ -14,7 +16,7 @@
 
 <h3> Contact us: </h3>
 
-For login credentials or sequence data requests, please contact jmeppley (at)
+For sequence data requests or questions, please contact jmeppley (at)
 hawaii (dot) edu.
 
 {% endblock %}

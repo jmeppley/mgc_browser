@@ -15,9 +15,24 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
+from django.http import HttpResponse
 from django.urls import include, path
+
+
+def robots_txt(request):
+    """Keep crawlers to the home page: the list pages' sort and page links are endless.
+
+    Crawlers only read /robots.txt at the host's root, so this works when the app
+    is served there; under a URL prefix the host's own robots.txt needs these lines
+    (the pages' <meta name="robots"> tags apply either way).
+    """
+    prefix = request.META.get("SCRIPT_NAME", "").rstrip("/")
+    return HttpResponse(f"User-agent: *\nAllow: {prefix}/genes/$\nDisallow: {prefix}/\n",
+                        content_type="text/plain")
+
 
 urlpatterns = [
     path("genes/", include("genes.urls")),
     path("admin/", admin.site.urls),
+    path("robots.txt", robots_txt),
 ]

@@ -5,6 +5,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    {# Crawlers: the list pages have endless sort/page links over millions of rows. #}
+    <meta name="robots" content="{% block robots %}noindex, nofollow{% endblock %}">
     <title>{% block title %}{{ catalog_name }} {{ catalog_version }}{% endblock %}</title>
     <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css" />
     <link rel="stylesheet" href="{% static 'genes/style.css' %}">
@@ -39,14 +41,14 @@
             </ul>
             <ul class="nav navbar-nav navbar-right">
                 <li>
-                  {% if request.user.is_anonymous %}
-                  <a href="{% url 'genes:login' %}?next={% url 'genes:about' %}">Login</a>
-                  {% else %}
+                  {% if request.user.is_authenticated %}
                      <form method="post" action="{% url 'genes:logout' %}" style="display: inline;">
                         {% csrf_token %}
                         <input type="hidden" name="next" value="{% url 'genes:about' %}">
                         <button type="submit" class="btn navbar-btn">Logout {{ request.user.username }}</button>
                     </form>
+                  {% elif require_login %}
+                  <a href="{% url 'genes:login' %}?next={% url 'genes:about' %}">Login</a>
                   {% endif %}
                 </li>
             </ul>

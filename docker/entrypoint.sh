@@ -8,6 +8,18 @@
 set -e
 
 mkdir -p "$(dirname "$DJANGO_SQLITE_PATH")" "${DUCKDB_TEMP_DIR:-/data/duckdb_tmp}"
+
+# No DJANGO_SECRET_KEY given (e.g. a local `docker run`): make one on first start
+# and keep it in the data volume, so sessions survive restarts.
+if [ -z "$DJANGO_SECRET_KEY" ]; then
+    key_file="$(dirname "$DJANGO_SQLITE_PATH")/secret_key"
+    if [ ! -s "$key_file" ]; then
+        (umask 077; python -c "import secrets; print(secrets.token_urlsafe(50))" > "$key_file")
+    fi
+    DJANGO_SECRET_KEY="$(cat "$key_file")"
+    export DJANGO_SECRET_KEY
+fi
+
 python manage.py migrate --noinput
 
 exec gunicorn mgc_server.wsgi \

@@ -1,46 +1,41 @@
-# Deploying the DuckDB version
+# Deploying the public site
 
-The DuckDB version runs as its own Docker Compose project (`mgc-duck`) next to
-the PostgreSQL site, which keeps running from its own checkout:
+The site runs as one Docker Compose project (`mgc-duck`) with one container,
+`mgc_duck_web`. There is no database server: DuckDB reads the scientific data from
+the release folder, which is mounted read-only. The app's own small database (admin
+accounts, sessions) is SQLite at `/data/db.sqlite3` in the volume `mgc_duck_data`.
 
-| | PostgreSQL site (main) | DuckDB site (duckdb) |
-|---|---|---|
-| Containers | `genes_db`, `genes_web` | `mgc_duck_web` |
-| Host port | 127.0.0.1:8000 | 127.0.0.1:`MGC_DUCK_PORT` (default 8001; 8002 on glutamate, where 8001 is taken) |
-| URL prefix | (as configured) | `/services/mgc-duck` |
-| Data | Postgres volume | release folder (read-only) + volume `mgc_duck_data` |
+The pages are public: nobody needs an account to browse. Only the Django admin
+(`<prefix>/admin/`) needs a login. To make every page require one, for example for
+a copy holding unpublished data, set `MGC_REQUIRE_LOGIN=true` in `.env`.
 
-There is no database container: the scientific data is read from the release
-folder by DuckDB, and the app's own tables (users, sessions) are in SQLite at
-`/data/db.sqlite3` inside the `mgc_duck_data` volume.
-
-## 1. Check out the duckdb branch next to the old site
-
-From the existing checkout (the one the PostgreSQL site runs from):
+## 1. Check out the code
 
 ```bash
-git fetch
-git worktree add ../mgc_browser_duck duckdb
-cd ../mgc_browser_duck
+git clone git@github.com:jmeppley/mgc_browser.git mgc_browser_duck
+cd mgc_browser_duck
+git checkout duckdb
 ```
-
-The old checkout, its `docker-compose.yaml` and its `.env_compose` are untouched.
 
 ## 2. Settings
 
 ```bash
 cp env/deploy.env.example .env
-python3 -c "import secrets; print(secrets.token_urlsafe(50))"   # paste as DJANGO_SECRET_KEY
 ```
 
 Edit `.env`:
 
-- `DJANGO_SECRET_KEY`: the value printed above.
 - `MGC_RELEASE_HOST_DIR`: the release folder on the server, the one with
-  `manifest.json` and the `*.parquet` files.
+  `manifest.json` and the `*.parquet` files. The container runs as uid 1000, so
+  the folder must be readable by that user (world-readable is fine).
 - `DJANGO_ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`: the public host name.
   Keep `localhost,127.0.0.1` in `DJANGO_ALLOWED_HOSTS` for the health check.
-- `URL_PREFIX`: the path the reverse proxy will forward (step 5).
+  `CSRF_TRUSTED_ORIGINS` (`https://<host>`) is needed for the admin login form.
+- `URL_PREFIX`: the path the reverse proxy forwards (step 5).
+- `MGC_DUCK_PORT`: the host port, bound to 127.0.0.1 only (8002 on glutamate).
+
+`DJANGO_SECRET_KEY` can stay empty: the container then makes one on first start
+and keeps it in the `mgc_duck_data` volume.
 
 `.env` is ignored by git. The defaults fit about 16 GB: 2 gunicorn workers × 4
 threads, each worker with a DuckDB connection limited to 6 GB.
@@ -54,7 +49,8 @@ docker compose logs -f web
 ```
 
 The build runs on the host's network, because on glutamate the default build
-network can't resolve host names, so `pip install` failed.
+network can't resolve host names, so `pip install` failed. The running container
+needs no internet access.
 
 DuckDB is installed from conda-forge, version `DUCKDB_VERSION` (default 1.5.3).
 glutamate's CPU (Xeon E7 v2) lacks AVX2. PyPI's DuckDB wheels, and conda-forge's 2.0
@@ -67,47 +63,42 @@ starts gunicorn. The health check loads `<prefix>/genes/`, which also confirms t
 release is mounted. A quick test from the server:
 
 ```bash
-curl -sI http://127.0.0.1:8001/services/mgc-duck/genes/ | head -1
+curl -sI http://127.0.0.1:8002/services/mgc-duck/genes/ | head -1
 ```
 
-## 4. Copy the user accounts from the PostgreSQL site
-
-Export the users from the old site's container, using its own settings module:
-
-```bash
-docker exec genes_web python manage.py dumpdata auth.user --indent 1 \
-    --settings mgc_server.settings_docker > users.json
-```
-
-Import them into the new site. The command copies password hashes, so everyone
-keeps their password. It also keeps names, email, staff and superuser flags, and
-dates. Groups and per-user permissions are skipped.
-
-```bash
-docker cp users.json mgc_duck_web:/data/users.json
-docker compose exec web python manage.py import_users /data/users.json
-docker compose exec web rm /data/users.json
-rm users.json
-```
-
-`users.json` contains password hashes, so delete it afterwards, as above. Run
-the import again at any time: existing usernames are updated, not duplicated. To
-add an account by hand instead:
+## 4. Admin account
 
 ```bash
 docker compose exec web python manage.py createsuperuser
 ```
 
+Log in at `<prefix>/admin/`. Accounts from another Django site can be copied with
+`manage.py import_users users.json`, which reads `manage.py dumpdata auth.user`
+output, password hashes included.
+
 ## 5. Reverse proxy
 
-Forward the new prefix to port 8001 and keep the path. The app expects to see
-the prefix and strips it itself.
+Forward the prefix to the host port and keep the path: the app expects to see the
+prefix and strips it itself.
+
+JupyterHub (its proxy serves `/services/<name>/` for an external service, path
+kept, and adds no login of its own). In `jupyterhub_config.py`:
+
+```python
+c.JupyterHub.services = [
+    # ... existing services ...
+    {"name": "mgc-duck", "url": "http://127.0.0.1:8002"},
+]
+```
+
+Then restart JupyterHub. The service name has to match the prefix
+(`/services/mgc-duck`).
 
 nginx:
 
 ```nginx
 location /services/mgc-duck/ {
-    proxy_pass http://127.0.0.1:8001;
+    proxy_pass http://127.0.0.1:8002;
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
@@ -118,20 +109,32 @@ location /services/mgc-duck/ {
 Apache:
 
 ```apache
-ProxyPass        /services/mgc-duck/ http://127.0.0.1:8001/services/mgc-duck/ timeout=130
-ProxyPassReverse /services/mgc-duck/ http://127.0.0.1:8001/services/mgc-duck/
+ProxyPass        /services/mgc-duck/ http://127.0.0.1:8002/services/mgc-duck/ timeout=130
+ProxyPassReverse /services/mgc-duck/ http://127.0.0.1:8002/services/mgc-duck/
 ProxyPreserveHost On
 ```
 
-The 130 s read timeout is above gunicorn's 120 s and DuckDB's 60 s query limit,
-so slow queries get the app's "took too long" page instead of a proxy error.
+With nginx or Apache, the 130 s read timeout is above gunicorn's 120 s and DuckDB's
+60 s query limit, so slow queries get the app's "took too long" page instead of a
+proxy error.
+
+## Crawlers
+
+The list pages have sort and page links over millions of rows, so a search-engine
+crawler following them would never finish, and every request is a real query.
+Every page carries `<meta name="robots" content="noindex, nofollow">`. The home
+page is `index, nofollow`, so it can show up in search results. The app also serves
+a `robots.txt` that allows only the home page. Crawlers read `robots.txt` only at
+the host's root, though, so under a prefix it applies only if the host's own
+`robots.txt` has the same lines (see `<prefix>/robots.txt`). The meta tags apply
+either way.
 
 ## Updating
 
-- **New code:** `git pull` in the worktree, then `docker compose up -d --build`.
+- **New code:** `git pull`, then `docker compose up -d --build`.
 - **New release:** change `MGC_RELEASE_HOST_DIR` in `.env`, then run
-  `docker compose up -d`. This recreates the container; users and sessions are
-  kept in the volume.
+  `docker compose up -d`. This recreates the container; the admin accounts and the
+  secret key are kept in the volume.
 - **Benchmarks against the mounted release:**
 
   ```bash
@@ -143,11 +146,8 @@ so slow queries get the app's "took too long" page instead of a proxy error.
 - **Memory:** `MGC_DUCK_MEM_LIMIT` caps the container. Keep
   `GUNICORN_WORKERS × DUCKDB_MEMORY_LIMIT` plus 1–2 GB under it. Large sorts
   spill to `/data/duckdb_tmp` instead of failing.
-- **Back up** the `mgc_duck_data` volume for users and sessions. Everything else
-  is rebuilt from git and the release.
-- **Secrets:** `.env` and `.env_compose` used to be tracked in git, and the old
-  site's settings file has a hard-coded secret key. Both are still in git
-  history, so consider changing the PostgreSQL passwords and that key.
-- **If `duckdb` is merged into `main`:** pulling the merge on the old site's
-  checkout deletes its `.env_compose`, because this branch untracks it. Copy the
-  file aside first.
+- **Back up** the `mgc_duck_data` volume for the admin accounts. Everything else is
+  rebuilt from git and the release.
+- **Secrets:** `.env` and `.env_compose` used to be tracked in git (on `main`), and
+  an old settings file has a hard-coded secret key. They are still in git history,
+  so don't reuse those passwords or that key.

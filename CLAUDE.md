@@ -205,11 +205,16 @@ for building releases on a newer machine
   non-root, health check on `<prefix>/genes/`), `docker/entrypoint.sh` (migrate, then gunicorn
   gthread; workers/threads/timeout from env), `docker-compose.yaml` (project `mgc-duck`, one
   service, builds on the host network (glutamate's build network has no DNS), 127.0.0.1:`MGC_DUCK_PORT`, release mounted read-only at `/release`, volume `mgc_duck_data` at
-  `/data` for SQLite and DuckDB spill space `DUCKDB_TEMP_DIR`). It runs alongside the PostgreSQL
-  site (`genes_db`/`genes_web`, port 8000) from a `git worktree` of this branch. Settings come
-  from an untracked `.env` (template `env/deploy.env.example`; `.env`/`.env_compose` are no
-  longer tracked). `manage.py import_users users.json` copies accounts (password hashes
-  included) from the old site's `dumpdata auth.user`.
+  `/data` for SQLite and DuckDB spill space `DUCKDB_TEMP_DIR`). On glutamate it runs on port 8002
+  behind JupyterHub's proxy (`/services/mgc-duck`). Settings come from an untracked `.env` (template
+  `env/deploy.env.example`). The entrypoint generates `DJANGO_SECRET_KEY` into `/data` if unset, so a
+  plain `docker run` with the release mounted works. `manage.py import_users users.json` copies
+  accounts (password hashes included) from another site's `dumpdata auth.user`.
+- Access: the data is public, so pages need no login (`MGC_REQUIRE_LOGIN=true` adds Django's
+  `LoginRequiredMiddleware` back); only the admin needs one. Downloads of big datasets may need a
+  login later (per view). Crawlers: every page has `<meta name="robots" content="noindex, nofollow">`
+  (home page `index, nofollow`) and the app serves a `robots.txt`, because the list pages' sort/page
+  links are endless.
 - Dev env: `conda env create -f env/web.yml` → `mgc-web`. Run: `DJANGO_DEBUG=true python manage.py
   migrate`, `createsuperuser`, `runserver`. Tests: `pytest` (builds a fresh release from
   `test/test_data` once per session; set `MGC_TEST_RELEASE=<folder>` to reuse one).
@@ -222,6 +227,6 @@ for building releases on a newer machine
    `.for.claude/build_full_01.D.bench.out`. Everything else benchmarks fine on release 01.
 3. Port the remaining pages to DuckDB, each with tests: abundance export jobs and the
    locked-down SQL page, and the cluster page's per-sample abundance table/plot.
-4. Deployment: done for side-by-side comparison (see `docs/deploy_duckdb.md`). Later: an exports
-   volume path for the abundance export jobs, and switching the public URL over from the
-   PostgreSQL site.
+4. Deployment: running on glutamate (see `docs/deploy_duckdb.md`); the JupyterHub proxy route and
+   public switch-over are next. Later: an exports volume path for the abundance export jobs, and a
+   pre-built image plus `docs/run_locally.md` so others can run it on their own copy of the data.

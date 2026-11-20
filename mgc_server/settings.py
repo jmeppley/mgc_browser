@@ -7,7 +7,10 @@ Docker deployment differ only by environment variables:
                          (default: test/test_release in the repo)
   CATALOG_NAME           name shown before the release version (default "ALOHA")
   DJANGO_DEBUG           "true"/"false" (default false)
-  DJANGO_SECRET_KEY      required when DJANGO_DEBUG is false
+  DJANGO_SECRET_KEY      required when DJANGO_DEBUG is false (the Docker entrypoint
+                         generates one in /data if it isn't set)
+  MGC_REQUIRE_LOGIN      "true" to require a login for every page (default false:
+                         the data is public; only the admin needs a login)
   DJANGO_ALLOWED_HOSTS   comma-separated (default "*")
   CSRF_TRUSTED_ORIGINS   comma-separated, e.g. https://glu.soest.hawaii.edu
   URL_PREFIX             path the app is served under, e.g. /services/mgc (default "")
@@ -87,6 +90,7 @@ CRISPY_TEMPLATE_PACK = "bulma"
 
 # The app can be served under a path prefix (see mgc_server/prefix_middleware.py).
 URL_PREFIX = os.environ.get("URL_PREFIX", "").rstrip("/")
+REQUIRE_LOGIN = env_bool("MGC_REQUIRE_LOGIN")
 LOGIN_URL = URL_PREFIX + "/genes/accounts/login"
 # After a login with no ?next= (Django's default, /accounts/profile/, doesn't exist).
 LOGIN_REDIRECT_URL = URL_PREFIX + "/genes/"
@@ -98,10 +102,13 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
-    "django.contrib.auth.middleware.LoginRequiredMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+
+if REQUIRE_LOGIN:
+    MIDDLEWARE.insert(MIDDLEWARE.index("django.contrib.auth.middleware.AuthenticationMiddleware") + 1,
+                      "django.contrib.auth.middleware.LoginRequiredMiddleware")
 
 ROOT_URLCONF = "mgc_server.urls"
 
