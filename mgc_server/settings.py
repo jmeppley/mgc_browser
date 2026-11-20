@@ -88,6 +88,8 @@ CRISPY_TEMPLATE_PACK = "bulma"
 # The app can be served under a path prefix (see mgc_server/prefix_middleware.py).
 URL_PREFIX = os.environ.get("URL_PREFIX", "").rstrip("/")
 LOGIN_URL = URL_PREFIX + "/genes/accounts/login"
+# After a login with no ?next= (Django's default, /accounts/profile/, doesn't exist).
+LOGIN_REDIRECT_URL = URL_PREFIX + "/genes/"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

@@ -27,6 +27,15 @@ def test_pages_need_login(client):
 
 
 @pytest.mark.django_db
+def test_login_without_next_goes_home(client, django_user_model):
+    django_user_model.objects.create_user("someone", password="pw-for-test")
+    response = client.post(reverse("genes:login"),
+                           {"username": "someone", "password": "pw-for-test"})
+    assert response.status_code == 302
+    assert response["Location"].endswith("/genes/")
+
+
+@pytest.mark.django_db
 @pytest.mark.parametrize("name,args", [
     ("abunds", []),
 ])

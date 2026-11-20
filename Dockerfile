@@ -2,17 +2,34 @@
 #
 # The image holds only the app; the data release is mounted read-only at
 # /release and the app's own data (SQLite, DuckDB spill space) lives in /data.
-FROM python:3.12-slim
+#
+# DuckDB comes from conda-forge, not PyPI: the PyPI wheels (and conda-forge's
+# 2.0 builds) need CPU instructions (AVX2 and newer) that older servers such as
+# glutamate (Xeon E7 v2) lack, and crash with "Illegal instruction". conda-forge's
+# python-duckdb 1.5.3 runs there. On a newer CPU, build with
+# --build-arg DUCKDB_VERSION=2.0.0 (or set DUCKDB_VERSION in .env for compose).
+FROM mambaorg/micromamba:2.10.0-debian12-slim
 
-ENV PYTHONDONTWRITEBYTECODE=1 \
+ARG DUCKDB_VERSION=1.5.3
+
+USER root
+ENV PATH=/opt/conda/bin:$PATH \
+    PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
+RUN micromamba install -y -n base -c conda-forge \
+        python=3.12 pip "python-duckdb=${DUCKDB_VERSION}" \
+    && micromamba clean --all --yes
+
 WORKDIR /app
 
+# Everything else from PyPI; requirements.txt's duckdb pin is for development.
 COPY requirements.txt .
-RUN pip install -q -r requirements.txt
+RUN grep -v '^duckdb' requirements.txt > /tmp/requirements.txt \
+    && pip install -q -r /tmp/requirements.txt \
+    && python -c "import duckdb; print('DuckDB', duckdb.__version__)"
 
 COPY . .
 

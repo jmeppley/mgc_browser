@@ -125,8 +125,11 @@ Larger local-only datasets and releases live in `test/test_local*` (git-ignored)
 
 The tiny subset is committed in `test/test_data/`. Build a test release from it with:
 `python release_build/build_release.py --src test/test_data --version test --out test/test_release`
-The build is tested on DuckDB 1.4 and 2.0 (the server runs 2.0.0; note 2.0 rejects `x -> ...` lambdas,
-use `lambda x: ...`). `env/release_build.yml` is a conda env matching the server
+The build and the app are tested on DuckDB 1.4, 1.5 and 2.0 (note 2.0 rejects `x -> ...` lambdas,
+use `lambda x: ...`). Keep them working on 1.5: the web server glutamate (Xeon E7 v2, no AVX2) can't
+run PyPI's DuckDB wheels or conda-forge's 2.0 ("Illegal instruction"), so the Docker image installs
+conda-forge `python-duckdb` 1.5.3 (`DUCKDB_VERSION` build arg). `env/release_build.yml` is a conda env
+for building releases on a newer machine
 (`conda env create -f env/release_build.yml`, then `conda activate mgc-release`).
 
 ## Web app (Django)
@@ -198,10 +201,10 @@ use `lambda x: ...`). `env/release_build.yml` is a conda env matching the server
   - `{% load mgc %}` gives the `sig` filter (significant figures).
 - `scripts/bench_queries.py <release>` times the page queries against a release; run it on the full
   release after changing query code.
-- Deployment (`docs/deploy_duckdb.md`): `Dockerfile` (python 3.12-slim, collectstatic at build,
+- Deployment (`docs/deploy_duckdb.md`): `Dockerfile` (micromamba base, conda-forge DuckDB, rest from pip, collectstatic at build,
   non-root, health check on `<prefix>/genes/`), `docker/entrypoint.sh` (migrate, then gunicorn
   gthread; workers/threads/timeout from env), `docker-compose.yaml` (project `mgc-duck`, one
-  service, 127.0.0.1:8001, release mounted read-only at `/release`, volume `mgc_duck_data` at
+  service, builds on the host network (glutamate's build network has no DNS), 127.0.0.1:`MGC_DUCK_PORT`, release mounted read-only at `/release`, volume `mgc_duck_data` at
   `/data` for SQLite and DuckDB spill space `DUCKDB_TEMP_DIR`). It runs alongside the PostgreSQL
   site (`genes_db`/`genes_web`, port 8000) from a `git worktree` of this branch. Settings come
   from an untracked `.env` (template `env/deploy.env.example`; `.env`/`.env_compose` are no

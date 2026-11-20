@@ -13,6 +13,9 @@ services:
       # Build steps use the host's network (and DNS): on some servers the
       # default build network can't resolve names, so pip install fails.
       network: host
+      args:
+        # conda-forge DuckDB version; see the Dockerfile.
+        DUCKDB_VERSION: ${DUCKDB_VERSION:-1.5.3}
     image: mgc-duck-web
     container_name: mgc_duck_web
     restart: unless-stopped

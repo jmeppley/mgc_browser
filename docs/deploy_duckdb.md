@@ -6,7 +6,7 @@ the PostgreSQL site, which keeps running from its own checkout:
 | | PostgreSQL site (main) | DuckDB site (duckdb) |
 |---|---|---|
 | Containers | `genes_db`, `genes_web` | `mgc_duck_web` |
-| Host port | 127.0.0.1:8000 | 127.0.0.1:8001 |
+| Host port | 127.0.0.1:8000 | 127.0.0.1:`MGC_DUCK_PORT` (default 8001; 8002 on glutamate, where 8001 is taken) |
 | URL prefix | (as configured) | `/services/mgc-duck` |
 | Data | Postgres volume | release folder (read-only) + volume `mgc_duck_data` |
 
@@ -52,6 +52,15 @@ docker compose up -d --build
 docker compose ps          # STATUS should become "healthy" within a minute
 docker compose logs -f web
 ```
+
+The build runs on the host's network, because on glutamate the default build
+network can't resolve host names, so `pip install` failed.
+
+DuckDB is installed from conda-forge, version `DUCKDB_VERSION` (default 1.5.3).
+glutamate's CPU (Xeon E7 v2) lacks AVX2. PyPI's DuckDB wheels, and conda-forge's 2.0
+builds, die there with "Illegal instruction", which shows up as the container
+restarting with exit code 132. On a newer CPU you can set `DUCKDB_VERSION=2.0.0`
+in `.env` and rebuild.
 
 At start the container runs `migrate`, which creates the SQLite tables, and then
 starts gunicorn. The health check loads `<prefix>/genes/`, which also confirms the
