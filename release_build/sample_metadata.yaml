@@ -13,8 +13,8 @@
 # build_release.py copies this into the release as sample_columns.parquet, and
 # warns about any column that is in the data but not here, or the reverse.
 #
-# DRAFT: units marked "# verify" are guesses from HOT-DOGS conventions and the
-# value ranges in the data; check them against the source metadata.
+# Units were checked against the source metadata (HOT-DOGS conventions).
+# Still open: whether collection_date is UTC or local ("# verify").
 
 columns:
   # --- identity and sampling -------------------------------------------------
@@ -111,8 +111,8 @@ columns:
     description: Practical salinity (CTD); unitless.
   ph:
     display_name: pH
-    units: total scale  # verify
-    description: Seawater pH.
+    units: total scale, 25 °C
+    description: Seawater pH on the total scale, measured at 25 °C (HOT-DOGS TOT25).
   diss_oxygen:
     display_name: Dissolved O₂
     units: µmol/kg
@@ -127,19 +127,19 @@ columns:
     description: Total alkalinity.
   diss_org_carb:
     display_name: DOC
-    units: µmol/kg  # verify
+    units: µmol/kg
     description: Dissolved organic carbon.
   diss_org_nitro:
     display_name: DON
-    units: µmol/kg  # verify
+    units: µmol/kg
     description: Dissolved organic nitrogen.
   tot_diss_nitro:
     display_name: TDN
-    units: µmol/kg  # verify
+    units: µmol/kg
     description: Total dissolved nitrogen.
   tot_part_carb:
     display_name: Particulate carbon
-    units: µmol/kg  # verify
+    units: µmol/kg
     description: Total particulate carbon.
   phosphate:
     display_name: Phosphate
@@ -151,11 +151,11 @@ columns:
     description: Dissolved silicate.
   chlorophyll:
     display_name: Chlorophyll a
-    units: ng/L  # verify: values 5-535
+    units: ng/L
     description: Chlorophyll a (fluorometric).
   phaeopigments:
     display_name: Phaeopigments
-    units: µg/L  # verify: values 0.01-0.71, so probably not the same units as chlorophyll
+    units: µg/L  # not the same units as chlorophyll
     description: Phaeopigments (fluorometric).
 
   # --- free text ---------------------------------------------------------------

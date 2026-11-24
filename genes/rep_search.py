@@ -36,6 +36,7 @@ from django.utils.html import format_html
 
 from . import duck
 from .duck_table import DuckTableData
+from .units import ABUNDANCE_HELP
 
 RANKS = ["domain", "phylum", "class", "order", "family", "genus", "species"]
 # quoted, because "order" is an SQL keyword
@@ -95,10 +96,12 @@ class RepSearchForm(forms.Form):
         required=False)
 
     min_samples = forms.IntegerField(label="Min. samples", required=False, min_value=0)
-    min_mean_abundance = forms.FloatField(label="Min. mean abundance", required=False,
-                                          min_value=0)
-    min_max_abundance = forms.FloatField(label="Min. max abundance", required=False,
-                                         min_value=0)
+    min_mean_abundance = forms.FloatField(
+        label=info_label("Min. mean abundance", ABUNDANCE_HELP["mean"]), required=False,
+        min_value=0)
+    min_max_abundance = forms.FloatField(
+        label=info_label("Min. max abundance", ABUNDANCE_HELP["max"]), required=False,
+        min_value=0)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

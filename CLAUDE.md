@@ -89,7 +89,10 @@ ID conventions (no explicit foreign-key columns for these):
   CAZy (`FAMILY_SOURCES` in the script). The `KEGG`, `PFAM`, `BiGG_Reaction` columns are dropped.
   Values are split on `, ; |` or whitespace, and prefixes like `ko:` are stripped.
 - KEGG metadata comes from `release_build/kegg_metadata.yaml`; sample column labels, units and
-  descriptions from `release_build/sample_metadata.yaml` (draft: units marked `# verify`).
+  descriptions from `release_build/sample_metadata.yaml` (units checked by the user; only
+  whether `collection_date` is UTC or local is still marked `# verify`). Abundance is per-base
+  mapped coverage per billion reads sequenced (`genes/units.py`; shown as tooltips and on the
+  cluster page; `reps.mean_abundance` is over the samples a rep is found in).
   All sample metadata columns are kept except `drop_columns` in the YAML (submission metadata:
   BioProject, geo_loc_name, organism, env_*); the app hides those in older releases too
   (`sample_list.HIDDEN_COLUMNS`).
@@ -225,9 +228,8 @@ for building releases on a newer machine
 
 ## Next steps
 A. Replace the live PostgreSQL site (priority: the DuckDB site should match or beat it everywhere).
-   1. Sample metadata units: the user is checking the `# verify` entries in
-      `release_build/sample_metadata.yaml` and the abundance units. (The abundance download,
-      the only live-site feature this branch lacked, is now ported.)
+   1. Units are confirmed (the YAML changes reach the site with the next release build). Open:
+      is `collection_date` UTC or local?
    2. Connect the JupyterHub proxy route (`/services/mgc-duck`) alongside the old site; the user
       runs final manual tests; then switch the public site over (`docs/deploy_duckdb.md`).
 B. New features, in order:

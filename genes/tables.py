@@ -12,6 +12,8 @@ from django.urls import reverse
 from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
 
+from .units import ABUNDANCE_HELP
+
 
 def reps_url(**params) -> str:
     """Link to the reps search page with these filters."""
@@ -84,8 +86,10 @@ class RepTable(RepLinksMixin, tables.Table):
     rep = tables.Column(verbose_name="Gene cluster")
     gene_count = tables.Column(verbose_name="Members")
     n_samples = tables.Column(verbose_name="Samples")
-    mean_abundance = tables.Column(verbose_name="Mean abundance")
-    max_abundance = tables.Column(verbose_name="Max abundance")
+    mean_abundance = tables.Column(verbose_name="Mean abundance",
+                                   attrs={"th": {"title": ABUNDANCE_HELP["mean"]}})
+    max_abundance = tables.Column(verbose_name="Max abundance",
+                                  attrs={"th": {"title": ABUNDANCE_HELP["max"]}})
     eggnog_og = tables.Column(verbose_name="EggNOG OG", orderable=False)
     eggnog_desc = tables.Column(verbose_name="EggNOG description", orderable=False)
     kos = tables.Column(verbose_name="KEGG KOs", orderable=False, empty_values=([], None))
@@ -220,7 +224,8 @@ class SampleRepTable(RepLinksMixin, tables.Table):
     """Gene clusters found in one sample (genes/detail.py sample_reps_data)."""
 
     rep = tables.Column(verbose_name="Gene cluster", orderable=False)
-    abundance = tables.Column(verbose_name="Abundance")
+    abundance = tables.Column(verbose_name="Abundance",
+                              attrs={"th": {"title": ABUNDANCE_HELP["abundance"]}})
     gene_count = tables.Column(verbose_name="Members", orderable=False)
     n_samples = tables.Column(verbose_name="Samples", orderable=False)
     eggnog_og = list_column("EggNOG OG")

@@ -91,7 +91,7 @@ def test_rep_members_contig_columns_and_groups(admin_client, big_rep):
     html = html_of(admin_client.get(reverse("genes:rep_detail", args=[big_rep["rep"]])))
     groups = re.findall(r'<th colspan="(\d+)"(?: class="column-group")?>([^<]*)</th>', html)
     assert groups == [("3", "Name"), ("3", "Location"), ("2", "Gene"), ("3", "Contig")]
-    assert "coverage" not in html.lower()
+    assert "coverage" not in html[html.index("<table"):].lower()  # no contig coverage column
     first = duck.query(
         "SELECT s.sample, c.contig, g.gene_no, g.start, g.\"end\", g.gc_pct, "
         "c.length, c.gc_pct AS contig_gc, c.gene_count FROM genes_by_rep g "
@@ -274,3 +274,13 @@ def test_sample_count_comes_from_samples(admin_client, sample, monkeypatch):
     monkeypatch.setattr(duck, "scalar", no_count)
     response = admin_client.get(reverse("genes:sample_detail", args=[sample["sample"]]))
     assert f"{sample['n']:,} gene clusters found" in html_of(response)
+
+
+def test_abundance_units_are_explained(client, big_rep, sample):
+    from genes.units import ABUNDANCE_UNITS
+    html = html_of(client.get(reverse("genes:rep_detail", args=[big_rep["rep"]])))
+    assert ABUNDANCE_UNITS in html
+    html = html_of(client.get(reverse("genes:sample_detail", args=[sample["sample"]])))
+    assert f'title="Abundance in this sample: {ABUNDANCE_UNITS}."' in html
+    html = html_of(client.get(reverse("genes:reps")))
+    assert html.count(ABUNDANCE_UNITS) >= 4  # two headers, two form tooltips

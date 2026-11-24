@@ -18,7 +18,8 @@
                 <dt>Found in</dt><dd>{{ rep.n_samples|default:0|intcomma }} samples</dd>
                 {% if rep.n_samples %}
                 <dt>Abundance</dt>
-                <dd>mean {{ rep.mean_abundance|sig:4 }}, max {{ rep.max_abundance|sig:4 }}</dd>
+                <dd>mean {{ rep.mean_abundance|sig:4 }}, max {{ rep.max_abundance|sig:4 }}<br/>
+                    <small>{{ abundance_units }}; the mean is over the samples it is found in</small></dd>
                 {% endif %}
                 <dt>Taxonomy</dt>
                 <dd>{% if rep.lineage %}{% for rank, name in rep.lineage %}<a href="{% url 'genes:reps' %}?taxon__tax_{{ rank }}__iexact={{ name|urlencode }}" title="{{ rank }}">{{ name }}</a>{% if not forloop.last %}; {% endif %}{% endfor %}
