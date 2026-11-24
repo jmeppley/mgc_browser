@@ -16,13 +16,13 @@ urlpatterns = [
     #    accounts/reset/done/ [name='password_reset_complete']
     path("accounts/", include("django.contrib.auth.urls")),
 
-    # Pages below are being ported to DuckDB; until then they show a placeholder.
+    # Pages read the release through DuckDB (genes/duck.py).
     # URLs take string ids (rep gene id, contig id, sample id, KO, pathway),
     # which stay the same across releases.
 
     # clusters and annotations
     path("reps/", views.rep_search, name="reps"),
-    path("rep_abundances/", views.not_ported("Abundance download"), name="abunds"),
+    path("rep_abundances/", views.rep_abundances, name="abunds"),
     # ex: /genes/gene/<rep gene id>/
     path("gene/<str:rep>/", views.rep_detail, name="rep_detail"),
     # ex: /genes/ko/K02588/

@@ -36,7 +36,7 @@ import os
 import threading
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any, Iterator, Sequence
 
 import duckdb
 from django.conf import settings
@@ -146,6 +146,58 @@ def query_rows(sql: str, params: Sequence[Any] | None = None,
         if timer:
             timer.cancel()
         cursor.close()
+
+
+def stream_rows(sql: str, params: Sequence[Any] | None = None, timeout: float | None = None,
+                batch: int = 50_000) -> tuple[list[str], Iterator[tuple]]:
+    """Like query_rows, but the rows come in batches, for downloads too big to hold.
+
+    The query runs (and can raise QueryTimeout) before this returns. The time
+    limit also covers fetching: if it runs out mid-way the iterator stops with
+    QueryTimeout. Closing the iterator early (e.g. the client went away)
+    releases the cursor.
+    """
+    if timeout is None:
+        timeout = float(settings.DUCKDB_QUERY_TIMEOUT)
+    cursor = connection().cursor()
+    timed_out = threading.Event()
+
+    def interrupt():
+        timed_out.set()
+        cursor.interrupt()
+
+    timer = threading.Timer(timeout, interrupt) if timeout > 0 else None
+
+    def finish():
+        if timer:
+            timer.cancel()
+        cursor.close()
+
+    def fetch(call):
+        try:
+            return call()
+        except duckdb.Error as err:
+            if timed_out.is_set():
+                raise QueryTimeout(f"query took longer than {timeout:g} s") from err
+            raise
+
+    if timer:
+        timer.start()
+    try:
+        result = fetch(lambda: cursor.execute(sql, params or []))
+        columns = [d[0] for d in cursor.description] if cursor.description else []
+    except BaseException:
+        finish()
+        raise
+
+    def rows() -> Iterator[tuple]:
+        try:
+            while chunk := fetch(lambda: result.fetchmany(batch)):
+                yield from chunk
+        finally:
+            finish()
+
+    return columns, rows()
 
 
 def query(sql: str, params: Sequence[Any] | None = None,

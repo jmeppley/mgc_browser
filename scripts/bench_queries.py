@@ -31,7 +31,7 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
 
-PARTS = ["searches", "details", "kegg", "contigs"]
+PARTS = ["searches", "abundances", "details", "kegg", "contigs"]
 
 
 def parse_args():
@@ -128,6 +128,8 @@ def main():
           f"memory={args.memory_limit}\n")
     if "searches" in args.only:
         bench_searches(duck, args)
+    if "abundances" in args.only:
+        bench_abundances(duck, args)
     if "details" in args.only:
         bench_details(duck, args)
     if "kegg" in args.only:
@@ -159,6 +161,33 @@ def bench_searches(duck, args):
     print("\nbuild = form values -> SQL (includes the taxa / Pfam lookups); count = "
           "COUNT(*) for the result size; page 1 = first 25 rows in rep_id order "
           "(+ lineage and pathways); sorted = first 25 by n_samples desc.")
+
+
+def bench_abundances(duck, args):
+    """The reps search's "Download abundances" for the searches under its caps."""
+    from genes import views
+    from genes.rep_search import abundance_export, abundance_row_count, rep_table_data
+
+    print(f"\n{'abundance download':52} {'rows':>12} {'1st row':>7} {'all':>7}")
+    for label, cleaned in searches(duck):
+        try:
+            n_reps = len(rep_table_data(cleaned))
+            n_rows = abundance_row_count(cleaned)
+            if n_reps > views.CSV_EXPORT_LIMIT or n_rows > views.ABUNDANCE_EXPORT_ROW_LIMIT:
+                continue
+            export = abundance_export(cleaned)
+            if export is None:
+                continue
+            start = time.perf_counter()
+            _, rows = duck.stream_rows(*export, timeout=args.timeout)
+            first = time.perf_counter() - start
+            n = sum(1 for _ in rows)
+            print(f"{label[:52]:52} {n:>12,} {first:>6.2f}s "
+                  f"{time.perf_counter() - start:>6.2f}s", flush=True)
+        except duck.QueryTimeout:
+            print(f"{label[:52]:52} timed out after {args.timeout:g}s", flush=True)
+    print("\nOnly searches under the download caps; 1st row = query until the first "
+          "batch; all = every row fetched (no CSV writing).")
 
 
 def bench_details(duck, args):

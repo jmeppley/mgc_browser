@@ -76,12 +76,9 @@ def test_login_without_next_goes_home(client, django_user_model):
     assert response["Location"].endswith("/genes/")
 
 
-@pytest.mark.django_db
-@pytest.mark.parametrize("name,args", [
-    ("abunds", []),
-])
-def test_unported_pages_show_placeholder(admin_client, name, args):
-    response = admin_client.get(reverse(f"genes:{name}", args=args))
+def test_unported_pages_show_placeholder(rf):
+    from genes.views import not_ported
+    response = not_ported("Some page")(rf.get("/genes/somewhere/"))
     assert response.status_code == 501
     assert b"isn't available yet" in response.content
 

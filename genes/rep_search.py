@@ -370,3 +370,34 @@ def export_rows(data: DuckTableData) -> tuple[list[str], list[tuple]]:
     from_sql = data.from_sql.replace("FROM reps r", "FROM reps r "
                                      "LEFT JOIN taxa t ON t.taxon_id = r.taxon_id", 1)
     return duck.query_rows(f"SELECT {select} {from_sql} {data.order_clause()}", data.params)
+
+
+# --- abundance download -----------------------------------------------------------
+
+def abundance_export(cleaned: dict[str, Any] | None) -> tuple[str, list] | None:
+    """SQL and params for the per-sample abundances of a search's reps (one row per
+    rep and sample where the rep has abundance), or None when no rep can match.
+
+    Columns and headers follow the old site's download: Sample, Cluster, Abundance.
+    The rows come in rep_id (= lineage) then sample_id order, which is the order of
+    ``abundance_by_rep``. Abundance is float32; as text it reads as stored
+    (0.1, not 0.10000000149).
+    """
+    built = build_rep_filter(cleaned or {})
+    if built is None:
+        return None
+    where, params = built
+    sql = (f"WITH m AS (SELECT r.rep_id, r.rep FROM reps r {where}) "
+           "SELECT s.sample AS Sample, m.rep AS Cluster, a.abundance::VARCHAR AS Abundance "
+           "FROM abundance_by_rep a JOIN m USING (rep_id) JOIN samples s USING (sample_id) "
+           "ORDER BY a.rep_id, a.sample_id")
+    return sql, params
+
+
+def abundance_row_count(cleaned: dict[str, Any] | None) -> int:
+    """Rows abundance_export would give: the reps' n_samples (abundance rows per rep)."""
+    built = build_rep_filter(cleaned or {})
+    if built is None:
+        return 0
+    where, params = built
+    return int(duck.scalar(f"SELECT coalesce(sum(r.n_samples), 0) FROM reps r {where}", params))

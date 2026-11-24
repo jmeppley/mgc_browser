@@ -50,6 +50,22 @@ def test_slow_query_times_out():
     assert duck.scalar("SELECT 1") == 1
 
 
+def test_stream_rows_in_batches():
+    columns, rows = duck.stream_rows("SELECT i, i * 2 AS j FROM range(25) t(i) ORDER BY i",
+                                     batch=10)
+    assert columns == ["i", "j"]
+    assert list(rows) == [(i, i * 2) for i in range(25)]
+
+
+def test_stream_rows_closed_early_and_timeout():
+    _, rows = duck.stream_rows("SELECT i FROM range(1000) t(i)", batch=10)
+    assert next(rows) == (0,)
+    rows.close()
+    with pytest.raises(duck.QueryTimeout):
+        duck.stream_rows("SELECT sum(hash(i)) FROM range(100000000000) t(i)", timeout=0.5)
+    assert duck.scalar("SELECT 1") == 1
+
+
 def test_new_connection_after_fork(monkeypatch):
     first = duck.connection()
     assert duck.connection() is first

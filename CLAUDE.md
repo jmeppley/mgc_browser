@@ -148,7 +148,7 @@ for building releases on a newer machine
   `genes` has no models; the old ORM models and migrations are gone.
 - Templates get `catalog_name` / `catalog_version` (from the release manifest) from
   `genes.context_processors.catalog`; never hard-code the version.
-- Pages not yet ported render `genes/not_ported.html` (HTTP 501) so their URLs and links keep working.
+- `views.not_ported(page)` renders `genes/not_ported.html` (HTTP 501) for a page whose URL must exist before it is built (none at the moment).
 - Tables: `genes/duck_table.py` `DuckTableData` hands django-tables2 a SQL query (COUNT for length,
   LIMIT/OFFSET for pages, ORDER BY only from a whitelist, optional per-page `enrich` hook). Reuse it
   for every list page; `genes/tables.py` holds the Table classes (`RepLinksMixin` renders the
@@ -164,6 +164,10 @@ for building releases on a newer machine
   since GTDB names carry suffixes like `_A`). The per-rank fields stay for URLs (lineage links) and
   appear in the form only when set. Empty params
   are stripped by a redirect. CSV download up to 100k rows (`views.CSV_EXPORT_LIMIT`).
+  "Download abundances" (`/genes/rep_abundances/`, same GET params, `views.rep_abundances`) streams
+  Sample, Cluster, Abundance (the old site's columns) from `abundance_by_rep` via `duck.stream_rows`
+  (batched fetch, 600 s limit), capped at 100k reps and `ABUNDANCE_EXPORT_ROW_LIMIT` (10M) rows,
+  counted as sum(`reps.n_samples`). A semi-join on `abundance_by_rep` prunes row groups well.
 - Samples list (`/genes/samples/`, `genes/sample_list.py`): filters (cruise, depth group, size
   fraction, date and depth ranges, time-series flag: default only samples in the time series,
   `time_series=all` for all) and a column chooser (`cols`, repeated; default
@@ -220,13 +224,18 @@ for building releases on a newer machine
   `test/test_data` once per session; set `MGC_TEST_RELEASE=<folder>` to reuse one).
 
 ## Next steps
-1. Review `release_build/sample_metadata.yaml` (units marked `# verify`); confirm abundance units.
-2. Speed up the contigs search's gene-distance filter: on the full release a page with it takes
-   ~3.4 s (KO pair) to ~5 s (ABC_tran AND BPD_transp_1), because the carriers query runs twice
-   (count and page). First step: run it once per request and reuse the contig ids; see
-   `.for.claude/build_full_01.D.bench.out`. Everything else benchmarks fine on release 01.
-3. Port the remaining pages to DuckDB, each with tests: abundance export jobs and the
-   locked-down SQL page, and the cluster page's per-sample abundance table/plot.
-4. Deployment: running on glutamate (see `docs/deploy_duckdb.md`); the JupyterHub proxy route and
-   public switch-over are next. Later: an exports volume path for the abundance export jobs, and a
-   pre-built image plus `docs/run_locally.md` so others can run it on their own copy of the data.
+A. Replace the live PostgreSQL site (priority: the DuckDB site should match or beat it everywhere).
+   1. Sample metadata units: the user is checking the `# verify` entries in
+      `release_build/sample_metadata.yaml` and the abundance units. (The abundance download,
+      the only live-site feature this branch lacked, is now ported.)
+   2. Connect the JupyterHub proxy route (`/services/mgc-duck`) alongside the old site; the user
+      runs final manual tests; then switch the public site over (`docs/deploy_duckdb.md`).
+B. New features, in order:
+   1. Contigs search gene-distance filter speed: ~10 s per page on glutamate (3.9 s count + 6.5 s
+      page) because the carriers query runs twice. First step: run it once per request and reuse
+      the contig ids; see `.for.claude/glutamate.bench_test.docker.out`.
+   2. Abundance export jobs (background, Parquet/TSV, exports volume; maybe login-only).
+   3. The locked-down SQL page (plus saved/shareable searches).
+   4. The cluster page's per-sample abundance table/plot.
+   Later: a pre-built image (manual push or `docker save`, no GitHub Actions) and
+   `docs/run_locally.md` so others can run it on their own copy of the data.

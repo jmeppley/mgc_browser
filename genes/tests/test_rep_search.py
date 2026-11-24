@@ -287,6 +287,51 @@ def test_csv_export_over_the_cap_is_refused(admin_client, monkeypatch):
     assert admin_client.get(URL, {"export": "csv"}).status_code == 400
 
 
+# --- abundance download -------------------------------------------------------------
+
+ABUNDS = reverse("genes:abunds")
+
+
+def abundance_csv(response):
+    assert response.status_code == 200
+    return list(csv.reader(io.StringIO(b"".join(response.streaming_content).decode())))
+
+
+def test_abundance_download(admin_client):
+    pfam = common_family("pfam")
+    page = admin_client.get(URL, {"pfam__iexact": pfam}).content.decode()
+    assert f'href="{ABUNDS}?pfam__iexact={pfam}"' in page
+    response = admin_client.get(ABUNDS, {"pfam__iexact": pfam})
+    assert response["Content-Disposition"] == 'attachment; filename="aloha.test.abundances.csv"'
+    header, *rows = abundance_csv(response)
+    assert header == ["Sample", "Cluster", "Abundance"]
+    expected_rows = duck.query_rows(
+        "SELECT s.sample, r.rep, a.abundance FROM abundance_by_rep a "
+        "JOIN reps r USING (rep_id) JOIN samples s USING (sample_id) "
+        "JOIN rep_families f ON f.rep_id = r.rep_id AND f.source = 'pfam' AND f.family = ? "
+        "ORDER BY a.rep_id, a.sample_id", [pfam])[1]
+    assert rows and [(s, r) for s, r, _ in rows] == [(s, r) for s, r, _ in expected_rows]
+    # float32 values written as stored (no 0.10000000149 noise)
+    assert [float(a) for *_, a in rows] == pytest.approx([a for *_, a in expected_rows], rel=1e-6)
+    assert max(len(a) for *_, a in rows) <= 15
+
+
+def test_abundance_download_unknown_family_and_bad_filter(admin_client):
+    assert abundance_csv(admin_client.get(ABUNDS, {"pfam__iexact": "no-such-family"})) == [
+        ["Sample", "Cluster", "Abundance"]]
+    assert admin_client.get(ABUNDS, {"min_samples": "many"}).status_code == 400
+
+
+def test_abundance_download_caps(admin_client, monkeypatch):
+    monkeypatch.setattr(views, "CSV_EXPORT_LIMIT", 10)
+    response = admin_client.get(ABUNDS)
+    assert response.status_code == 400 and b"limited to 10 clusters" in response.content
+    monkeypatch.setattr(views, "CSV_EXPORT_LIMIT", 10**9)
+    monkeypatch.setattr(views, "ABUNDANCE_EXPORT_ROW_LIMIT", 10)
+    response = admin_client.get(ABUNDS)
+    assert response.status_code == 400 and b"abundance values" in response.content
+
+
 def test_timeout_shows_message(admin_client, monkeypatch):
     def too_slow(*args, **kwargs):
         raise duck.QueryTimeout("too slow")

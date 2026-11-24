@@ -17,8 +17,8 @@ from django_tables2 import RequestConfig
 
 from . import detail, duck
 from . import contig_search, kegg, sample_list
-from .rep_search import (RepSearchForm, clean_family, clean_pathway, export_rows,
-                         rep_table_data)
+from .rep_search import (RepSearchForm, abundance_export, abundance_row_count, clean_family,
+                         clean_pathway, export_rows, rep_table_data)
 from .svg import gene_map
 from .tables import (ContigGeneTable, ContigTable, MemberTable, PathwayKoTable, RepTable,
                      SampleRepTable, sample_table)
@@ -88,6 +88,48 @@ def rep_search(request):
     context.update(table=table, count=count,
                    csv_query=query_with(request, export="csv", page=None))
     return render(request, "genes/cluster_rep.html", context)
+
+
+#: Largest abundance download (rows = reps x samples they occur in). A CSV row is
+#: ~75 bytes, so ~750 MB; 5M rows took ~14 s locally. Bigger ones will be export jobs.
+ABUNDANCE_EXPORT_ROW_LIMIT = 10_000_000
+#: Seconds an abundance download may take, query and streaming included.
+ABUNDANCE_EXPORT_TIMEOUT = 600
+
+
+def rep_abundances(request):
+    """URL: /genes/rep_abundances/  CSV of the per-sample abundances (Sample, Cluster,
+    Abundance) of a reps search's clusters; takes the reps search's GET parameters.
+
+    Up to CSV_EXPORT_LIMIT clusters (as for the reps CSV) and
+    ABUNDANCE_EXPORT_ROW_LIMIT rows. Rows are streamed, so memory stays small.
+    """
+    form = RepSearchForm(request.GET or None)
+    if form.is_bound and not form.is_valid():
+        return HttpResponseBadRequest("Invalid search filters.")
+    cleaned = form.cleaned_data if form.is_bound else None
+    try:
+        count = len(rep_table_data(cleaned))
+        if count > CSV_EXPORT_LIMIT:
+            return HttpResponseBadRequest(
+                f"{count:,} gene clusters match; abundance downloads are limited to "
+                f"{CSV_EXPORT_LIMIT:,} clusters. Narrow the search.")
+        n_rows = abundance_row_count(cleaned)
+        if n_rows > ABUNDANCE_EXPORT_ROW_LIMIT:
+            return HttpResponseBadRequest(
+                f"These {count:,} gene clusters have {n_rows:,} abundance values; downloads "
+                f"are limited to {ABUNDANCE_EXPORT_ROW_LIMIT:,}. Narrow the search.")
+        export = abundance_export(cleaned)
+        if export is None:
+            columns, rows = ["Sample", "Cluster", "Abundance"], iter(())
+        else:
+            columns, rows = duck.stream_rows(*export, timeout=ABUNDANCE_EXPORT_TIMEOUT)
+    except duck.QueryTimeout:
+        return render(request, "genes/cluster_rep.html",
+                      {"form": form, "csv_limit": CSV_EXPORT_LIMIT,
+                       "error_message": "This download took too long and was stopped. "
+                                        "Try adding more filters."})
+    return csv_response(columns, rows, filename=export_filename("abundances"))
 
 
 def samples(request):
