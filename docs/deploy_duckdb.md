@@ -131,7 +131,12 @@ either way.
 
 ## Updating
 
-- **New code:** `git pull`, then `docker compose up -d --build`.
+- **New code:** `git pull` (or `git checkout app-v<version>`), then
+  `docker compose up -d --build`. The page footer shows the app and data versions.
+  To keep the previous image for a rollback, tag it first:
+  `docker tag mgc-duck-web mgc-duck-web:$(cat VERSION)`. If the new code needs a
+  newer release layout, `manage.py check` (run by the entrypoint's `migrate`) stops
+  the container with a "rebuild it" message; see `docs/versioning.md`.
 - **New release:** change `MGC_RELEASE_HOST_DIR` in `.env`, then run
   `docker compose up -d`. This recreates the container; the admin accounts and the
   secret key are kept in the volume.

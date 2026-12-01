@@ -143,3 +143,8 @@ td.nowrap {
     cursor: help;
     top: 2px;
 }
+.site-footer {
+    margin: 20px 0 10px;
+    font-size: 11px;
+    color: #888;
+}

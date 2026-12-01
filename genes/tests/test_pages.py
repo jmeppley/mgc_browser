@@ -103,4 +103,13 @@ def test_titles_show_short_version_about_shows_full(client, monkeypatch):
     assert "<title>ALOHA 3.1 Catalog: About" in html
     assert "ALOHA 3.1 Gene Catalog</h1>" in html
     assert "Data release 3.1.0" in html
-    assert html.count("3.1.0") == 1
+    assert html.count("3.1.0") == 2  # about text and footer; titles use 3.1
+
+
+def test_footer_and_about_page_show_app_and_data_versions(client):
+    from mgc_server import __version__
+
+    html = client.get(reverse("genes:samples")).content.decode()
+    assert f"MGC browser {__version__} &middot; data release test" in html
+    about = client.get(reverse("genes:about")).content.decode()
+    assert "release layout 1" in about and __version__ in about

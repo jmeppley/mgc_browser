@@ -151,6 +151,16 @@ for building releases on a newer machine
   `genes` has no models; the old ORM models and migrations are gone.
 - Templates get `catalog_name` / `catalog_version` (from the release manifest) from
   `genes.context_processors.catalog`; never hard-code the version.
+- Versions (`docs/versioning.md`):
+  - App version: semver in `VERSION` (`mgc_server.__version__`), git tags `app-v<version>`,
+    `CHANGELOG.md`; currently 0.9.x, 1.0.0 at the public switch-over.
+  - Data release version: `manifest.json` `version`.
+  - Release layout: `RELEASE_LAYOUT` in `build_release.py`, written to `manifest.json` `layout`.
+    Bump it when the app needs new tables or columns. The app reads
+    `duck.MIN/MAX_RELEASE_LAYOUT` and refuses others (`IncompatibleRelease`; system check
+    `genes.E001`); a manifest without a layout counts as 1.
+  - The footer shows the app and data versions.
+  - The manifest also records the building code's `app_version` and `git_commit`.
 - `views.not_ported(page)` renders `genes/not_ported.html` (HTTP 501) for a page whose URL must exist before it is built (none at the moment).
 - Tables: `genes/duck_table.py` `DuckTableData` hands django-tables2 a SQL query (COUNT for length,
   LIMIT/OFFSET for pages, ORDER BY only from a whitelist, optional per-page `enrich` hook). Reuse it

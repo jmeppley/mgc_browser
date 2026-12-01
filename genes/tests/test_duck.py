@@ -89,3 +89,43 @@ def test_temp_directory_comes_from_settings(settings, tmp_path):
     finally:
         settings.DUCKDB_TEMP_DIR = ""
         duck.reset()
+
+
+def test_release_layout_is_recorded_and_supported():
+    assert duck.release()["layout"] == duck.release_layout()
+    assert duck.MIN_RELEASE_LAYOUT <= duck.release_layout() <= duck.MAX_RELEASE_LAYOUT
+    assert duck.release_problem() is None
+
+
+@pytest.mark.parametrize("layout, message", [
+    (None, None),  # releases from before layouts were recorded are layout 1
+    (duck.MAX_RELEASE_LAYOUT + 1, "update the app"),
+    (duck.MIN_RELEASE_LAYOUT - 1, "rebuild it"),
+])
+def test_incompatible_layout_is_refused(monkeypatch, layout, message):
+    from genes.checks import release_check
+
+    manifest = {k: v for k, v in duck.release().items() if k != "layout"}
+    if layout is not None:
+        manifest["layout"] = layout
+    monkeypatch.setattr(duck, "release", lambda: manifest)
+    duck.reset()
+    try:
+        if message is None:
+            assert duck.release_layout() == 1 and release_check(None) == []
+            return
+        assert message in duck.release_problem()
+        assert [e.id for e in release_check(None)] == ["genes.E001"]
+        with pytest.raises(duck.IncompatibleRelease, match=message):
+            duck.scalar("SELECT 1")
+    finally:
+        monkeypatch.undo()
+        duck.reset()
+
+
+def test_manifest_records_the_app_that_built_it():
+    from mgc_server import __version__
+
+    manifest = duck.release()
+    assert manifest["app_version"] == __version__
+    assert "git_commit" in manifest

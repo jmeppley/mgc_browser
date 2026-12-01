@@ -6,7 +6,7 @@
 
 {% block content %}
 <h1> {{ catalog_name }} {{ catalog_version }} Gene Catalog</h1>
-<p>Data release {{ catalog_version_full }}</p>
+<p>Data release {{ catalog_version_full }} (release layout {{ release_layout }}); MGC browser {{ app_version }}</p>
 <h2>Entry Points</h2>
 <ul>
     <li><a href="{% url 'genes:samples' %}">{{ catalog_name }} {{ catalog_version }} samples</a></li>

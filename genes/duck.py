@@ -46,6 +46,19 @@ class QueryTimeout(Exception):
     """A query ran longer than its time limit and was interrupted."""
 
 
+class IncompatibleRelease(Exception):
+    """The release folder's layout is one this version of the app can't read."""
+
+
+# Release layouts (manifest.json "layout", written by build_release.py's
+# RELEASE_LAYOUT) this app can read. A release built before layouts were
+# recorded is layout 1. When a change needs new tables or columns, bump
+# RELEASE_LAYOUT in the build script and raise the minimum here (or keep it, if
+# the app still handles the older layout).
+MIN_RELEASE_LAYOUT = 1
+MAX_RELEASE_LAYOUT = 1
+
+
 _lock = threading.Lock()
 _con: duckdb.DuckDBPyConnection | None = None
 _con_pid: int | None = None
@@ -67,6 +80,24 @@ def release() -> dict:
     return _read_manifest(release_dir())
 
 
+def release_layout() -> int:
+    """The release's layout number (1 for releases that don't record one)."""
+    return int(release().get("layout", 1))
+
+
+def release_problem() -> str | None:
+    """Why this app can't read the release, or None if it can."""
+    layout = release_layout()
+    if layout < MIN_RELEASE_LAYOUT:
+        return (f"release {release().get('version')} at {release_dir()} has layout {layout}, but "
+                f"this app needs layout {MIN_RELEASE_LAYOUT} or later; rebuild it with "
+                "release_build/build_release.py")
+    if layout > MAX_RELEASE_LAYOUT:
+        return (f"release {release().get('version')} at {release_dir()} has layout {layout}, "
+                f"newer than this app understands ({MAX_RELEASE_LAYOUT}); update the app")
+    return None
+
+
 def table_names() -> list[str]:
     """Names of the tables in the release, as listed in its manifest."""
     return sorted(release()["tables"])
@@ -74,6 +105,8 @@ def table_names() -> list[str]:
 
 def _open() -> duckdb.DuckDBPyConnection:
     """Open an in-memory connection with one view per release table."""
+    if problem := release_problem():
+        raise IncompatibleRelease(problem)
     config = {"threads": int(settings.DUCKDB_THREADS),
               "memory_limit": str(settings.DUCKDB_MEMORY_LIMIT)}
     if getattr(settings, "DUCKDB_TEMP_DIR", ""):

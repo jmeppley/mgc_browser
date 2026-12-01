@@ -33,7 +33,7 @@ Release tables (one Parquet file each)
   kegg_ko                ko                         KO symbol and definition
   kegg_pathway           pathway                    pathway name
   kegg_ko_pathway        ko, pathway                KO <-> pathway links
-  manifest.json          -                          version, sources, row counts, checks
+  manifest.json          -                          version, layout, sources, row counts, checks
 
 Key design points
 -----------------
@@ -81,6 +81,7 @@ import argparse
 import json
 import os
 import shutil
+import subprocess
 import time
 from pathlib import Path
 
@@ -760,6 +761,29 @@ def source_stats(con, src: dict, args) -> dict:
 
 # ---- driver ----------------------------------------------------------------
 
+# Version of the release's layout: its tables, columns and sort orders as the
+# web app reads them. Bump it when a change here would break an app that
+# expects the old layout (a new or renamed table or column the app relies on),
+# and set genes/duck.py's MIN/MAX_RELEASE_LAYOUT to match. Not the data version
+# (--version), which changes only when the scientific content does.
+RELEASE_LAYOUT = 1
+REPO = Path(__file__).resolve().parent.parent
+
+
+def app_provenance() -> dict:
+    """The app version (VERSION file) and git commit of the code doing the build."""
+    info = {"app_version": (REPO / "VERSION").read_text().strip()}
+    try:
+        def git(*cmd):
+            return subprocess.run(["git", *cmd], cwd=REPO, capture_output=True, text=True,
+                                  check=True).stdout.strip()
+        commit = git("rev-parse", "--short", "HEAD")
+        info["git_commit"] = commit + ("-dirty" if git("status", "--porcelain", "--untracked-files=no") else "")
+    except (OSError, subprocess.CalledProcessError):
+        info["git_commit"] = None
+    return info
+
+
 def build(con, args) -> None:
     """
     Build the release into <out>.partial, check it, write manifest.json, then
@@ -801,6 +825,8 @@ def build(con, args) -> None:
 
     manifest = {
         "version": args.version,
+        "layout": RELEASE_LAYOUT,
+        **app_provenance(),
         "created": time.strftime("%Y-%m-%d %H:%M:%S"),
         "build_seconds": round(time.time() - t0),
         "duckdb_version": duckdb.__version__,
