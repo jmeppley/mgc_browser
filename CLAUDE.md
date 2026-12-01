@@ -89,8 +89,8 @@ ID conventions (no explicit foreign-key columns for these):
   CAZy (`FAMILY_SOURCES` in the script). The `KEGG`, `PFAM`, `BiGG_Reaction` columns are dropped.
   Values are split on `, ; |` or whitespace, and prefixes like `ko:` are stripped.
 - KEGG metadata comes from `release_build/kegg_metadata.yaml`; sample column labels, units and
-  descriptions from `release_build/sample_metadata.yaml` (units checked by the user; only
-  whether `collection_date` is UTC or local is still marked `# verify`). Abundance is per-base
+  descriptions from `release_build/sample_metadata.yaml` (units checked by the user;
+  `collection_date` is UTC). Abundance is per-base
   mapped coverage per billion reads sequenced (`genes/units.py`; shown as tooltips and on the
   cluster page; `reps.mean_abundance` is over the samples a rep is found in).
   All sample metadata columns are kept except `drop_columns` in the YAML (submission metadata:
@@ -239,17 +239,28 @@ for building releases on a newer machine
   `test/test_data` once per session; set `MGC_TEST_RELEASE=<folder>` to reuse one).
 
 ## Next steps
-A. Replace the live PostgreSQL site (priority: the DuckDB site should match or beat it everywhere).
-   1. Units are confirmed (the YAML changes reach the site with the next release build). Open:
-      is `collection_date` UTC or local?
-   2. Connect the JupyterHub proxy route (`/services/mgc-duck`) alongside the old site; the user
-      runs final manual tests; then switch the public site over (`docs/deploy_duckdb.md`).
-B. New features, in order:
-   1. Contigs search gene-distance filter speed: ~10 s per page on glutamate (3.9 s count + 6.5 s
-      page) because the carriers query runs twice. First step: run it once per request and reuse
-      the contig ids; see `.for.claude/glutamate.bench_test.docker.out`.
-   2. Abundance export jobs (background, Parquet/TSV, exports volume; maybe login-only).
-   3. The locked-down SQL page (plus saved/shareable searches).
-   4. The cluster page's per-sample abundance table/plot.
-   Later: a pre-built image (manual push or `docker save`, no GitHub Actions) and
-   `docs/run_locally.md` so others can run it on their own copy of the data.
+Roadmap (re-evaluate priorities when 3 starts):
+1. Replace the live PostgreSQL site (the DuckDB site should match or beat it everywhere).
+   - Sample metadata units are confirmed and dates are UTC (the YAML changes reach the site
+     with the next release build).
+   - Connect the JupyterHub proxy route (`/services/mgc-duck`) alongside the old site; the user
+     runs final manual tests; then switch the public site over (`docs/deploy_duckdb.md`).
+2. Make it easy for others to run their own copy:
+   - Build a release from the public Dataverse download (doi:10.7910/DVN/YTD1HS, "ALOHA Gene
+     Catalog v3.1", CC0, 51 files, ~62 GB). It splits the big tables: 29
+     `mgc.abundance_<depth>_<series>.parquet`, 4 `mgc.contigs.<cruise group>.parquet`, 4
+     `mgc.genes.<cruise group>.parquet` (plus .faa/.ffn.xz sequences, unused so far), while
+     `build_release.py` expects single `mgc.abundances/contigs/genes.parquet` files. Files are at
+     `https://dataverse.harvard.edu/api/access/datafile/<id>` with MD5s in the dataset API.
+   - Test the process (the user runs the full download and build), then a pre-built image (manual
+     push or `docker save`, no GitHub Actions) and good docs (`docs/run_locally.md`).
+3. New features (order to be re-evaluated):
+   - Contigs search gene-distance filter speed: ~10 s per page on glutamate (3.9 s count + 6.5 s
+     page) because the carriers query runs twice. First step: run it once per request and reuse
+     the contig ids; see `.for.claude/glutamate.bench_test.docker.out`.
+   - Abundance export jobs (background, Parquet/TSV, exports volume; maybe login-only) for
+     downloads over `ABUNDANCE_EXPORT_ROW_LIMIT`.
+   - The locked-down SQL page (plus saved/shareable searches).
+   - The cluster page's per-sample abundance table/plot.
+   - Cluster rep sequences in the release (from the Dataverse .faa/.ffn files), downloadable
+     as FASTA for search results.
