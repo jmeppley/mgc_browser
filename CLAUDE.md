@@ -155,7 +155,13 @@ for building releases on a newer machine
 - Tables: `genes/duck_table.py` `DuckTableData` hands django-tables2 a SQL query (COUNT for length,
   LIMIT/OFFSET for pages, ORDER BY only from a whitelist, optional per-page `enrich` hook). Reuse it
   for every list page; `genes/tables.py` holds the Table classes (`RepLinksMixin` renders the
-  OG/Pfam/KO/pathway/lineage links for any table with those columns). With `key`/`key_from`, a
+  OG/Pfam/KO/pathway/lineage links for any table with those columns; with `link_params`, set by
+  the reps search view to its own GET minus page/export, those links add their filter to the
+  current search and sort, and KO/pathway links filter instead of opening their pages).
+  `DescendingFirstMixin`: header sort links start descending except `ascending_first` columns
+  (reps: rep; contigs: contig; samples: sample, collection_date, cruise, depth).
+  Every table renders with `genes/table.html` (`DJANGO_TABLES2_TEMPLATE`): sort links drop the
+  table's own page parameter, so a new sort starts at page 1. With `key`/`key_from`, a
   sorted page first picks its keys from the narrow filter+sort columns, then reads full rows for
   those. The default order (which follows the key) uses one plain query for the first
   `DEEP_ROWS` (10k) rows and keys first after that: DuckDB's ORDER BY + LIMIT/OFFSET stops early

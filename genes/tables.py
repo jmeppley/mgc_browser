@@ -20,6 +20,20 @@ def reps_url(**params) -> str:
     return f"{reverse('genes:reps')}?{urlencode(params)}"
 
 
+class DescendingFirstMixin:
+    """Clicking an unsorted column's header sorts it descending (largest first),
+    except for the ``ascending_first`` columns (ids, dates, cruise, depth)."""
+
+    ascending_first: tuple[str, ...] = ()
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # self.columns wraps this table's own copies of the columns (extra_columns
+        # included); self.base_columns would be the class's shared ones.
+        for bound in self.columns.iterall():
+            bound.column.initial_sort_descending = bound.name not in self.ascending_first
+
+
 def float_or_blank(value, digits=3):
     return "" if value is None else f"{value:.{digits}g}"
 
@@ -30,7 +44,16 @@ class RepLinksMixin:
     Columns: ``rep`` (link to the cluster page), ``eggnog_og`` and ``pfam`` (links
     to a filtered search), ``kos`` and ``pathways`` (KEGG pages), ``lineage``
     (each name links to a search on that rank). ``value_*`` give the CSV text.
+
+    ``link_params``: the reps search page sets it to its own filters and sort, so
+    a taxon or family link there adds that filter to them instead of starting a
+    new search; KOs and pathways then filter too instead of opening their pages.
     """
+
+    link_params: dict[str, str] | None = None
+
+    def search_url(self, **params) -> str:
+        return reps_url(**{**(self.link_params or {}), **params})
 
     def render_rep(self, value):
         return format_html('<a href="{}">{}</a>', reverse("genes:rep_detail", args=[value]),
@@ -38,19 +61,29 @@ class RepLinksMixin:
 
     def render_eggnog_og(self, value):
         return format_html_join(", ", '<a href="{}">{}</a>',
-                                ((reps_url(egg_og__iexact=og), og) for og in value))
+                                ((self.search_url(egg_og__iexact=og), og) for og in value))
 
     def render_pfam(self, value):
         return format_html_join(", ", '<a href="{}">{}</a>',
-                                ((reps_url(pfam__iexact=p), p) for p in value))
+                                ((self.search_url(pfam__iexact=p), p) for p in value))
 
     def render_kos(self, value):
+        if self.link_params is not None:
+            return format_html_join(
+                ", ", '<a href="{}" title="{}">{}</a>',
+                ((self.search_url(kegg_ko_set__ko__iexact=k["ko"]), k["symbol"] or "", k["ko"])
+                 for k in value))
         return format_html_join(
             ", ", '<a href="{}" title="{}">{}</a>',
             ((reverse("genes:ko_detail", args=[k["ko"]]), k["symbol"] or "", k["ko"])
              for k in value))
 
     def render_pathways(self, value):
+        if self.link_params is not None:
+            return format_html_join(
+                "; ", '{} (<a href="{}">{}</a>)',
+                ((p["name"], self.search_url(kegg_pathway__iexact=p["pathway"]), p["pathway"])
+                 for p in value))
         return format_html_join(
             "; ", '{} (<a href="{}">{}</a>)',
             ((p["name"], reverse("genes:ko_path_detail", args=[p["pathway"]]), p["pathway"])
@@ -59,7 +92,7 @@ class RepLinksMixin:
     def render_lineage(self, value):
         return format_html_join(
             "; ", '<a href="{}">{}</a>',
-            ((reps_url(**{f"taxon__tax_{rank}__iexact": name}), name)
+            ((self.search_url(**{f"taxon__tax_{rank}__iexact": name}), name)
              for rank, name in value))
 
     def value_kos(self, value):
@@ -80,8 +113,10 @@ def strand(value) -> str:
     return "+" if value else "\u2212"
 
 
-class RepTable(RepLinksMixin, tables.Table):
+class RepTable(DescendingFirstMixin, RepLinksMixin, tables.Table):
     """Cluster reps matching a search (genes/rep_search.py)."""
+
+    ascending_first = ("rep",)
 
     rep = tables.Column(verbose_name="Gene cluster")
     gene_count = tables.Column(verbose_name="Members")
@@ -257,9 +292,11 @@ class DateColumn(tables.Column):
         return value.strftime(DATE_FORMAT)
 
 
-class SampleTable(tables.Table):
+class SampleTable(DescendingFirstMixin, tables.Table):
     """The samples list. Only the sample column is fixed; the view adds the
     chosen metadata columns with ``extra_columns`` (see ``sample_table``)."""
+
+    ascending_first = ("sample", "collection_date", "cruise", "depth")
 
     # nowrap: the dashes in sample ids would otherwise be where the table wraps.
     sample = tables.Column(verbose_name="Sample", attrs={"td": {"class": "nowrap"}})
@@ -309,8 +346,10 @@ class PathwayKoTable(tables.Table):
                            reps_url(kegg_ko_set__ko__iexact=record["ko"]), f"{value:,}")
 
 
-class ContigTable(tables.Table):
+class ContigTable(DescendingFirstMixin, tables.Table):
     """Contigs carrying a set of functions (genes/contig_search.py)."""
+
+    ascending_first = ("contig",)
 
     sample = tables.Column(verbose_name="Sample", orderable=False,
                            attrs={"td": {"class": "nowrap"}})

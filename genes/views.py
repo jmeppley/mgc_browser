@@ -72,6 +72,8 @@ def rep_search(request):
     try:
         data = rep_table_data(form.cleaned_data if form.is_bound else None)
         table = RepTable(data)
+        # Taxon and family links keep this search's filters and sort.
+        table.link_params = {k: v for k, v in request.GET.items() if k not in ("page", "export")}
         RequestConfig(request, paginate={"per_page": 25}).configure(table)
         count = len(data)
         if request.GET.get("export") == "csv":

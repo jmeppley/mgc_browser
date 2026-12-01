@@ -285,19 +285,64 @@ def test_invalid_number_shows_form_error(admin_client):
     assert b"fix the highlighted filters" in response.content
 
 
-def test_lineage_ko_and_pathway_links(admin_client):
-    rep = duck.query("SELECT r.rep, t.genus, r.kegg[1] AS ko FROM reps r "
-                     "JOIN taxa t USING (taxon_id) "
-                     "WHERE t.genus IS NOT NULL AND len(r.kegg) > 0 AND r.kegg[1] IN "
+def test_links_add_a_filter_and_keep_the_search(admin_client):
+    """Taxon, OG, Pfam, KO and pathway links on the reps page add their filter to
+    the current filters and sort (the page number is dropped)."""
+    from urllib.parse import parse_qs, urlparse
+    rep = duck.query("SELECT r.rep, t.genus, r.kegg[1] AS ko, r.eggnog_og[1] AS og "
+                     "FROM reps r JOIN taxa t USING (taxon_id) "
+                     "WHERE t.genus IS NOT NULL AND len(r.kegg) > 0 AND len(r.eggnog_og) > 0 "
+                     "AND r.kegg[1] IN (SELECT ko FROM kegg_ko_pathway) LIMIT 1")[0]
+    pathway = duck.scalar("SELECT pathway FROM kegg_ko_pathway WHERE ko = ? LIMIT 1", [rep["ko"]])
+    search = {"kegg_ko_set__ko__iexact": rep["ko"], "min_samples": "0", "sort": "-n_samples"}
+    html = admin_client.get(URL, {**search, "page": "1"}).content.decode()
+    links = [parse_qs(urlparse(h.replace("&amp;", "&")).query)
+             for h in re.findall(r'href="(/genes/reps/\?[^"]+)"', html)]
+
+    def link_with(field, value):
+        found = [q for q in links if q.get(field) == [value] and "sort" in q]
+        assert found, (field, value)
+        return found[0]
+
+    for field, value in [("taxon__tax_genus__iexact", rep["genus"]), ("egg_og__iexact", rep["og"]),
+                         ("kegg_pathway__iexact", pathway)]:
+        query = link_with(field, value)
+        assert query["kegg_ko_set__ko__iexact"] == [rep["ko"]] and query["min_samples"] == ["0"]
+        assert query["sort"] == ["-n_samples"] and "page" not in query
+    assert link_with("kegg_ko_set__ko__iexact", rep["ko"])  # the KO itself: same search
+
+
+def test_ko_page_links_still_open_ko_and_pathway_pages(admin_client):
+    rep = duck.query("SELECT r.kegg[1] AS ko FROM reps r WHERE len(r.kegg) > 0 AND r.kegg[1] IN "
                      "(SELECT ko FROM kegg_ko_pathway) LIMIT 1")[0]
-    html = admin_client.get(URL, {"kegg_ko_set__ko__iexact": rep["ko"]}).content.decode()
-    assert f"taxon__tax_genus__iexact={rep['genus'].replace(' ', '+')}" in html
+    html = admin_client.get(reverse("genes:ko_detail", args=[rep["ko"]])).content.decode()
     assert f'href="/genes/ko/{rep["ko"]}/"' in html
     pathway = duck.scalar("SELECT pathway FROM kegg_ko_pathway WHERE ko = ? LIMIT 1", [rep["ko"]])
     assert f'href="/genes/path/{pathway}/"' in html
 
 
-# --- CSV export -------------------------------------------------------------------
+def sort_links(html):
+    """Header text -> its sort parameter."""
+    return {re.sub(r"<[^>]+>", "", text).strip(): sort for sort, text in re.findall(
+        r'<th[^>]*>\s*<a href="\?(?:[^"]*&amp;)?sort=([^"&]+)[^"]*">(.*?)</a>', html, re.S)}
+
+
+def test_sorting_starts_descending_except_the_cluster_id(admin_client):
+    links = sort_links(admin_client.get(URL).content.decode())
+    assert links["Gene cluster"] == "rep"
+    for header, field in [("Members", "gene_count"), ("Samples", "n_samples"),
+                          ("Mean abundance", "mean_abundance"), ("Top hit score", "top_hit_score")]:
+        assert links[header] == f"-{field}"
+    # a new sort starts at page 1 (other parameters stay)
+    html = admin_client.get(URL, {"pfam__iexact": common_family("pfam"), "page": 2}).content.decode()
+    headers = re.findall(r'<th[^>]*>\s*<a href="([^"]+)"', html)
+    assert headers and all("page=" not in h and "pfam__iexact=" in h for h in headers)
+    # once sorted descending, the header toggles to ascending
+    assert sort_links(admin_client.get(URL, {"sort": "-n_samples"}).content.decode())[
+        "Samples"] == "n_samples"
+
+
+# --- CSV export# --- CSV export -------------------------------------------------------------------
 
 def test_csv_export(admin_client):
     pfam = common_family("pfam")

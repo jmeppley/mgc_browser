@@ -273,3 +273,10 @@ def test_ko_and_cluster_pages_link_here(admin_client):
     link = f'{URL}?f1_source=kegg&amp;f1_family={rep["family"]}'
     assert link in html_of(admin_client.get(reverse("genes:rep_detail", args=[rep["rep"]])))
     assert link in html_of(admin_client.get(reverse("genes:ko_detail", args=[rep["family"]])))
+
+
+def test_sorting_starts_descending_except_the_contig_id(admin_client):
+    from genes.tests.test_rep_search import sort_links
+    links = sort_links(admin_client.get(URL).content.decode())
+    assert links["Contig"] == "contig"
+    assert links["Length (bp)"] == "-length" and links["Genes"] == "-gene_count"

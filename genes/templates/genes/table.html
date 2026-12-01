@@ -1,0 +1,24 @@
+{% extends "django_tables2/bootstrap.html" %}
+{% comment %}
+Every table's template (DJANGO_TABLES2_TEMPLATE): django-tables2's bootstrap table,
+except that a header's sort link goes back to page 1 (a new order starts over).
+{% endcomment %}
+{% load django_tables2 %}
+
+{% block table.thead %}
+{% if table.show_header %}
+    <thead {{ table.attrs.thead.as_html }}>
+        <tr>
+        {% for column in table.columns %}
+            <th {{ column.attrs.th.as_html }}>
+                {% if column.orderable %}
+                    <a href="{% querystring table.prefixed_order_by_field=column.order_by_alias.next without table.prefixed_page_field %}">{{ column.header }}</a>
+                {% else %}
+                    {{ column.header }}
+                {% endif %}
+            </th>
+        {% endfor %}
+        </tr>
+    </thead>
+{% endif %}
+{% endblock table.thead %}

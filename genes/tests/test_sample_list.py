@@ -179,3 +179,13 @@ def test_samples_group_opens_only_when_filtering(admin_client):
     html = html_of(admin_client.get(URL, {"time_series": "omitted"}))
     assert '<details class="filter_group" open><summary>Samples</summary>' in html
     assert 'value="Apply Filters"' in html
+
+
+def test_sorting_starts_descending_except_ids_dates_cruise_depth(admin_client):
+    from genes.tests.test_rep_search import sort_links
+    links = sort_links(admin_client.get(URL).content.decode())
+    by_field = {sort.lstrip("-"): sort for sort in links.values()}
+    for field in ("sample", "collection_date", "cruise", "depth"):
+        assert by_field[field] == field
+    for field in ("clean_reads", "contig_count", "n_clusters", "filter_size_um"):
+        assert by_field[field] == f"-{field}"

@@ -84,7 +84,8 @@ INSTALLED_APPS = [
     "django.contrib.humanize",
 ]
 
-DJANGO_TABLES2_TEMPLATE = "django_tables2/bootstrap.html"
+# Bootstrap tables whose sort links go back to page 1.
+DJANGO_TABLES2_TEMPLATE = "genes/table.html"
 CRISPY_ALLOWED_TEMPLATE_PACKS = ("bulma",)
 CRISPY_TEMPLATE_PACK = "bulma"
 
