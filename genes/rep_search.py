@@ -333,11 +333,30 @@ def rep_rows(rep_ids) -> dict[int, dict]:
     return {r["rep_id"]: r for r in enrich_reps(rows)}
 
 
+class AllRepsData(DuckTableData):
+    """Every rep (no filters). rep_id is 1..n (the build numbers reps with
+    row_number in lineage order) and ``reps`` is sorted by it, so an unsorted page
+    is a ``rep_id BETWEEN`` range (a row group or two), even the last page of 63M.
+    Sorted pages use DuckTableData's key-first fetch. The count comes from the
+    release manifest."""
+
+    def __init__(self, **kwargs):
+        super().__init__(count=duck.release()["tables"]["reps"]["rows"], **kwargs)
+
+    def fetch(self, offset: int, limit: int) -> list[dict]:
+        if self._order_sql or limit <= 0:
+            return super().fetch(offset, limit)
+        rows = duck.query(f"SELECT {self.columns} FROM reps r WHERE r.rep_id BETWEEN ? AND ? "
+                          "ORDER BY r.rep_id", [offset + 1, offset + limit])
+        return self.enrich(rows)
+
+
 def rep_table_data(cleaned: dict[str, Any] | None) -> DuckTableData:
     """Table data for the reps matching the search (all reps if ``cleaned`` is empty)."""
     built = build_rep_filter(cleaned or {})
     where, params = built if built is not None else ("", [])
-    return DuckTableData(
+    data_class = AllRepsData if built == ("", []) else DuckTableData
+    return data_class(
         from_sql=f"FROM reps r {where}",
         columns=REP_COLUMNS,
         params=params,

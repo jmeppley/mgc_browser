@@ -170,6 +170,9 @@ for building releases on a newer machine
   since GTDB names carry suffixes like `_A`). The per-rank fields stay for URLs (lineage links) and
   appear in the form only when set. Empty params
   are stripped by a redirect. CSV download up to 100k rows (`views.CSV_EXPORT_LIMIT`).
+  With no filters (`AllRepsData`, like `AllContigsData`) an unsorted page is a `rep_id BETWEEN`
+  range (rep_id is 1..n) and the count comes from the manifest; on the full release the last
+  page took 1.5 s with keys first.
   "Download abundances" (`/genes/rep_abundances/`, same GET params, `views.rep_abundances`) streams
   Sample, Cluster, Abundance (the old site's columns) from `abundance_by_rep` via `duck.stream_rows`
   (batched fetch, 600 s limit), capped at 100k reps and `ABUNDANCE_EXPORT_ROW_LIMIT` (10M) rows,

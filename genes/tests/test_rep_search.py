@@ -223,12 +223,29 @@ def test_two_step_pages_match_one_step(sort):
     assert ("IN (SELECT r.rep_id" in data.page_sql()) == bool(sort)
 
 
+def test_unfiltered_pages_are_rep_id_ranges():
+    from genes.rep_search import AllRepsData
+    data = rep_table_data({})
+    assert isinstance(data, AllRepsData)
+    assert not isinstance(rep_table_data({"min_samples": 0}), AllRepsData)
+    n = duck.scalar("SELECT count(*) FROM reps")
+    assert len(data) == n == duck.scalar("SELECT max(rep_id) FROM reps")
+    for offset in (0, 7, n - 3):
+        plain = duck.query(f"{data.sql()} LIMIT ? OFFSET ?", [3, offset])
+        page = data.fetch(offset, 3)
+        assert [r["rep"] for r in page] == [r["rep"] for r in plain]
+        assert all("lineage" in r for r in page)  # enriched like other pages
+    data.order_by(["-n_samples"])
+    assert [r["rep"] for r in data.fetch(0, 3)] == [r[0] for r in duck.query_rows(
+        "SELECT rep FROM reps ORDER BY n_samples DESC NULLS LAST, rep_id LIMIT 3")[1]]
+
+
 def test_deep_pages_fetch_keys_first(monkeypatch):
     """Past DEEP_ROWS the default order also fetches keys first (DuckDB's top-N
     stops early only for shallow pages), and the rows are the same."""
     from genes.duck_table import DuckTableData
     monkeypatch.setattr(DuckTableData, "DEEP_ROWS", 5)
-    data = rep_table_data({})
+    data = rep_table_data({"min_samples": 0})  # filtered: not AllRepsData
     seen = []
     real_query = duck.query
     monkeypatch.setattr(duck, "query", lambda sql, *a, **k: seen.append(sql) or real_query(sql, *a, **k))
@@ -352,6 +369,7 @@ def test_timeout_shows_message(admin_client, monkeypatch):
     def too_slow(*args, **kwargs):
         raise duck.QueryTimeout("too slow")
     monkeypatch.setattr(duck, "scalar", too_slow)
+    monkeypatch.setattr(duck, "query", too_slow)
     response = admin_client.get(URL)
     assert response.status_code == 200
     assert b"took too long" in response.content
