@@ -223,6 +223,22 @@ def test_two_step_pages_match_one_step(sort):
     assert ("IN (SELECT r.rep_id" in data.page_sql()) == bool(sort)
 
 
+def test_deep_pages_fetch_keys_first(monkeypatch):
+    """Past DEEP_ROWS the default order also fetches keys first (DuckDB's top-N
+    stops early only for shallow pages), and the rows are the same."""
+    from genes.duck_table import DuckTableData
+    monkeypatch.setattr(DuckTableData, "DEEP_ROWS", 5)
+    data = rep_table_data({})
+    seen = []
+    real_query = duck.query
+    monkeypatch.setattr(duck, "query", lambda sql, *a, **k: seen.append(sql) or real_query(sql, *a, **k))
+    for offset in (0, 7, len(data) - 3):
+        plain = real_query(f"{data.sql()} LIMIT ? OFFSET ?", data.params + [3, offset])
+        assert [r["rep"] for r in data.fetch(offset, 3)] == [r["rep"] for r in plain]
+    page_queries = [q for q in seen if "LIMIT ? OFFSET ?" in q]
+    assert ["IN (SELECT r.rep_id" in q for q in page_queries] == [False, True, True]
+
+
 def test_unknown_sort_is_ignored(admin_client):
     response = admin_client.get(URL, {"sort": "rep_id; DROP TABLE reps"})
     assert response.status_code == 200

@@ -144,23 +144,25 @@ def bench_searches(duck, args):
     from genes.rep_search import rep_table_data
 
     print(f"{'search':52} {'matches':>12} {'build':>7} {'count':>7} {'page 1':>7} "
-          f"{'sorted':>7}")
+          f"{'last pg':>7} {'sorted':>7}")
     for label, cleaned in searches(duck):
         try:
             data, t_build = timed(lambda: rep_table_data(cleaned))
             n, t_count = timed(lambda: len(data))
             _, t_page = timed(lambda: data.fetch(0, 25))
+            _, t_last = timed(lambda: data.fetch(max(n - 25, 0), 25))
             sorted_data = rep_table_data(cleaned)
             sorted_data.order_by(["-n_samples"])
             sorted_data._count = n
             _, t_sorted = timed(lambda: sorted_data.fetch(0, 25))
             print(f"{label[:52]:52} {n:>12,} {t_build:>6.2f}s {t_count:>6.2f}s "
-                  f"{t_page:>6.2f}s {t_sorted:>6.2f}s", flush=True)
+                  f"{t_page:>6.2f}s {t_last:>6.2f}s {t_sorted:>6.2f}s", flush=True)
         except duck.QueryTimeout:
             print(f"{label[:52]:52} timed out after {args.timeout:g}s", flush=True)
     print("\nbuild = form values -> SQL (includes the taxa / Pfam lookups); count = "
           "COUNT(*) for the result size; page 1 = first 25 rows in rep_id order "
-          "(+ lineage and pathways); sorted = first 25 by n_samples desc.")
+          "(+ lineage and pathways); last pg = the last 25 in rep_id order (deep pages "
+          "fetch keys first); sorted = first 25 by n_samples desc.")
 
 
 def bench_abundances(duck, args):

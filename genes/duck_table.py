@@ -6,6 +6,7 @@ stays in DuckDB:
 
 - ``len(data)``      -> ``SELECT count(*)`` over the filtered rows (run once)
 - ``data[a:b]``      -> the page's rows, via ``ORDER BY ... LIMIT ? OFFSET ?``
+                        (keys first for sorted or deep pages; see ``key``)
 - ``order_by(...)``  -> the table's sort, mapped through a whitelist of SQL
                         expressions, so a URL can never put SQL in the query
 
@@ -44,9 +45,18 @@ class DuckTableData(TableData):
             finds its keys reading only the filter and sort columns, and
             reads the full rows for just those keys. Without this, a sorted
             page over a scattered result reads every column of every match.
-            Only used when the table is sorted: in the default order (which
-            should follow the key) the plain query can stop early and is faster.
+            In the default order (which should follow the key) the first
+            pages use the plain query, which can stop early and is faster;
+            pages past ``DEEP_ROWS`` use the two-step fetch too (see there).
     """
+
+    #: In the default order, pages ending past this many rows fetch keys first.
+    #: DuckDB runs ``ORDER BY ... LIMIT n OFFSET m`` as a top-N heap that stops
+    #: early only while n + m is below ~0.7% of the input rows; past that it
+    #: sorts every column of every row (63M reps: from page 17,692 on, which
+    #: timed out). Sorting just the narrow key columns stays fast (~0.2-0.4 s
+    #: for 63M rows at any depth).
+    DEEP_ROWS = 10_000
 
     def __init__(self, from_sql: str, columns: str, params: Sequence[Any] = (),
                  orderable: dict[str, str] | None = None,
@@ -124,10 +134,11 @@ class DuckTableData(TableData):
         """The full query (without LIMIT/OFFSET), e.g. for exports."""
         return f"SELECT {self.columns} {self.from_sql} {self.order_clause()}"
 
-    def page_sql(self) -> str:
-        """The query for one page (placeholders: params, then LIMIT and OFFSET)."""
+    def page_sql(self, deep: bool = False) -> str:
+        """The query for one page (placeholders: params, then LIMIT and OFFSET).
+        ``deep``: the page ends past DEEP_ROWS."""
         order = self.order_clause()
-        if not self.key or not self._order_sql:
+        if not self.key or not (self._order_sql or deep):
             return f"{self.sql()} LIMIT ? OFFSET ?"
         return (f"SELECT {self.columns} {self.key_from} WHERE {self.key} IN "
                 f"(SELECT {self.key} {self.from_sql} {order} LIMIT ? OFFSET ?) {order}")
@@ -135,5 +146,6 @@ class DuckTableData(TableData):
     def fetch(self, offset: int, limit: int) -> list[dict]:
         if self.empty or limit <= 0:
             return []
-        rows = duck.query(self.page_sql(), self.params + [int(limit), int(offset)])
+        deep = offset + limit > self.DEEP_ROWS
+        rows = duck.query(self.page_sql(deep), self.params + [int(limit), int(offset)])
         return self.enrich(rows) if self.enrich else rows

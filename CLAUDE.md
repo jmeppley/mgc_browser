@@ -157,7 +157,10 @@ for building releases on a newer machine
   for every list page; `genes/tables.py` holds the Table classes (`RepLinksMixin` renders the
   OG/Pfam/KO/pathway/lineage links for any table with those columns). With `key`/`key_from`, a
   sorted page first picks its keys from the narrow filter+sort columns, then reads full rows for
-  those (the default order, which follows the key, uses one query and stops early).
+  those. The default order (which follows the key) uses one plain query for the first
+  `DEEP_ROWS` (10k) rows and keys first after that: DuckDB's ORDER BY + LIMIT/OFFSET stops early
+  (top-N) only while LIMIT + OFFSET is under ~0.7% of the rows, then sorts every column of every
+  row (reps page 17,692+ timed out on the full release). Keys first stays ~0.2-0.4 s at any depth.
 - Annotations for a page of reps: `rep_search.rep_rows(rep_ids)` (reps row + lineage, KOs, pathways).
 - Reps search (`/genes/reps/`, `genes/rep_search.py`): form fields keep the old GET names
   (`egg_og__iexact`, `kegg_ko_set__ko__iexact`, `taxon__tax_<rank>__iexact|icontains`, …) plus
