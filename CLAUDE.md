@@ -278,10 +278,11 @@ Roadmap (re-evaluate priorities when 3 starts):
      runs final manual tests; then switch the public site over (`docs/deploy_duckdb.md`).
 2. Make it easy for others to run their own copy:
    - Building from the Dataverse download (doi:10.7910/DVN/YTD1HS, CC0) is done and matches the
-     normal build on the test subsets. The full Dataverse build (2026-12-02) differs from the
-     original files: ~47M fewer contig rows and duplicated contig ids (genes_by_contig 4.0B rows),
-     and cluster_reps taxon/top-hit values. Next: the user runs `scripts/compare_sources.py` on the
-     two source folders to pin down which files are wrong (probably a Dataverse upload to fix).
+     normal build on the test subsets. The first full Dataverse build (2026-12-02) didn't match:
+     the v1.0 contigs/genes files were broken (~1/9 of the ids, each repeated ~10-12 times) and
+     cluster_reps and samples were out of date. The user regenerated them; a build from the
+     corrected files matched the full build (all checks 0). Next: the user publishes them as a new
+     Dataverse version, then reruns download → build → `compare_releases.py` from scratch.
    - Then a pre-built image (manual push or `docker save`, no GitHub Actions) and finishing
      `docs/run_locally.md`.
 3. New features (order to be re-evaluated):
