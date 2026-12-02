@@ -708,6 +708,13 @@ def run_checks(con, src: dict, rel: Release, sources: dict) -> tuple[dict, dict]
         "genes_with_unknown_rep":
             f"SELECT count(*) FROM {src['genes']} g ANTI JOIN {t('rep_lookup')} r ON r.rep = g.Cluster_rep "
             "WHERE g.Cluster_rep IS NOT NULL",
+        # ids must be unique (duplicates multiply every join on them)
+        "duplicate_rep_ids":
+            f"SELECT count(*) - count(DISTINCT rep) FROM {t('rep_lookup')}",
+        "duplicate_contig_ids":
+            f"SELECT count(*) - count(DISTINCT contig) FROM {t('contigs')}",
+        "duplicate_gene_ids":
+            f"SELECT count(*) - count(DISTINCT Gene) FROM {src['genes']}",
         "contigs_without_sample":
             f"SELECT count(*) FROM {t('contigs')} WHERE sample_id IS NULL",
         "abundance_rows_dropped":

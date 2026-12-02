@@ -107,10 +107,14 @@ ID conventions (no explicit foreign-key columns for these):
   sample_id, abundance) parts in `<out>.partial/_abundance_staging` (all at once ran out of memory),
   then sorted as usual; source row counts come
   from Parquet metadata (non-NULL counts) and are reused by the checks.
+- Checks include duplicate rep/contig/gene ids (duplicates multiply joins).
 - Sample columns follow `sample_metadata.yaml`'s order (the two downloads order them differently).
 - `release_build/compare_releases.py A B`: per-table row counts, columns and per-column value
   fingerprints (sum of hashes), example differing rows for small tables, manifest checks/notes;
-  exit 1 on any difference. `test/make_dataverse_layout.py` rewrites a raw subset in the Dataverse
+  exit 1 on any difference (checks only one manifest has are notes). `scripts/compare_sources.py
+  A B` explains differences from the inputs: per-file rows/distinct keys, duplicated keys and
+  which files hold the copies, keys on one side only (by sample), differing columns for shared
+  keys (abundance optional, compared as float32). `test/make_dataverse_layout.py` rewrites a raw subset in the Dataverse
   layout (slow: 43 min for `test_local_small_99`); the tests build test_data both ways and require
   a match. `test_local_small_99` also matched (Dataverse build 161 s vs 127 s at 12 GB). Docs:
   `docs/run_locally.md`.
@@ -274,8 +278,10 @@ Roadmap (re-evaluate priorities when 3 starts):
      runs final manual tests; then switch the public site over (`docs/deploy_duckdb.md`).
 2. Make it easy for others to run their own copy:
    - Building from the Dataverse download (doi:10.7910/DVN/YTD1HS, CC0) is done and matches the
-     normal build on the test subsets. Next: the user runs the full download and build and
-     compares it with the release from the original files (`compare_releases.py`).
+     normal build on the test subsets. The full Dataverse build (2026-12-02) differs from the
+     original files: ~47M fewer contig rows and duplicated contig ids (genes_by_contig 4.0B rows),
+     and cluster_reps taxon/top-hit values. Next: the user runs `scripts/compare_sources.py` on the
+     two source folders to pin down which files are wrong (probably a Dataverse upload to fix).
    - Then a pre-built image (manual push or `docker save`, no GitHub Actions) and finishing
      `docs/run_locally.md`.
 3. New features (order to be re-evaluated):

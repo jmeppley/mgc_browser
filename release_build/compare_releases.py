@@ -43,10 +43,12 @@ def compare_manifests(a: dict, b: dict) -> list[str]:
         if a.get(key) != b.get(key):
             problems.append(f"manifest {key}: {a.get(key)!r} vs {b.get(key)!r}")
     for section in ("checks", "notes"):
-        for key in sorted(set(a.get(section, {})) | set(b.get(section, {}))):
-            va, vb = a.get(section, {}).get(key), b.get(section, {}).get(key)
-            if va != vb:
-                problems.append(f"{section} {key}: {va} vs {vb}")
+        sa, sb = a.get(section, {}), b.get(section, {})
+        for key in sorted(set(sa) ^ set(sb)):  # added or removed by a newer build script
+            print(f"note: {section} {key} is only in {'A' if key in sa else 'B'}")
+        for key in sorted(set(sa) & set(sb)):
+            if sa[key] != sb[key]:
+                problems.append(f"{section} {key}: {sa[key]} vs {sb[key]}")
     for name in sorted(set(a.get("sources", {})) | set(b.get("sources", {}))):
         ra = a.get("sources", {}).get(name, {}).get("rows")
         rb = b.get("sources", {}).get(name, {}).get("rows")
