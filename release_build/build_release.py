@@ -11,7 +11,10 @@ there with the same SQL.
 Inputs
 ------
   --src folder with mgc.samples / contigs / genes / cluster_reps / taxa /
-        abundances .parquet (the full data, or a subset from make_test_subset.py)
+        abundances .parquet (the full data, or a subset from make_test_subset.py),
+        or the public Dataverse download (doi:10.7910/DVN/YTD1HS, fetched by
+        download_dataverse.py), which splits contigs, genes and abundances into
+        several files and stores abundance wide (one column per sample)
   kegg_metadata.yaml    KO symbols and definitions, pathway names, KO->pathway links
   sample_metadata.yaml  display name, units and description of each sample column
 
@@ -95,7 +98,7 @@ SAMPLE_METADATA_YAML = HERE / "sample_metadata.yaml"
 # --------------------------------------------------------------------------
 # Configuration
 # --------------------------------------------------------------------------
-# Raw input files, relative to --src.
+# Raw input files, found anywhere under --src.
 SOURCE_FILES = {
     "samples": "mgc.samples.parquet",
     "contigs": "mgc.contigs.parquet",
@@ -103,6 +106,15 @@ SOURCE_FILES = {
     "genes": "mgc.genes.parquet",
     "abundances": "mgc.abundances.parquet",
     "cluster_reps": "mgc.cluster_reps.parquet",
+}
+# The public Dataverse download (doi:10.7910/DVN/YTD1HS) splits the big tables
+# into several files (in contigs/, genes/ and abundances/ subfolders). Contig and
+# gene files have the same columns as the single files. Abundance files are wide:
+# Gene_id plus one FLOAT column per sample, NULL where the rep has no abundance.
+SPLIT_SOURCE_FILES = {
+    "contigs": "mgc.contigs.*.parquet",
+    "genes": "mgc.genes.*.parquet",
+    "abundances": "mgc.abundance_*.parquet",
 }
 
 # Function annotations kept in the release: release name -> source column in
@@ -271,7 +283,11 @@ def build_samples(con, src: dict, rel: Release, sample_meta: dict) -> list[str]:
     yaml_cols = sample_meta.get("columns", {})
     # drop_columns names may be given in release (lower-case) or source case.
     drop = {c.lower() for c in sample_meta.get("drop_columns", [])}
-    source_cols = [c for c in all_cols if c.lower() not in drop]
+    # Columns in the YAML's order, then any it doesn't describe in source order:
+    # the original files and the Dataverse download order them differently.
+    yaml_order = {c: i for i, c in enumerate(yaml_cols)}
+    source_cols = sorted((c for c in all_cols if c.lower() not in drop),
+                         key=lambda c: (yaml_order.get(c, len(yaml_order)), all_cols.index(c)))
 
     warnings = []
     for col in sorted(drop - {c.lower() for c in all_cols}):
@@ -448,7 +464,7 @@ def build_genes(con, src: dict, rel: Release) -> None:
     )
 
 
-def build_abundance(con, src: dict, rel: Release) -> None:
+def build_abundance(con, src: dict, rel: Release, wide_parts: list[str]) -> None:
     """
     Write `abundance_by_rep` (rep_id, sample_id, abundance) and
     `abundance_by_sample` (sample_id, abundance_rank, rep_id, abundance).
@@ -464,16 +480,33 @@ def build_abundance(con, src: dict, rel: Release) -> None:
 
     On the full data (~9B rows) these two sorts are the most expensive part of
     the build; give DuckDB a --temp-dir with plenty of free space.
+
+    Wide (Dataverse) abundance files are first converted one at a time
+    (`wide_parts`, from source_exprs) into unsorted (rep_id, sample_id,
+    abundance) Parquet files in <release>.partial/_abundance_staging, which
+    are deleted afterwards.
     """
-    rel.write(
-        con, "abundance_by_rep",
-        f"SELECT r.rep_id, s.sample_id, a.abundance::FLOAT AS abundance "
-        f"FROM {src['abundances']} a "
-        f"JOIN {rel.table('rep_lookup')} r ON r.rep = a.Gene_id "
-        f"JOIN {rel.table('samples')} s ON s.sample = a.Sample",
-        "rep_id, sample_id",
-        row_group_size=ABUNDANCE_ROW_GROUP_SIZE,
-    )
+    def ids(source: str) -> str:
+        return (f"SELECT r.rep_id, s.sample_id, a.abundance::FLOAT AS abundance "
+                f"FROM {source} a "
+                f"JOIN {rel.table('rep_lookup')} r ON r.rep = a.Gene_id "
+                f"JOIN {rel.table('samples')} s ON s.sample = a.Sample")
+
+    staging = rel.folder / "_abundance_staging"
+    if wide_parts:
+        staging.mkdir()
+        t0 = time.time()
+        for i, part in enumerate(wide_parts):
+            con.execute(f"COPY ({ids(f'({part})')}) TO '{staging / f'part_{i:03d}.parquet'}' "
+                        "(FORMAT parquet, COMPRESSION zstd)")
+        print(f"  staged {len(wide_parts)} wide abundance files ({time.time() - t0:.0f}s)")
+        by_rep = f"SELECT * FROM read_parquet('{staging}/*.parquet')"
+    else:
+        by_rep = ids(src["abundances"])
+    rel.write(con, "abundance_by_rep", by_rep, "rep_id, sample_id",
+              row_group_size=ABUNDANCE_ROW_GROUP_SIZE)
+    if wide_parts:
+        shutil.rmtree(staging)
     rel.write(
         con, "abundance_by_sample",
         f"SELECT sample_id, row_number() OVER (PARTITION BY sample_id "
@@ -648,7 +681,7 @@ def build_kegg(con, rel: Release, kegg: dict) -> None:
 
 # ---- checks and manifest ----------------------------------------------------
 
-def run_checks(con, src: dict, rel: Release) -> tuple[dict, dict]:
+def run_checks(con, src: dict, rel: Release, sources: dict) -> tuple[dict, dict]:
     """
     Run consistency checks on the written release.
 
@@ -657,13 +690,16 @@ def run_checks(con, src: dict, rel: Release) -> tuple[dict, dict]:
                 something in the source data or this script needs fixing.
       notes   - facts about the source data that the app has to cope with
                 (e.g. reps without a taxon); any value is acceptable.
+
+    `sources` is source_stats(): source row counts, so the checks needn't
+    count (or unpivot) the source abundances again.
     """
     t = rel.table
     gene_no_text = GENE_TO_NUMBER.format("Gene")
     errors_sql = {
         # every source gene made it into genes_by_contig (i.e. its contig exists)
         "genes_dropped_no_contig":
-            f"SELECT (SELECT count(*) FROM {src['genes']}) - (SELECT count(*) FROM {t('genes_by_contig')})",
+            f"SELECT {sources['genes']['rows']} - (SELECT count(*) FROM {t('genes_by_contig')})",
         # gene id = contig || '_' || gene_no must hold (no leading zeros etc.)
         "gene_ids_not_reconstructable":
             f"SELECT count(*) FROM {src['genes']} "
@@ -675,7 +711,7 @@ def run_checks(con, src: dict, rel: Release) -> tuple[dict, dict]:
         "contigs_without_sample":
             f"SELECT count(*) FROM {t('contigs')} WHERE sample_id IS NULL",
         "abundance_rows_dropped":
-            f"SELECT (SELECT count(*) FROM {src['abundances']}) - (SELECT count(*) FROM {t('abundance_by_rep')})",
+            f"SELECT {sources['abundances']['rows']} - (SELECT count(*) FROM {t('abundance_by_rep')})",
         # a source Taxon_id that is missing from mgc.taxa (the rep loses its taxon)
         "reps_with_unknown_taxon":
             f"SELECT count(*) FROM {src['cluster_reps']} r ANTI JOIN {src['taxa']} x "
@@ -750,13 +786,85 @@ def run_checks(con, src: dict, rel: Release) -> tuple[dict, dict]:
     return errors, notes
 
 
-def source_stats(con, src: dict, args) -> dict:
-    """Row counts of each source file (read from Parquet metadata, so cheap)."""
-    return {
-        name: {"path": str((Path(args.src) / SOURCE_FILES[name]).resolve()),
-               "rows": scalar(con, f"SELECT count(*) FROM {expr}")}
-        for name, expr in src.items()
-    }
+def find_sources(src_dir: Path) -> dict[str, list[Path]]:
+    """
+    Find each source table's files under src_dir (searching subfolders too):
+    the single file (SOURCE_FILES) or, for the tables the Dataverse download
+    splits, its pieces (SPLIT_SOURCE_FILES). Exactly one of the two must exist.
+    """
+    files = {}
+    for name, single in SOURCE_FILES.items():
+        whole = sorted(src_dir.rglob(single))
+        split = sorted(src_dir.rglob(SPLIT_SOURCE_FILES[name])) if name in SPLIT_SOURCE_FILES else []
+        if whole and split:
+            raise SystemExit(f"{src_dir} has both {single} and split {name} files; keep one set")
+        if len(whole) > 1:
+            raise SystemExit(f"{src_dir} has several {single}: {', '.join(map(str, whole))}")
+        if not whole and not split:
+            raise SystemExit(f"no {single} under {src_dir}"
+                             + (f" (nor {SPLIT_SOURCE_FILES[name]})" if name in SPLIT_SOURCE_FILES else ""))
+        files[name] = whole or split
+    return files
+
+
+def sql_list(paths: list[Path]) -> str:
+    """A DuckDB list literal of file paths."""
+    return "[" + ", ".join("'" + str(p).replace("'", "''") + "'" for p in paths) + "]"
+
+
+def wide_abundance_samples(con, paths: list[Path]) -> dict[Path, list[str]]:
+    """Sample columns of each wide abundance file; a sample may be in only one file."""
+    samples, seen = {}, {}
+    for path in paths:
+        cols = [r[0] for r in con.execute(f"DESCRIBE SELECT * FROM read_parquet({sql_list([path])})").fetchall()]
+        if "Gene_id" not in cols:
+            raise SystemExit(f"{path} has no Gene_id column")
+        samples[path] = [c for c in cols if c != "Gene_id"]
+        for sample in samples[path]:
+            if sample in seen:
+                raise SystemExit(f"sample {sample} is in both {seen[sample]} and {path}")
+            seen[sample] = path
+    return samples
+
+
+def source_exprs(con, files: dict[str, list[Path]]) -> tuple[dict[str, str], list[str]]:
+    """
+    SQL for each source table, used as `FROM {src[name]}`, and, for wide
+    abundance files, one query per file. Wide files are unpivoted to the long
+    form (Gene_id, Sample, abundance), dropping NULLs, so the rest of the build
+    doesn't care which download it came from. build_abundance reads them one
+    file at a time (unpivoting all at once ran out of memory).
+    """
+    src = {name: f"read_parquet({sql_list(paths)})" for name, paths in files.items()}
+    if files["abundances"][0].name != SOURCE_FILES["abundances"]:
+        parts = [
+            f"SELECT Gene_id, Sample, abundance FROM (UNPIVOT (SELECT * FROM read_parquet({sql_list([path])})) "
+            f"ON {', '.join(q(c) for c in cols)} INTO NAME Sample VALUE abundance)"
+            for path, cols in wide_abundance_samples(con, files["abundances"]).items() if cols
+        ]
+        src["abundances"] = "(" + " UNION ALL ".join(parts) + ")"
+        return src, parts
+    return src, []
+
+
+def source_stats(con, files: dict[str, list[Path]], src: dict) -> dict:
+    """
+    Files and row counts of each source table, from Parquet metadata, so cheap.
+    For wide abundance files the rows are the non-NULL sample values, from the
+    column statistics (or counted, if a file has no null counts).
+    """
+    stats = {}
+    for name, paths in files.items():
+        listed = sql_list(paths)
+        rows = None
+        if name == "abundances" and paths[0].name != SOURCE_FILES["abundances"]:
+            rows = scalar(con, f"SELECT CASE WHEN count(stats_null_count) = count(*) "
+                               f"THEN sum(row_group_num_rows - stats_null_count) END "
+                               f"FROM parquet_metadata({listed}) WHERE path_in_schema <> 'Gene_id'")
+        if rows is None:
+            rows = scalar(con, f"SELECT count(*) FROM {src[name]}")
+        stats[name] = {"files": [str(p.resolve()) for p in paths], "rows": int(rows)}
+    return stats
 
 
 # ---- driver ----------------------------------------------------------------
@@ -797,10 +905,14 @@ def build(con, args) -> None:
         shutil.rmtree(partial)  # left over from a failed build
     partial.mkdir(parents=True)
 
-    src = {k: f"read_parquet('{Path(args.src) / v}')" for k, v in SOURCE_FILES.items()}
+    t0 = time.time()
+    files = find_sources(Path(args.src))
+    src, wide_parts = source_exprs(con, files)
+    sources = source_stats(con, files, src)
+    for name, info in sources.items():
+        print(f"  source {name:13s} {len(info['files']):3d} file(s) {info['rows']:>15,} rows")
     rel = Release(partial)
     define_macros(con)
-    t0 = time.time()
 
     print("Loading metadata YAML ...")
     sample_meta = load_yaml(SAMPLE_METADATA_YAML)
@@ -812,14 +924,14 @@ def build(con, args) -> None:
     assign_rep_ids(con, src, rel)
     build_contigs(con, src, rel)
     build_genes(con, src, rel)
-    build_abundance(con, src, rel)
+    build_abundance(con, src, rel, wide_parts)
     add_sample_counts(con, rel, sample_meta)
     build_reps(con, src, rel)
     build_families(con, rel)
     build_taxa(con, rel)
     build_kegg(con, rel, kegg)
 
-    errors, notes = run_checks(con, src, rel)
+    errors, notes = run_checks(con, src, rel, sources)
     for w in warnings:
         print(f"WARNING: {w}")
 
@@ -830,7 +942,7 @@ def build(con, args) -> None:
         "created": time.strftime("%Y-%m-%d %H:%M:%S"),
         "build_seconds": round(time.time() - t0),
         "duckdb_version": duckdb.__version__,
-        "sources": source_stats(con, src, args),
+        "sources": sources,
         "family_sources": FAMILY_SOURCES,
         "tables": rel.stats,
         "checks": errors,

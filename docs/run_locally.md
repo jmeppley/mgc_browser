@@ -1,0 +1,86 @@
+# Running your own copy
+
+The site reads a *release*: a folder of Parquet tables built from the ALOHA Gene
+Catalog by `release_build/build_release.py`. To run your own copy:
+
+1. Download the catalog.
+2. Build a release.
+3. Start the site with Docker, pointed at the release.
+
+## 1. Download the catalog
+
+The catalog is public, CC0: "ALOHA Gene Catalog v3.1" on Harvard Dataverse,
+[doi:10.7910/DVN/YTD1HS](https://doi.org/10.7910/DVN/YTD1HS). The download script
+needs only Python 3:
+
+```bash
+python release_build/download_dataverse.py --out /data/mgc/dataverse --dry-run
+python release_build/download_dataverse.py --out /data/mgc/dataverse
+```
+
+- **Size:** 43 files, about 48 GB. The sequence files (`.faa.xz`/`.ffn.xz`,
+  another 15 GB) aren't used by the site yet; add `--sequences` to fetch them too.
+- **Checks:** every file is checked against the MD5 that Dataverse publishes.
+- **Interruptions:** run the same command again. It skips finished files and resumes
+  partial ones.
+
+You can also use Dataverse's own "Download all" (a zip). Unzip it and use that folder
+as `--src` below. The build finds the files in any subfolder.
+
+## 2. Build a release
+
+The build needs DuckDB and PyYAML. The conda environment `env/release_build.yml`
+has both:
+
+```bash
+conda env create -f env/release_build.yml
+conda activate mgc-release
+python release_build/build_release.py --src /data/mgc/dataverse --version 3.1.0 \
+    --out /data/mgc/releases/3.1.0 --temp-dir /scratch/duckdb_tmp --memory-limit 32GB
+```
+
+- **What the build does:**
+  - reads the split contigs, genes and abundance files directly;
+  - turns the abundance files from one column per sample into rows, which is the
+    long form the release stores.
+- **Resources:** the most expensive step sorts the ~9 billion abundance values twice.
+  Give it a `--temp-dir` on a disk with plenty of free space, and as much
+  `--memory-limit` as the machine can spare.
+- **Result:**
+  - The release goes to `<out>.partial` and is renamed to `<out>` only when finished.
+  - `manifest.json` records the sources, row counts and consistency checks. The
+    checks should all be 0.
+
+Older servers without AVX2 can't run PyPI's DuckDB 2.0. Build the release on a
+newer machine and copy it over: the app on such a server (DuckDB 1.5) reads it fine.
+
+## 3. Start the site
+
+Follow [deploy_duckdb.md](deploy_duckdb.md), steps 1–3. Set
+`MGC_RELEASE_HOST_DIR` in `.env` to the release folder. For a copy on your own
+machine:
+
+- leave `URL_PREFIX` empty;
+- set `DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1`;
+- open `http://127.0.0.1:<MGC_DUCK_PORT>/genes/`.
+
+## Checking a build
+
+`release_build/compare_releases.py A B` compares two releases and exits with 1 if
+they differ. For each table it checks:
+
+- row counts;
+- columns;
+- a fingerprint of every column's values.
+
+For small tables it also prints example rows found in only one release. It was used
+to check that the Dataverse files build the same release as the original files:
+
+```bash
+python release_build/compare_releases.py /data/mgc/releases/3.1.0 /data/mgc/releases/3.1.0-dataverse
+```
+
+To try the Dataverse build path without the download,
+`test/make_dataverse_layout.py` rewrites a raw subset (e.g. `test/test_data`) in
+the Dataverse layout. The test suite builds the tiny subset both ways and compares
+the two releases.

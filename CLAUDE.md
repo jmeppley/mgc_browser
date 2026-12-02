@@ -97,6 +97,22 @@ ID conventions (no explicit foreign-key columns for these):
   BioProject, geo_loc_name, organism, env_*); the app hides those in older releases too
   (`sample_list.HIDDEN_COLUMNS`).
 - GC is stored and shown as a percentage.
+- Sources (`find_sources`, searched in subfolders): the single `mgc.*.parquet` files, or the
+  public Dataverse download (`release_build/download_dataverse.py`, MD5-checked, resumable,
+  skips the sequence files unless `--sequences`), which splits contigs and genes
+  (`mgc.contigs.*.parquet`, `mgc.genes.*.parquet`) and stores abundance wide
+  (`mgc.abundance_<depth>m_<filter>.parquet`: Gene_id plus one FLOAT column per sample, NULL =
+  absent). Wide files are UNPIVOTed (NULLs dropped) one file at a time into staged (rep_id,
+  sample_id, abundance) parts in `<out>.partial/_abundance_staging` (all at once ran out of memory),
+  then sorted as usual; source row counts come
+  from Parquet metadata (non-NULL counts) and are reused by the checks.
+- Sample columns follow `sample_metadata.yaml`'s order (the two downloads order them differently).
+- `release_build/compare_releases.py A B`: per-table row counts, columns and per-column value
+  fingerprints (sum of hashes), example differing rows for small tables, manifest checks/notes;
+  exit 1 on any difference. `test/make_dataverse_layout.py` rewrites a raw subset in the Dataverse
+  layout (slow: 43 min for `test_local_small_99`); the tests build test_data both ways and require
+  a match. `test_local_small_99` also matched (Dataverse build 161 s vs 127 s at 12 GB). Docs:
+  `docs/run_locally.md`.
 - The script writes `<out>.partial` and renames it when done; it won't replace an existing
   release without `--overwrite`. `manifest.json` records sources, row counts, checks and notes.
 - Large exports run as background jobs producing a Parquet/TSV download.
@@ -256,14 +272,11 @@ Roadmap (re-evaluate priorities when 3 starts):
    - Connect the JupyterHub proxy route (`/services/mgc-duck`) alongside the old site; the user
      runs final manual tests; then switch the public site over (`docs/deploy_duckdb.md`).
 2. Make it easy for others to run their own copy:
-   - Build a release from the public Dataverse download (doi:10.7910/DVN/YTD1HS, "ALOHA Gene
-     Catalog v3.1", CC0, 51 files, ~62 GB). It splits the big tables: 29
-     `mgc.abundance_<depth>_<series>.parquet`, 4 `mgc.contigs.<cruise group>.parquet`, 4
-     `mgc.genes.<cruise group>.parquet` (plus .faa/.ffn.xz sequences, unused so far), while
-     `build_release.py` expects single `mgc.abundances/contigs/genes.parquet` files. Files are at
-     `https://dataverse.harvard.edu/api/access/datafile/<id>` with MD5s in the dataset API.
-   - Test the process (the user runs the full download and build), then a pre-built image (manual
-     push or `docker save`, no GitHub Actions) and good docs (`docs/run_locally.md`).
+   - Building from the Dataverse download (doi:10.7910/DVN/YTD1HS, CC0) is done and matches the
+     normal build on the test subsets. Next: the user runs the full download and build and
+     compares it with the release from the original files (`compare_releases.py`).
+   - Then a pre-built image (manual push or `docker save`, no GitHub Actions) and finishing
+     `docs/run_locally.md`.
 3. New features (order to be re-evaluated):
    - Contigs search gene-distance filter speed: ~10 s per page on glutamate (3.9 s count + 6.5 s
      page) because the carriers query runs twice. First step: run it once per request and reuse
