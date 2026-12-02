@@ -18,7 +18,8 @@ python release_build/download_dataverse.py --out /data/mgc/dataverse --dry-run
 python release_build/download_dataverse.py --out /data/mgc/dataverse
 ```
 
-- **Size:** 43 files, about 48 GB. The sequence files (`.faa.xz`/`.ffn.xz`,
+- **Size:** 42 files, about 48 GB. It skips `mgc.samples.tab` (a text copy of the samples
+  table for browsing on Dataverse). The sequence files (`.faa.xz`/`.ffn.xz`,
   another 15 GB) aren't used by the site yet; add `--sequences` to fetch them too.
 - **Checks:** every file is checked against the MD5 that Dataverse publishes.
 - **Interruptions:** run the same command again. It skips finished files and resumes

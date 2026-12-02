@@ -70,8 +70,8 @@ def test_source_files_must_be_single_or_split(tmp_path):
         build_release.find_sources(tmp_path)
 
 
-def test_download_skips_sequences_unless_asked():
-    files = [{"path": p} for p in ("mgc.taxa.parquet", "genes/sequences/x.faa.xz",
+def test_download_skips_tab_copies_and_sequences_unless_asked():
+    files = [{"path": p} for p in ("mgc.taxa.parquet", "mgc.samples.tab", "genes/sequences/x.faa.xz",
                                    "genes/sequences/x.ffn.xz", "genes/mgc.genes.x.parquet")]
     assert [f["path"] for f in download_dataverse.wanted(files, False)] == [
         "mgc.taxa.parquet", "genes/mgc.genes.x.parquet"]

@@ -9,7 +9,9 @@ files that are already complete and resumes partial ones (<name>.part), so an
 interrupted download can just be started again.
 
 By default it skips the sequence files (genes/sequences/*.faa.xz, *.ffn.xz,
-~16 GB), which build_release.py doesn't use yet; --sequences adds them.
+~16 GB), which build_release.py doesn't use yet; --sequences adds them. It
+always skips mgc.samples.tab, a copy of mgc.samples.parquet for browsing on the
+web (Dataverse serves its ingested version, which doesn't match the MD5).
 
 Usage:
   python release_build/download_dataverse.py --out /data/mgc/dataverse --dry-run
@@ -56,10 +58,14 @@ def dataset_files(server: str, doi: str, version: str) -> tuple[str, list[dict]]
     return title, files
 
 
+SKIPPED_SUFFIXES = (".tab",)  # text copies of Parquet tables, for browsing on Dataverse
+SEQUENCE_SUFFIXES = (".faa.xz", ".ffn.xz")
+
+
 def wanted(files: list[dict], sequences: bool) -> list[dict]:
-    """Files to fetch: all but the .faa/.ffn sequence files unless sequences=True."""
-    return [f for f in files
-            if sequences or not any(f["path"].endswith(ext) for ext in (".faa.xz", ".ffn.xz"))]
+    """Files to fetch: all but the .tab copies, and the sequence files unless sequences=True."""
+    skip = SKIPPED_SUFFIXES + (() if sequences else SEQUENCE_SUFFIXES)
+    return [f for f in files if not f["path"].endswith(skip)]
 
 
 def md5sum(path: Path) -> str:

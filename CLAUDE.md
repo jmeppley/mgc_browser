@@ -99,7 +99,8 @@ ID conventions (no explicit foreign-key columns for these):
 - GC is stored and shown as a percentage.
 - Sources (`find_sources`, searched in subfolders): the single `mgc.*.parquet` files, or the
   public Dataverse download (`release_build/download_dataverse.py`, MD5-checked, resumable,
-  skips the sequence files unless `--sequences`), which splits contigs and genes
+  skips the sequence files unless `--sequences`, always skips `mgc.samples.tab`: Dataverse serves
+  its ingested version, whose MD5 differs), which splits contigs and genes
   (`mgc.contigs.*.parquet`, `mgc.genes.*.parquet`) and stores abundance wide
   (`mgc.abundance_<depth>m_<filter>.parquet`: Gene_id plus one FLOAT column per sample, NULL =
   absent). Wide files are UNPIVOTed (NULLs dropped) one file at a time into staged (rep_id,
