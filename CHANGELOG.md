@@ -2,6 +2,13 @@
 
 App versions (see `docs/versioning.md`); data releases are versioned separately.
 
+## Unreleased
+
+- `python manage.py serve`: run the site without Docker (waitress; works on Windows).
+- Releases without abundances: `download_dataverse.py --no-abundances` and
+  `build_release.py --no-abundances` (about 16 GB instead of 86 GB). The pages leave
+  out the abundance features. Release layout 2; the app reads layouts 1 and 2.
+
 ## 0.9.0
 
 The DuckDB rebuild of the site, ahead of replacing the PostgreSQL version:

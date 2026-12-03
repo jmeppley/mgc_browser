@@ -94,10 +94,14 @@ class SampleFilterForm(forms.Form):
                                      widget=forms.CheckboxSelectMultiple)
 
     def __init__(self, data=None, *args, **kwargs):
+        self.columns = sample_columns()
+        available = {c["column_name"] for c in self.columns}
+        # Defaults the release has (no n_clusters in a release without abundances).
+        defaults = [c for c in DEFAULT_COLUMNS[1:] if c in available]  # sample is always shown
         # Without a column choice in the URL, show (and tick) the defaults.
         if data is not None and "cols" not in data:
             data = data.copy()
-            data.setlist("cols", DEFAULT_COLUMNS[1:])  # sample is always shown
+            data.setlist("cols", defaults)
         # Filters other than the defaults are in use: open the Samples group.
         filtering = data is not None and any(
             data.get(f) and not (f == "time_series" and data.get(f) == TIME_SERIES_DEFAULT)
@@ -106,10 +110,9 @@ class SampleFilterForm(forms.Form):
             data = data.copy()
             data["time_series"] = TIME_SERIES_DEFAULT
         super().__init__(data, *args, **kwargs)
-        self.columns = sample_columns()
         self.fields["cols"].choices = [(c["column_name"], column_label(c))
                                        for c in self.columns if c["column_name"] != "sample"]
-        self.fields["cols"].initial = DEFAULT_COLUMNS[1:]
+        self.fields["cols"].initial = defaults
         self.fields["time_series"].initial = TIME_SERIES_DEFAULT
         self.fields["cruise"].choices = _choices(
             "SELECT DISTINCT cruise FROM samples ORDER BY cruise")

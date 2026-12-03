@@ -15,8 +15,8 @@
             {% if rep %}
             <dl>
                 <dt>Members</dt><dd>{{ rep.gene_count|intcomma }} genes</dd>
-                <dt>Found in</dt><dd>{{ rep.n_samples|default:0|intcomma }} samples</dd>
-                {% if rep.n_samples %}
+                {% if has_abundance %}<dt>Found in</dt><dd>{{ rep.n_samples|default:0|intcomma }} samples</dd>{% endif %}
+                {% if has_abundance and rep.n_samples %}
                 <dt>Abundance</dt>
                 <dd>mean {{ rep.mean_abundance|sig:4 }}, max {{ rep.max_abundance|sig:4 }}<br/>
                     <small>{{ abundance_units }}; the mean is over the samples it is found in</small></dd>

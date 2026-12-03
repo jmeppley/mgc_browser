@@ -163,7 +163,8 @@ def main() -> None:
         config["temp_directory"] = args.temp_dir
     con = duckdb.connect(config=config)
 
-    files_a, files_b = find_sources(args.a), find_sources(args.b)
+    with_abundances = args.abundances or "abundances" in args.tables
+    files_a, files_b = find_sources(args.a, with_abundances), find_sources(args.b, with_abundances)
     src_a, _ = source_exprs(con, files_a)
     src_b, _ = source_exprs(con, files_b)
     tables = list(dict.fromkeys(args.tables + (["abundances"] if args.abundances else [])))

@@ -22,6 +22,7 @@ def catalog(request):
     - ``abundance_units``: what the abundance values measure
     - ``app_version``: this app's version (VERSION file), separate from the data's
     - ``release_layout``: the release's layout number (see duck.release_layout)
+    - ``has_abundance``: the release has abundances (not built with --no-abundances)
 
     The version comes from the release's manifest.json, so templates never
     hard-code it.
@@ -35,4 +36,5 @@ def catalog(request):
         "abundance_units": ABUNDANCE_UNITS,
         "app_version": __version__,
         "release_layout": duck.release_layout(),
+        "has_abundance": duck.has_abundance(),
     }

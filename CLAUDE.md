@@ -108,6 +108,13 @@ ID conventions (no explicit foreign-key columns for these):
   then sorted as usual; source row counts come
   from Parquet metadata (non-NULL counts) and are reused by the checks.
 - Checks include duplicate rep/contig/gene ids (duplicates multiply joins).
+- `--no-abundances` (build) / `--no-abundances` (download): no abundance sources needed; no
+  `abundance_by_*` tables, no `samples.n_clusters`, `reps` abundance stats NULL, abundance checks
+  left out, manifest `"abundances": false` (16 of 86 GB on the full data). Missing abundance files
+  without the flag stop the build. Layout 2 (= abundances optional). The app asks
+  `duck.has_abundance()` (template `has_abundance`): `AbundanceColumnsMixin` drops table columns,
+  the reps form drops the abundance filters, CSVs drop the columns, `/genes/rep_abundances/` 404s,
+  the sample page shows a note instead of its clusters. Tests: `genes/tests/test_no_abundances.py`.
 - Sample columns follow `sample_metadata.yaml`'s order (the two downloads order them differently).
 - `release_build/compare_releases.py A B`: per-table row counts, columns and per-column value
   fingerprints (sum of hashes), example differing rows for small tables, manifest checks/notes;
@@ -176,7 +183,7 @@ for building releases on a newer machine
   - App version: semver in `VERSION` (`mgc_server.__version__`), git tags `app-v<version>`,
     `CHANGELOG.md`; currently 0.9.x, 1.0.0 at the public switch-over.
   - Data release version: `manifest.json` `version`.
-  - Release layout: `RELEASE_LAYOUT` in `build_release.py`, written to `manifest.json` `layout`.
+  - Release layout: `RELEASE_LAYOUT` (now 2) in `build_release.py`, written to `manifest.json` `layout`.
     Bump it when the app needs new tables or columns. The app reads
     `duck.MIN/MAX_RELEASE_LAYOUT` and refuses others (`IncompatibleRelease`; system check
     `genes.E001`); a manifest without a layout counts as 1.

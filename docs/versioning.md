@@ -8,7 +8,7 @@ layout.
 |---|---|---|---|
 | App | `0.9.0` | new code is deployed | `VERSION` (read by `mgc_server.__version__`), git tag `app-v0.9.0`, image tag `mgc-duck-web:0.9.0` |
 | Data release | `3.1.0` | the scientific content changes | `build_release.py --version`, release `manifest.json` `version` |
-| Release layout | `1` | the release's tables/columns change in a way the app relies on | `RELEASE_LAYOUT` in `build_release.py`, `manifest.json` `layout` |
+| Release layout | `2` | the release's tables/columns change in a way the app relies on | `RELEASE_LAYOUT` in `build_release.py`, `manifest.json` `layout` |
 
 ## App version
 
@@ -44,6 +44,11 @@ An app that can't read a release raises `IncompatibleRelease` with what to do
 (rebuild the release, or update the app). `manage.py check` reports it, and so do
 `migrate` and the Docker entrypoint. A release from before layouts were recorded
 counts as layout 1.
+
+| Layout | Change |
+|---|---|
+| 1 | first recorded layout |
+| 2 | abundance tables are optional: `manifest.json` `abundances` says whether the release has them (`build_release.py --no-abundances`). Without them, `reps`' abundance statistics are NULL and `samples` has no `n_clusters`. |
 
 `manifest.json` also records `app_version` and `git_commit` (with `-dirty` for
 uncommitted changes) of the code that built the release.

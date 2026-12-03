@@ -132,6 +132,8 @@ CONTIG_GENE_EXPORT_COLUMNS = ["gene", "gene_no", "start", "end", "strand", "gc_p
 
 
 def contig_gene_export_rows(genes: list[dict]) -> tuple[list[str], list[tuple]]:
+    columns = [c for c in CONTIG_GENE_EXPORT_COLUMNS if duck.has_abundance() or c != "n_samples"]
+
     def cell(gene, name):
         if name == "strand":
             return "+" if gene["fwd_strand"] else "-"
@@ -139,8 +141,7 @@ def contig_gene_export_rows(genes: list[dict]) -> tuple[list[str], list[tuple]]:
             return "; ".join(n for _rank, n in gene["lineage"])
         value = gene[name]
         return ";".join(value) if isinstance(value, list) else value
-    return CONTIG_GENE_EXPORT_COLUMNS, [
-        tuple(cell(g, n) for n in CONTIG_GENE_EXPORT_COLUMNS) for g in genes]
+    return columns, [tuple(cell(g, n) for n in columns) for g in genes]
 
 
 # --- sample -------------------------------------------------------------------

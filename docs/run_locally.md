@@ -25,6 +25,29 @@ python release_build/download_dataverse.py --out /data/mgc/dataverse
 - **Interruptions:** run the same command again. It skips finished files and resumes
   partial ones.
 
+### Without abundances
+
+Most of the catalog is the per-sample abundance of each gene cluster. If you don't
+need abundances, leave them out: add `--no-abundances` here and to the build below.
+The release is then about 16 GB instead of 86 GB and builds in minutes instead of
+about an hour. The site still has everything else:
+
+- searching gene clusters by function and taxonomy;
+- the contigs search;
+- the cluster, contig and sample pages;
+- the samples list.
+
+What it loses:
+
+- the abundance download;
+- the cluster search's sample count and abundance columns and filters;
+- the cluster page's abundance summary;
+- the sample page's list of the clusters found in the sample;
+- the samples list's gene cluster count.
+
+To get abundances later, download again without the option (it fetches only the
+missing files) and rebuild.
+
 You can also use Dataverse's own "Download all" (a zip). Unzip it and use that folder
 as `--src` below. The build finds the files in any subfolder.
 
@@ -40,11 +63,15 @@ python release_build/build_release.py --src /data/mgc/dataverse --version 3.1.0 
     --out /data/mgc/releases/3.1.0 --temp-dir /scratch/duckdb_tmp --memory-limit 32GB
 ```
 
+Without abundances, add `--no-abundances`. Without that option, the build stops if
+it finds no abundance files.
+
 - **What the build does:**
   - reads the split contigs, genes and abundance files directly;
   - turns the abundance files from one column per sample into rows, which is the
     long form the release stores.
-- **Resources:** the most expensive step sorts the ~9 billion abundance values twice.
+- **Resources:** the most expensive step sorts the ~9 billion abundance values twice
+  (none of this with `--no-abundances`).
   Give it a `--temp-dir` on a disk with plenty of free space, and as much
   `--memory-limit` as the machine can spare.
 - **Result:**

@@ -107,9 +107,10 @@ def test_titles_show_short_version_about_shows_full(client, monkeypatch):
 
 
 def test_footer_and_about_page_show_app_and_data_versions(client):
+    from genes import duck
     from mgc_server import __version__
 
     html = client.get(reverse("genes:samples")).content.decode()
     assert f"MGC browser {__version__} &middot; data release test" in html
     about = client.get(reverse("genes:about")).content.decode()
-    assert "release layout 1" in about and __version__ in about
+    assert f"release layout {duck.release_layout()}" in about and __version__ in about

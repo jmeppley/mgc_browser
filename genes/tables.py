@@ -12,6 +12,7 @@ from django.urls import reverse
 from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
 
+from . import duck
 from .units import ABUNDANCE_HELP
 
 
@@ -32,6 +33,18 @@ class DescendingFirstMixin:
         # included); self.base_columns would be the class's shared ones.
         for bound in self.columns.iterall():
             bound.column.initial_sort_descending = bound.name not in self.ascending_first
+
+
+class AbundanceColumnsMixin:
+    """Leaves out the ``abundance_columns`` when the release has no abundances
+    (built with --no-abundances; their values would all be empty)."""
+
+    abundance_columns: tuple[str, ...] = ()
+
+    def __init__(self, *args, **kwargs):
+        if self.abundance_columns and not duck.has_abundance():
+            kwargs["exclude"] = (*(kwargs.get("exclude") or ()), *self.abundance_columns)
+        super().__init__(*args, **kwargs)
 
 
 def float_or_blank(value, digits=3):
@@ -113,10 +126,11 @@ def strand(value) -> str:
     return "+" if value else "\u2212"
 
 
-class RepTable(DescendingFirstMixin, RepLinksMixin, tables.Table):
+class RepTable(AbundanceColumnsMixin, DescendingFirstMixin, RepLinksMixin, tables.Table):
     """Cluster reps matching a search (genes/rep_search.py)."""
 
     ascending_first = ("rep",)
+    abundance_columns = ("n_samples", "mean_abundance", "max_abundance")
 
     rep = tables.Column(verbose_name="Gene cluster")
     gene_count = tables.Column(verbose_name="Members")
@@ -221,8 +235,10 @@ class MemberTable(GroupedHeaderMixin, tables.Table):
         return f"{value:.1f}"
 
 
-class ContigGeneTable(RepLinksMixin, tables.Table):
+class ContigGeneTable(AbundanceColumnsMixin, RepLinksMixin, tables.Table):
     """Genes on one contig with their clusters (genes/detail.py contig_genes)."""
+
+    abundance_columns = ("n_samples",)
 
     gene_no = tables.Column(verbose_name="Gene")
     start = tables.Column(verbose_name="Start")

@@ -23,6 +23,9 @@
             {% if table %}
             <h4>{{ count|intcomma }} gene cluster{{ count|pluralize }} found in this sample</h4>
             {% render_table table %}
+            {% elif not has_abundance and not error_message %}
+            <p class="text-muted">This copy of the catalog was built without abundances, so it
+                can't list the gene clusters found in each sample.</p>
             {% endif %}
         </div>
     </div>

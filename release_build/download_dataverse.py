@@ -12,6 +12,8 @@ By default it skips the sequence files (genes/sequences/*.faa.xz, *.ffn.xz,
 ~16 GB), which build_release.py doesn't use yet; --sequences adds them. It
 always skips mgc.samples.tab, a copy of mgc.samples.parquet for browsing on the
 web (Dataverse serves its ingested version, which doesn't match the MD5).
+--no-abundances skips the abundance files (abundances/, most of the download),
+for a release built with build_release.py --no-abundances.
 
 Usage:
   python release_build/download_dataverse.py --out /data/mgc/dataverse --dry-run
@@ -60,12 +62,15 @@ def dataset_files(server: str, doi: str, version: str) -> tuple[str, list[dict]]
 
 SKIPPED_SUFFIXES = (".tab",)  # text copies of Parquet tables, for browsing on Dataverse
 SEQUENCE_SUFFIXES = (".faa.xz", ".ffn.xz")
+ABUNDANCE_FILES = "mgc.abundance_"  # abundances/mgc.abundance_<depth>m_<filter>.parquet
 
 
-def wanted(files: list[dict], sequences: bool) -> list[dict]:
-    """Files to fetch: all but the .tab copies, and the sequence files unless sequences=True."""
+def wanted(files: list[dict], sequences: bool, abundances: bool = True) -> list[dict]:
+    """Files to fetch: all but the .tab copies, the sequence files unless sequences=True,
+    and the abundance files unless abundances=True."""
     skip = SKIPPED_SUFFIXES + (() if sequences else SEQUENCE_SUFFIXES)
-    return [f for f in files if not f["path"].endswith(skip)]
+    return [f for f in files if not f["path"].endswith(skip)
+            and (abundances or not Path(f["path"]).name.startswith(ABUNDANCE_FILES))]
 
 
 def md5sum(path: Path) -> str:
@@ -108,6 +113,8 @@ def main() -> None:
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", required=True, type=Path, help="folder to download into")
     ap.add_argument("--sequences", action="store_true", help="also fetch the .faa/.ffn.xz files")
+    ap.add_argument("--no-abundances", action="store_true",
+                    help="skip the abundance files (for build_release.py --no-abundances)")
     ap.add_argument("--version", default=":latest-published",
                     help="dataset version, e.g. 1.0 (default: latest published)")
     ap.add_argument("--verify", action="store_true",
@@ -118,7 +125,7 @@ def main() -> None:
     args = ap.parse_args()
 
     title, files = dataset_files(args.server, args.doi, args.version)
-    files = wanted(files, args.sequences)
+    files = wanted(files, args.sequences, not args.no_abundances)
     todo = []
     for info in files:
         dest = args.out / info["path"]

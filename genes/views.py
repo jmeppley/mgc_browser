@@ -105,7 +105,10 @@ def rep_abundances(request):
 
     Up to CSV_EXPORT_LIMIT clusters (as for the reps CSV) and
     ABUNDANCE_EXPORT_ROW_LIMIT rows. Rows are streamed, so memory stays small.
+    404 if the release has no abundances (built with --no-abundances).
     """
+    if not duck.has_abundance():
+        raise Http404("This copy of the catalog was built without abundances.")
     form = RepSearchForm(request.GET or None)
     if form.is_bound and not form.is_valid():
         return HttpResponseBadRequest("Invalid search filters.")
@@ -342,10 +345,11 @@ def sample_detail(request, sample):
     context = {}
     try:
         context["sample"] = _or_404(detail.sample_detail(sample_id), "Sample")
-        data = detail.sample_reps_data(sample_id, context["sample"]["n_clusters"])
-        table = SampleRepTable(data)
-        RequestConfig(request, paginate={"per_page": 25}).configure(table)
-        context.update(table=table, count=len(data))
+        if duck.has_abundance():  # else no abundance_by_sample (--no-abundances)
+            data = detail.sample_reps_data(sample_id, context["sample"]["n_clusters"])
+            table = SampleRepTable(data)
+            RequestConfig(request, paginate={"per_page": 25}).configure(table)
+            context.update(table=table, count=len(data))
     except duck.QueryTimeout:
         context.setdefault("sample", {"sample": sample, "metadata": []})
         context["error_message"] = TIMEOUT_MESSAGE

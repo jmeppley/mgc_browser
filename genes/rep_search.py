@@ -105,6 +105,10 @@ class RepSearchForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        abundances = duck.has_abundance()
+        if not abundances:  # release built with --no-abundances
+            for name in ABUNDANCE_FILTERS:
+                del self.fields[name]
         # Taxon ranks: an exact and a "contains" field per rank, accepted from
         # URLs (lineage links, the old page). The "taxon" box replaces them in
         # the form; an exact rank field is shown only when the URL sets it.
@@ -124,7 +128,7 @@ class RepSearchForm(forms.Form):
                 css_class="field_row"),
             Div("taxon", *[taxon_field(r, "iexact") for r in reversed(RANKS)],
                 css_class="field_row"),
-            Div(*ABUNDANCE_FILTERS, css_class="field_row"),
+            *([Div(*ABUNDANCE_FILTERS, css_class="field_row")] if abundances else []),
             *[taxon_field(r, "icontains") for r in RANKS],
         )
 
@@ -384,11 +388,18 @@ EXPORT_COLUMNS = [
 ]
 
 
+#: Left out of the CSV when the release has no abundances (they'd be empty).
+ABUNDANCE_EXPORT_COLUMNS = {"n_samples", "mean_abundance", "max_abundance"}
+
+
 def export_rows(data: DuckTableData) -> tuple[list[str], list[tuple]]:
     """All rows of a rep search, in the table's current order, for a CSV download."""
     if data.empty:
-        return [name for name, _ in EXPORT_COLUMNS], []
-    select = ", ".join(f"{expr} AS {name}" for name, expr in EXPORT_COLUMNS)
+        return [name for name, _ in EXPORT_COLUMNS
+                if duck.has_abundance() or name not in ABUNDANCE_EXPORT_COLUMNS], []
+    columns = [(name, expr) for name, expr in EXPORT_COLUMNS
+               if duck.has_abundance() or name not in ABUNDANCE_EXPORT_COLUMNS]
+    select = ", ".join(f"{expr} AS {name}" for name, expr in columns)
     from_sql = data.from_sql.replace("FROM reps r", "FROM reps r "
                                      "LEFT JOIN taxa t ON t.taxon_id = r.taxon_id", 1)
     return duck.query_rows(f"SELECT {select} {from_sql} {data.order_clause()}", data.params)

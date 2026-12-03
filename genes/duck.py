@@ -56,7 +56,7 @@ class IncompatibleRelease(Exception):
 # RELEASE_LAYOUT in the build script and raise the minimum here (or keep it, if
 # the app still handles the older layout).
 MIN_RELEASE_LAYOUT = 1
-MAX_RELEASE_LAYOUT = 1
+MAX_RELEASE_LAYOUT = 2
 
 
 _lock = threading.Lock()
@@ -96,6 +96,12 @@ def release_problem() -> str | None:
         return (f"release {release().get('version')} at {release_dir()} has layout {layout}, "
                 f"newer than this app understands ({MAX_RELEASE_LAYOUT}); update the app")
     return None
+
+
+def has_abundance() -> bool:
+    """Whether the release has the abundance tables (built without
+    --no-abundances). Without them, pages leave out abundance features."""
+    return "abundance_by_rep" in release().get("tables", {})
 
 
 def table_names() -> list[str]:

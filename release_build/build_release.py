@@ -14,7 +14,10 @@ Inputs
         abundances .parquet (the full data, or a subset from make_test_subset.py),
         or the public Dataverse download (doi:10.7910/DVN/YTD1HS, fetched by
         download_dataverse.py), which splits contigs, genes and abundances into
-        several files and stores abundance wide (one column per sample)
+        several files and stores abundance wide (one column per sample).
+        With --no-abundances the abundance files aren't needed (nor read): the
+        release then has no abundance tables, and the abundance statistics in
+        reps (n_samples, mean/max_abundance) are NULL; see build()
   kegg_metadata.yaml    KO symbols and definitions, pathway names, KO->pathway links
   sample_metadata.yaml  display name, units and description of each sample column
 
@@ -31,12 +34,14 @@ Release tables (one Parquet file each)
   genes_by_contig        contig_id, start           genes along a contig
   genes_by_rep           rep_id, contig_id          contigs holding a cluster member
   contig_families        family, contig_id          contigs with function A AND B
-  abundance_by_rep       rep_id, sample_id          abundance export for a rep search
-  abundance_by_sample    sample_id, abundance_rank  reps in one sample, by abundance
+  abundance_by_rep       rep_id, sample_id          abundance export for a rep search *
+  abundance_by_sample    sample_id, abundance_rank  reps in one sample, by abundance *
   kegg_ko                ko                         KO symbol and definition
   kegg_pathway           pathway                    pathway name
   kegg_ko_pathway        ko, pathway                KO <-> pathway links
   manifest.json          -                          version, layout, sources, row counts, checks
+  * not built with --no-abundances (manifest "abundances": false); nor is
+    samples.n_clusters
 
 Key design points
 -----------------
@@ -545,7 +550,7 @@ def add_sample_counts(con, rel: Release, sample_meta: dict) -> None:
     rel.write(con, "sample_columns", "SELECT * FROM sample_columns_base", "position")
 
 
-def build_reps(con, src: dict, rel: Release) -> None:
+def build_reps(con, src: dict, rel: Release, abundances: bool = True) -> None:
     """
     Write `reps`: one row per cluster rep, sorted by rep_id (lineage order).
 
@@ -557,23 +562,28 @@ def build_reps(con, src: dict, rel: Release) -> None:
       eggnog_desc                         EggNOG free-text description
       top_hit, top_hit_pct_id, top_hit_score, top_hit_db
     The abundance statistics replace the per-row queries the old app ran.
+    Without abundances they are NULL (same columns, so the app's SQL is the same).
     """
     family_cols = ", ".join(
         f"split_families(c.{q(source)}) AS {name}" for name, source in FAMILY_SOURCES.items()
     )
-    rel.write(
-        con, "reps",
-        f"""
-        WITH stats AS (
+    stats = (f"""
             SELECT rep_id,
                    count(*) FILTER (WHERE abundance > 0)::INTEGER AS n_samples,
                    avg(abundance) FILTER (WHERE abundance > 0)::FLOAT AS mean_abundance,
                    max(abundance)::FLOAT AS max_abundance
             FROM {rel.table('abundance_by_rep')}
-            GROUP BY rep_id
+            GROUP BY rep_id""" if abundances else
+             "SELECT NULL::INTEGER AS rep_id, NULL::INTEGER AS n_samples, "
+             "NULL::FLOAT AS mean_abundance, NULL::FLOAT AS max_abundance WHERE false")
+    n_samples = "coalesce(s.n_samples, 0)" if abundances else "s.n_samples"
+    rel.write(
+        con, "reps",
+        f"""
+        WITH stats AS ({stats}
         )
         SELECT l.rep_id, l.rep, l.taxon_id, c.Gene_count AS gene_count,
-               coalesce(s.n_samples, 0) AS n_samples, s.mean_abundance, s.max_abundance,
+               {n_samples} AS n_samples, s.mean_abundance, s.max_abundance,
                {family_cols},
                c.EggNOG_Desc AS eggnog_desc,
                c."top hit" AS top_hit, c."top hit pct ID" AS top_hit_pct_id,
@@ -681,7 +691,8 @@ def build_kegg(con, rel: Release, kegg: dict) -> None:
 
 # ---- checks and manifest ----------------------------------------------------
 
-def run_checks(con, src: dict, rel: Release, sources: dict) -> tuple[dict, dict]:
+def run_checks(con, src: dict, rel: Release, sources: dict,
+               abundances: bool = True) -> tuple[dict, dict]:
     """
     Run consistency checks on the written release.
 
@@ -692,7 +703,8 @@ def run_checks(con, src: dict, rel: Release, sources: dict) -> tuple[dict, dict]
                 (e.g. reps without a taxon); any value is acceptable.
 
     `sources` is source_stats(): source row counts, so the checks needn't
-    count (or unpivot) the source abundances again.
+    count (or unpivot) the source abundances again. Without abundances the
+    checks and notes about them are left out.
     """
     t = rel.table
     gene_no_text = GENE_TO_NUMBER.format("Gene")
@@ -717,8 +729,6 @@ def run_checks(con, src: dict, rel: Release, sources: dict) -> tuple[dict, dict]
             f"SELECT count(*) - count(DISTINCT Gene) FROM {src['genes']}",
         "contigs_without_sample":
             f"SELECT count(*) FROM {t('contigs')} WHERE sample_id IS NULL",
-        "abundance_rows_dropped":
-            f"SELECT {sources['abundances']['rows']} - (SELECT count(*) FROM {t('abundance_by_rep')})",
         # a source Taxon_id that is missing from mgc.taxa (the rep loses its taxon)
         "reps_with_unknown_taxon":
             f"SELECT count(*) FROM {src['cluster_reps']} r ANTI JOIN {src['taxa']} x "
@@ -730,12 +740,6 @@ def run_checks(con, src: dict, rel: Release, sources: dict) -> tuple[dict, dict]
         # lineage ordering must give each taxon a contiguous rep_id range
         "taxa_with_noncontiguous_reps":
             f"SELECT count(*) FROM {t('taxa')} WHERE n_reps > 0 AND n_reps <> rep_id_max - rep_id_min + 1",
-        # abundance_rank must run 1..n within each sample, and n = samples.n_clusters
-        "sample_ranks_not_1_to_n":
-            f"SELECT count(*) FROM (SELECT sample_id, count(*) AS n, min(abundance_rank) AS lo, "
-            f"max(abundance_rank) AS hi FROM {t('abundance_by_sample')} GROUP BY sample_id) a "
-            f"FULL JOIN {t('samples')} s USING (sample_id) "
-            "WHERE coalesce(a.n, 0) <> s.n_clusters OR (a.n > 0 AND (a.lo <> 1 OR a.hi <> a.n))",
         "rep_gene_count_mismatch":
             f"SELECT count(*) FROM {t('reps')} r LEFT JOIN "
             f"(SELECT rep_id, count(*) AS n FROM {t('genes_by_rep')} GROUP BY rep_id) g USING (rep_id) "
@@ -743,10 +747,6 @@ def run_checks(con, src: dict, rel: Release, sources: dict) -> tuple[dict, dict]
     }
     notes_sql = {
         "reps_without_taxon": f"SELECT count(*) FROM {t('reps')} WHERE taxon_id IS NULL",
-        "reps_without_abundance": f"SELECT count(*) FROM {t('reps')} WHERE n_samples = 0",
-        "samples_without_abundance":
-            f"SELECT count(*) FROM {t('samples')} s ANTI JOIN "
-            f"(SELECT DISTINCT sample_id FROM {t('abundance_by_sample')}) a USING (sample_id)",
         "kegg_kos_without_metadata":
             f"SELECT count(DISTINCT family) FROM {t('rep_families')} f ANTI JOIN {t('kegg_ko')} k "
             "ON k.ko = f.family WHERE f.source = 'kegg'",
@@ -782,6 +782,23 @@ def run_checks(con, src: dict, rel: Release, sources: dict) -> tuple[dict, dict]
             f"SELECT count(DISTINCT family) FROM {t('rep_families')} WHERE source = '{name}'"
         )
 
+    if abundances:
+        errors_sql.update({
+            "abundance_rows_dropped":
+                f"SELECT {sources['abundances']['rows']} - (SELECT count(*) FROM {t('abundance_by_rep')})",
+            # abundance_rank must run 1..n within each sample, and n = samples.n_clusters
+            "sample_ranks_not_1_to_n":
+                f"SELECT count(*) FROM (SELECT sample_id, count(*) AS n, min(abundance_rank) AS lo, "
+                f"max(abundance_rank) AS hi FROM {t('abundance_by_sample')} GROUP BY sample_id) a "
+                f"FULL JOIN {t('samples')} s USING (sample_id) "
+                "WHERE coalesce(a.n, 0) <> s.n_clusters OR (a.n > 0 AND (a.lo <> 1 OR a.hi <> a.n))",
+        })
+        notes_sql.update({
+            "reps_without_abundance": f"SELECT count(*) FROM {t('reps')} WHERE n_samples = 0",
+            "samples_without_abundance":
+                f"SELECT count(*) FROM {t('samples')} s ANTI JOIN "
+                f"(SELECT DISTINCT sample_id FROM {t('abundance_by_sample')}) a USING (sample_id)",
+        })
     errors = {name: scalar(con, sql) for name, sql in errors_sql.items()}
     notes = {name: scalar(con, sql) for name, sql in notes_sql.items()}
     print("Checks (should all be 0):")
@@ -793,14 +810,17 @@ def run_checks(con, src: dict, rel: Release, sources: dict) -> tuple[dict, dict]
     return errors, notes
 
 
-def find_sources(src_dir: Path) -> dict[str, list[Path]]:
+def find_sources(src_dir: Path, abundances: bool = True) -> dict[str, list[Path]]:
     """
     Find each source table's files under src_dir (searching subfolders too):
     the single file (SOURCE_FILES) or, for the tables the Dataverse download
     splits, its pieces (SPLIT_SOURCE_FILES). Exactly one of the two must exist.
+    With abundances=False the abundance files are neither needed nor returned.
     """
     files = {}
     for name, single in SOURCE_FILES.items():
+        if name == "abundances" and not abundances:
+            continue
         whole = sorted(src_dir.rglob(single))
         split = sorted(src_dir.rglob(SPLIT_SOURCE_FILES[name])) if name in SPLIT_SOURCE_FILES else []
         if whole and split:
@@ -809,7 +829,9 @@ def find_sources(src_dir: Path) -> dict[str, list[Path]]:
             raise SystemExit(f"{src_dir} has several {single}: {', '.join(map(str, whole))}")
         if not whole and not split:
             raise SystemExit(f"no {single} under {src_dir}"
-                             + (f" (nor {SPLIT_SOURCE_FILES[name]})" if name in SPLIT_SOURCE_FILES else ""))
+                             + (f" (nor {SPLIT_SOURCE_FILES[name]})" if name in SPLIT_SOURCE_FILES else "")
+                             + ("; to build a release without abundances, add --no-abundances"
+                                if name == "abundances" else ""))
         files[name] = whole or split
     return files
 
@@ -843,7 +865,7 @@ def source_exprs(con, files: dict[str, list[Path]]) -> tuple[dict[str, str], lis
     file at a time (unpivoting all at once ran out of memory).
     """
     src = {name: f"read_parquet({sql_list(paths)})" for name, paths in files.items()}
-    if files["abundances"][0].name != SOURCE_FILES["abundances"]:
+    if "abundances" in files and files["abundances"][0].name != SOURCE_FILES["abundances"]:
         parts = [
             f"SELECT Gene_id, Sample, abundance FROM (UNPIVOT (SELECT * FROM read_parquet({sql_list([path])})) "
             f"ON {', '.join(q(c) for c in cols)} INTO NAME Sample VALUE abundance)"
@@ -881,7 +903,9 @@ def source_stats(con, files: dict[str, list[Path]], src: dict) -> dict:
 # expects the old layout (a new or renamed table or column the app relies on),
 # and set genes/duck.py's MIN/MAX_RELEASE_LAYOUT to match. Not the data version
 # (--version), which changes only when the scientific content does.
-RELEASE_LAYOUT = 1
+# Layout 2: the abundance tables are optional (manifest "abundances"; without
+# them reps' abundance statistics are NULL and samples has no n_clusters).
+RELEASE_LAYOUT = 2
 REPO = Path(__file__).resolve().parent.parent
 
 
@@ -913,7 +937,8 @@ def build(con, args) -> None:
     partial.mkdir(parents=True)
 
     t0 = time.time()
-    files = find_sources(Path(args.src))
+    abundances = not args.no_abundances
+    files = find_sources(Path(args.src), abundances)
     src, wide_parts = source_exprs(con, files)
     sources = source_stats(con, files, src)
     for name, info in sources.items():
@@ -931,20 +956,24 @@ def build(con, args) -> None:
     assign_rep_ids(con, src, rel)
     build_contigs(con, src, rel)
     build_genes(con, src, rel)
-    build_abundance(con, src, rel, wide_parts)
-    add_sample_counts(con, rel, sample_meta)
-    build_reps(con, src, rel)
+    if abundances:
+        build_abundance(con, src, rel, wide_parts)
+        add_sample_counts(con, rel, sample_meta)
+    else:
+        print("  no abundances (--no-abundances): abundance tables and statistics left out")
+    build_reps(con, src, rel, abundances)
     build_families(con, rel)
     build_taxa(con, rel)
     build_kegg(con, rel, kegg)
 
-    errors, notes = run_checks(con, src, rel, sources)
+    errors, notes = run_checks(con, src, rel, sources, abundances)
     for w in warnings:
         print(f"WARNING: {w}")
 
     manifest = {
         "version": args.version,
         "layout": RELEASE_LAYOUT,
+        "abundances": abundances,
         **app_provenance(),
         "created": time.strftime("%Y-%m-%d %H:%M:%S"),
         "build_seconds": round(time.time() - t0),
@@ -997,6 +1026,9 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--version", required=True, help="release version label, e.g. 3.1 or test")
     ap.add_argument("--out", required=True, help="release folder to create")
     ap.add_argument("--overwrite", action="store_true", help="replace --out if it already exists")
+    ap.add_argument("--no-abundances", action="store_true",
+                    help="build without the abundance files (much smaller and faster; no "
+                         "abundance export, statistics or per-sample cluster lists)")
     ap.add_argument("--memory-limit", default="16GB", help="DuckDB memory limit (default 16GB)")
     ap.add_argument("--threads", type=int, default=None,
                     help=f"DuckDB threads (default: CPUs available to this process, "

@@ -21,7 +21,7 @@
                 <ul>
                     {% if table and count and count <= csv_limit %}
                     <li><a href="?{{ csv_query }}">Download table (CSV)</a></li>
-                    <li><a href="{% url 'genes:abunds' %}{% querystring %}">Download abundances</a></li>
+                    {% if has_abundance %}<li><a href="{% url 'genes:abunds' %}{% querystring %}">Download abundances</a></li>{% endif %}
                     {% elif table and count %}
                     <li>Downloads are available for up to {{ csv_limit|intcomma }} clusters; narrow the search.</li>
                     {% endif %}
