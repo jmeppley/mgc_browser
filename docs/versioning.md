@@ -18,7 +18,7 @@ Semantic versioning:
 - minor (`0.10.0`): new features or pages;
 - major: changes that break existing links or saved searches.
 
-`0.9.x` until the public site switches over, then `1.0.0`.
+`0.x` until the public site switches over, then `1.0.0`.
 
 To release one:
 

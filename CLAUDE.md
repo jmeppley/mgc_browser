@@ -181,7 +181,7 @@ for building releases on a newer machine
   `genes.context_processors.catalog`; never hard-code the version.
 - Versions (`docs/versioning.md`):
   - App version: semver in `VERSION` (`mgc_server.__version__`), git tags `app-v<version>`,
-    `CHANGELOG.md`; currently 0.9.x, 1.0.0 at the public switch-over.
+    `CHANGELOG.md`; currently 0.10.x, 1.0.0 at the public switch-over.
   - Data release version: `manifest.json` `version`.
   - Release layout: `RELEASE_LAYOUT` (now 2) in `build_release.py`, written to `manifest.json` `layout`.
     Bump it when the app needs new tables or columns. The app reads
