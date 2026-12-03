@@ -159,7 +159,7 @@ for building releases on a newer machine
 ## Web app (Django)
 - One settings file, `mgc_server/settings.py`, configured by environment variables (listed in its
   docstring): `MGC_RELEASE_DIR` (default `test/test_release`), `DJANGO_DEBUG`, `DJANGO_SECRET_KEY`
-  (required unless debug), `URL_PREFIX`, `DJANGO_SQLITE_PATH`, `DUCKDB_THREADS`,
+  (generated into a file if unset), `URL_PREFIX`, `DJANGO_SQLITE_PATH`, `DUCKDB_THREADS`,
   `DUCKDB_MEMORY_LIMIT`, `DUCKDB_QUERY_TIMEOUT`, `CATALOG_NAME`. Entry point: `mgc_server.wsgi`.
 - Scientific data goes through `genes/duck.py`: one in-memory DuckDB connection per process (reopened
   after a fork) with a view per release table, so SQL says `FROM reps`. Use `duck.query/query_rows/
@@ -265,6 +265,11 @@ for building releases on a newer machine
   login later (per view). Crawlers: every page has `<meta name="robots" content="noindex, nofollow">`
   (home page `index, nofollow`) and the app serves a `robots.txt`, because the list pages' sort/page
   links are endless.
+- Without Docker: `manage.py serve [--release DIR] [--host] [--port] [--threads]`
+  (`genes/management/commands/serve.py`) runs migrate and collectstatic, then waitress (pure Python,
+  works on Windows) on 127.0.0.1:8000. With `DJANGO_SECRET_KEY` unset and not debugging, settings
+  generate a key once into `secret_key` next to the SQLite database (`stored_secret_key`; the
+  Docker entrypoint does the same in `/data`). `staticfiles/` is collected, not committed.
 - Dev env: `conda env create -f env/web.yml` → `mgc-web`. Run: `DJANGO_DEBUG=true python manage.py
   migrate`, `createsuperuser`, `runserver`. Tests: `pytest` (builds a fresh release from
   `test/test_data` once per session; set `MGC_TEST_RELEASE=<folder>` to reuse one).

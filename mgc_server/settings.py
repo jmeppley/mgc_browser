@@ -7,8 +7,8 @@ Docker deployment differ only by environment variables:
                          (default: test/test_release in the repo)
   CATALOG_NAME           name shown before the release version (default "ALOHA")
   DJANGO_DEBUG           "true"/"false" (default false)
-  DJANGO_SECRET_KEY      required when DJANGO_DEBUG is false (the Docker entrypoint
-                         generates one in /data if it isn't set)
+  DJANGO_SECRET_KEY      if unset (and not debugging), a random key is generated once
+                         and kept in "secret_key" next to the SQLite database
   MGC_REQUIRE_LOGIN      "true" to require a login for every page (default false:
                          the data is public; only the admin needs a login)
   DJANGO_ALLOWED_HOSTS   comma-separated (default "*")
@@ -46,11 +46,31 @@ def env_list(name: str, default: str = "") -> list:
 
 DEBUG = env_bool("DJANGO_DEBUG")
 
+SQLITE_PATH = Path(os.environ.get("DJANGO_SQLITE_PATH", str(BASE_DIR / "db.sqlite3")))
+
+
+def stored_secret_key(path: Path) -> str:
+    """The key in path, generated on first use (so sessions survive restarts)."""
+    import secrets
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:  # O_EXCL: several worker processes may start at once; only one writes
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        key = path.read_text().strip()
+        if not key:
+            raise ImproperlyConfigured(f"{path} is empty; delete it or set DJANGO_SECRET_KEY.")
+        return key
+    key = secrets.token_urlsafe(50)
+    with os.fdopen(fd, "w") as handle:
+        handle.write(key + "\n")
+    return key
+
+
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
 if not SECRET_KEY:
-    if not DEBUG:
-        raise ImproperlyConfigured("Set DJANGO_SECRET_KEY (or DJANGO_DEBUG=true for development).")
-    SECRET_KEY = "django-insecure-development-only"
+    SECRET_KEY = ("django-insecure-development-only" if DEBUG
+                  else stored_secret_key(SQLITE_PATH.parent / "secret_key"))
 
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "*")
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")
@@ -136,7 +156,7 @@ WSGI_APPLICATION = "mgc_server.wsgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": os.environ.get("DJANGO_SQLITE_PATH", str(BASE_DIR / "db.sqlite3")),
+        "NAME": str(SQLITE_PATH),
     }
 }
 

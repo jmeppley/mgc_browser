@@ -30,7 +30,8 @@ With the site you can:
 ## Documentation
 
 - **[Running your own copy](docs/run_locally.md):** download the catalog from Dataverse,
-  build a release, and start the site with Docker.
+  build a release, and start the site, either directly with `python manage.py serve`
+  or with Docker.
 - **[Deploying the public site](docs/deploy_duckdb.md):** settings, Docker Compose,
   serving behind a proxy under a URL prefix, updates and rollback.
 - **[Versions](docs/versioning.md):** how the app version, the data release version and
@@ -43,8 +44,7 @@ With the site you can:
 conda env create -f env/web.yml
 conda activate mgc-web
 python release_build/build_release.py --src test/test_data --version test --out test/test_release
-DJANGO_DEBUG=true python manage.py migrate
-DJANGO_DEBUG=true python manage.py runserver
+python manage.py serve        # or: DJANGO_DEBUG=true python manage.py runserver
 pytest
 ```
 

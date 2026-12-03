@@ -5,7 +5,7 @@ Catalog by `release_build/build_release.py`. To run your own copy:
 
 1. Download the catalog.
 2. Build a release.
-3. Start the site with Docker, pointed at the release.
+3. Start the site, with or without Docker.
 
 ## 1. Download the catalog
 
@@ -56,6 +56,36 @@ Older servers without AVX2 can't run PyPI's DuckDB 2.0. Build the release on a
 newer machine and copy it over: the app on such a server (DuckDB 1.5) reads it fine.
 
 ## 3. Start the site
+
+### Without Docker (one person, on your own computer)
+
+You need Python 3.10 or later. Install the app's packages, then start it:
+
+```bash
+pip install -r requirements.txt
+python manage.py serve --release /data/mgc/releases/3.1.0
+```
+
+Then open <http://127.0.0.1:8000/genes/>. Ctrl-C stops it.
+
+- **What `serve` does:** it creates the app's small SQLite database (`db.sqlite3`)
+  and a random secret key (`secret_key`), both in the repository folder, and
+  collects the static files. Then it serves the site with waitress, which also
+  works on Windows.
+- **Options:** `--port` picks another port. `--host 0.0.0.0` makes the site
+  reachable from other computers, so only use it on a network you trust.
+- **Other settings:** set environment variables, as listed at the top of
+  `mgc_server/settings.py`. For example, `DUCKDB_MEMORY_LIMIT=8GB` lets slow
+  queries use more memory, and `DJANGO_SQLITE_PATH` moves the database and key.
+- **Quick try without the catalog:** build the tiny test release from the subset
+  in the repository. `serve` uses it when no `--release` is given:
+
+  ```bash
+  python release_build/build_release.py --src test/test_data --version test --out test/test_release
+  python manage.py serve
+  ```
+
+### With Docker
 
 Follow [deploy_duckdb.md](deploy_duckdb.md), steps 1–3. Set
 `MGC_RELEASE_HOST_DIR` in `.env` to the release folder. For a copy on your own

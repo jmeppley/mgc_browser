@@ -5,4 +5,5 @@ crispy-bulma==0.11.0
 duckdb==2.0.0
 pyyaml
 gunicorn==23.0.0
+waitress==3.0.2
 whitenoise==6.7.0
