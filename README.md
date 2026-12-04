@@ -36,6 +36,7 @@ With the site you can:
   serving behind a proxy under a URL prefix, updates and rollback.
 - **[Versions](docs/versioning.md):** how the app version, the data release version and
   the release layout relate.
+- **[Architecture](docs/atchitecture.md)** how the app and data are laid out 
 - **[Changelog](CHANGELOG.md)**
 
 ## Development

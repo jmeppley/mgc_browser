@@ -1,18 +1,39 @@
-# MGC gene-cluster explorer
+# Architecture of the Metagenomic Gene Catalog Browser
 
-A website for open-ended exploration of a marine metagenomic gene-cluster
-dataset. A first version exists in Django + PostgreSQL but is too slow; this
-project rebuilds the data layer around Parquet + DuckDB.
+This project is a web application (implemented in Django) for exploring the data from the ALOHA gene catalog. Designed for low load, it uses DuckDB to pull from read-only parquet files. It can be deployed in a container (Docker) for public use or lauched direcly for local-only use. 
 
-Architecture board: https://claude.ai/artifact/GNe6fHxKNWc49CVkQEdnSW
+## Overview
 
-## Constraints
-- Containerized (Docker Compose) for local deployment first; cloud or hybrid later.
-- Very low load: usually one user, at most tens.
-- Data is read-only between releases; no user writes to the scientific data.
-- TrueNAS server with S3-compatible storage is available.
+Simplified Stack:
+ * HTTPS proxy (for public access)
+ * Django web app
+ * DuckDB 
+ * Parquet files
 
-## Source data (`mgc.*.parquet`, ~250 GB, mostly abundances)
+Deployment:
+1. Gene catalog data is released (currently ALOHA 3.1)
+2. Data is converted from source files into parquet files optimized for fast access
+3. The server is launched as either a local process or a container with an optional proxy for public access
+
+Data overview:
+ * Samples: metagenimc samples included in the database
+ * Contigs: contigs assembled from each sample's sequenced reads
+ * Genes: coding regions predicted on each contig
+ * Reps: representative genes for each gene cluster (clustered at 95% ANI)
+ * Annotations: Each rep is annotated with taxonomy and function
+
+Primary Features:
+1. Filter gene cluster representatives (aka "reps") by taxonomy and functional annotations
+2. Export per-sample abundance for a rep search result
+3. Contigs containing a member of a given gene cluster
+4. Gene locations and cluster assignments along a contig
+5. Contigs carrying genes with function A AND function B (and similar combinations)
+6. Sample metadata browsing
+
+## Source data expectations
+The project can build the data layer from either the original release files or the versions published to Harvard Dataverse
+
+### Original data (`mgc.*.parquet`, ~250 GB, mostly abundances)
 
 | File | Rows | Key columns |
 |---|---|---|
@@ -29,23 +50,12 @@ ID conventions (no explicit foreign-key columns for these):
 - Cluster reps are themselves genes; `genes.Cluster_rep` and `abundances.Gene_id` point at `cluster_reps.Gene_id`.
 - Abundance is sparse: on average ~6.5M reps (sd 2.5M) are non-zero per sample (~10%).
 
-## Features the site must support
-1. Filter cluster reps by taxonomy and functional annotations
-2. Export per-sample abundance for a rep search result
-3. Contigs containing a member of a given cluster
-4. Gene locations and cluster assignments along a contig
-5. Contigs carrying genes with function A AND function B (and similar combinations)
-6. Sample metadata browsing
-7. Open-ended exploration beyond fixed forms
+### Dataverse Files
+These are the public versions of the above, but due to techinical limitations, larger files are broken up into pieces.
+ * contigs and genes are broken up into 4 files each by size-fraction and cruise number
+ * abundances are broken up into 29 files by depth and size-fraction
 
-## Architecture decisions
-- **Engine:** DuckDB, embedded and read-only, over Parquet. No database server for the
-  scientific data. Not NoSQL: the queries are joins and aggregations.
-- **Web:** keep Django for pages/auth (SQLite or Postgres for users, saved searches, jobs);
-  heavy queries go to DuckDB with raw SQL, not the ORM.
-- **Releases:** a build script turns the raw files into an immutable, versioned release folder.
-  Later the same folder can live in S3; DuckDB reads `s3://` with the same SQL.
-- **Scale-up path if ever needed:** ClickHouse.
+## Internal Details
 
 ### Serving layout (built per release by `release_build/build_release.py`)
 - Integer surrogate keys (sample_id, taxon_id, rep_id, contig_id). They can change between
@@ -84,53 +94,8 @@ ID conventions (no explicit foreign-key columns for these):
   sample's row count in abundance_by_sample, so pages needn't count up to ~18M rows.
 - Precomputed sample × taxon / sample × family summaries are deferred until a page needs them.
 
-### Release build decisions
-- Function families: KEGG from `EggNOG_KEGG`, Pfam from `EggNOG_PFAM`, plus TIGRFAM, EggNOG_OG,
-  CAZy (`FAMILY_SOURCES` in the script). The `KEGG`, `PFAM`, `BiGG_Reaction` columns are dropped.
-  Values are split on `, ; |` or whitespace, and prefixes like `ko:` are stripped.
-- KEGG metadata comes from `release_build/kegg_metadata.yaml`; sample column labels, units and
-  descriptions from `release_build/sample_metadata.yaml` (units checked by the user;
-  `collection_date` is UTC). Abundance is per-base
-  mapped coverage per billion reads sequenced (`genes/units.py`; shown as tooltips and on the
-  cluster page; `reps.mean_abundance` is over the samples a rep is found in).
-  All sample metadata columns are kept except `drop_columns` in the YAML (submission metadata:
-  BioProject, geo_loc_name, organism, env_*); the app hides those in older releases too
-  (`sample_list.HIDDEN_COLUMNS`).
-- GC is stored and shown as a percentage.
-- Sources (`find_sources`, searched in subfolders): the single `mgc.*.parquet` files, or the
-  public Dataverse download (`release_build/download_dataverse.py`, MD5-checked, resumable,
-  skips the sequence files unless `--sequences`, always skips `mgc.samples.tab`: Dataverse serves
-  its ingested version, whose MD5 differs), which splits contigs and genes
-  (`mgc.contigs.*.parquet`, `mgc.genes.*.parquet`) and stores abundance wide
-  (`mgc.abundance_<depth>m_<filter>.parquet`: Gene_id plus one FLOAT column per sample, NULL =
-  absent). Wide files are UNPIVOTed (NULLs dropped) one file at a time into staged (rep_id,
-  sample_id, abundance) parts in `<out>.partial/_abundance_staging` (all at once ran out of memory),
-  then sorted as usual; source row counts come
-  from Parquet metadata (non-NULL counts) and are reused by the checks.
-- Checks include duplicate rep/contig/gene ids (duplicates multiply joins).
-- `--no-abundances` (build) / `--no-abundances` (download): no abundance sources needed; no
-  `abundance_by_*` tables, no `samples.n_clusters`, `reps` abundance stats NULL, abundance checks
-  left out, manifest `"abundances": false` (16 of 86 GB on the full data). Missing abundance files
-  without the flag stop the build. Layout 2 (= abundances optional). The app asks
-  `duck.has_abundance()` (template `has_abundance`): `AbundanceColumnsMixin` drops table columns,
-  the reps form drops the abundance filters, CSVs drop the columns, `/genes/rep_abundances/` 404s,
-  the sample page shows a note instead of its clusters. Tests: `genes/tests/test_no_abundances.py`.
-- Sample columns follow `sample_metadata.yaml`'s order (the two downloads order them differently).
-- `release_build/compare_releases.py A B`: per-table row counts, columns and per-column value
-  fingerprints (sum of hashes), example differing rows for small tables, manifest checks/notes;
-  exit 1 on any difference (checks only one manifest has are notes). `scripts/compare_sources.py
-  A B` explains differences from the inputs: per-file rows/distinct keys, duplicated keys and
-  which files hold the copies, keys on one side only (by sample), differing columns for shared
-  keys (abundance optional, compared as float32). `test/make_dataverse_layout.py` rewrites a raw subset in the Dataverse
-  layout (slow: 43 min for `test_local_small_99`); the tests build test_data both ways and require
-  a match. `test_local_small_99` also matched (Dataverse build 161 s vs 127 s at 12 GB). Docs:
-  `docs/run_locally.md`.
-- The script writes `<out>.partial` and renames it when done; it won't replace an existing
-  release without `--overwrite`. `manifest.json` records sources, row counts, checks and notes.
-- Large exports run as background jobs producing a Parquet/TSV download.
-- A read-only, time-limited SQL page (plus saved/shareable searches) for open-ended exploration.
 
-## Test data
+### Test data
 `test/make_test_subset.py` builds a self-consistent subset with the same file names and columns
 ("hybrid" sampling):
 - Seed clusters: a random fraction of reps with ≤ `--max-seed-genes` members (default 500).
@@ -163,7 +128,7 @@ conda-forge `python-duckdb` 1.5.3 (`DUCKDB_VERSION` build arg). `env/release_bui
 for building releases on a newer machine
 (`conda env create -f env/release_build.yml`, then `conda activate mgc-release`).
 
-## Web app (Django)
+### Web app (Django)
 - One settings file, `mgc_server/settings.py`, configured by environment variables (listed in its
   docstring): `MGC_RELEASE_DIR` (default `test/test_release`), `DJANGO_DEBUG`, `DJANGO_SECRET_KEY`
   (generated into a file if unset), `URL_PREFIX`, `DJANGO_SQLITE_PATH`, `DUCKDB_THREADS`,
@@ -280,30 +245,4 @@ for building releases on a newer machine
 - Dev env: `conda env create -f env/web.yml` → `mgc-web`. Run: `DJANGO_DEBUG=true python manage.py
   migrate`, `createsuperuser`, `runserver`. Tests: `pytest` (builds a fresh release from
   `test/test_data` once per session; set `MGC_TEST_RELEASE=<folder>` to reuse one).
-
-## Next steps
-Roadmap (re-evaluate priorities when 3 starts):
-1. Replace the live PostgreSQL site (the DuckDB site should match or beat it everywhere).
-   - Sample metadata units are confirmed and dates are UTC (the YAML changes reach the site
-     with the next release build).
-   - Connect the JupyterHub proxy route (`/services/mgc-duck`) alongside the old site; the user
-     runs final manual tests; then switch the public site over (`docs/deploy_duckdb.md`).
-2. Make it easy for others to run their own copy:
-   - Building from the Dataverse download (doi:10.7910/DVN/YTD1HS, CC0) is done and matches the
-     normal build on the test subsets. The first full Dataverse build (2026-12-02) didn't match:
-     the v1.0 contigs/genes files were broken (~1/9 of the ids, each repeated ~10-12 times) and
-     cluster_reps and samples were out of date. The user regenerated them; a build from the
-     corrected files matched the full build (all checks 0). Next: the user publishes them as a new
-     Dataverse version, then reruns download → build → `compare_releases.py` from scratch.
-   - Then a pre-built image (manual push or `docker save`, no GitHub Actions) and finishing
-     `docs/run_locally.md`.
-3. New features (order to be re-evaluated):
-   - Contigs search gene-distance filter speed: ~10 s per page on glutamate (3.9 s count + 6.5 s
-     page) because the carriers query runs twice. First step: run it once per request and reuse
-     the contig ids; see `.for.claude/glutamate.bench_test.docker.out`.
-   - Abundance export jobs (background, Parquet/TSV, exports volume; maybe login-only) for
-     downloads over `ABUNDANCE_EXPORT_ROW_LIMIT`.
-   - The locked-down SQL page (plus saved/shareable searches).
-   - The cluster page's per-sample abundance table/plot.
-   - Cluster rep sequences in the release (from the Dataverse .faa/.ffn files), downloadable
-     as FASTA for search results.
+ 
