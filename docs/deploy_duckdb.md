@@ -60,10 +60,12 @@ in `.env` and rebuild.
 
 At start the container runs `migrate`, which creates the SQLite tables, and then
 starts gunicorn. The health check loads `<prefix>/genes/`, which also confirms the
-release is mounted. A quick test from the server:
+release is mounted. 
+
+A quick test from the server (make sure the path matches URL_PREFIX set in the .env file):
 
 ```bash
-curl -sI http://127.0.0.1:8002/services/mgc-duck/genes/ | head -1
+curl -sI http://127.0.0.1:8002/services/mgc/genes/ | head -1
 ```
 
 ## 4. Admin account

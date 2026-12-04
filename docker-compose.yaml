@@ -1,9 +1,8 @@
-# The DuckDB version of the MGC explorer, run alongside the PostgreSQL site
-# (which uses the genes_db / genes_web containers on port 8000 from its own
-# checkout). See docs/deploy_duckdb.md.
+# The DuckDB version of the MGC browser
 #
 #   cp env/deploy.env.example .env   # then fill it in
 #   docker compose up -d --build
+#
 name: mgc-duck
 
 services:
