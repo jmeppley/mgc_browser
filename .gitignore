@@ -16,6 +16,10 @@ test/test_local*
 db.sqlite3
 secret_key
 
+# When working with Claude Code
+CLAUDE.md
+.claude/
+
 # collected static files (manage.py collectstatic / serve; the image collects its own)
 staticfiles/
 

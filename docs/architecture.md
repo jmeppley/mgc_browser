@@ -231,7 +231,7 @@ for building releases on a newer machine
   - Settings come from an untracked `.env` (template
   `env/deploy.env.example`).
   - The entrypoint generates `DJANGO_SECRET_KEY` into `/data` if unset, so a
-  plain `docker run` with the release mounted works.s
+  plain `docker run` with the release mounted works.
   - `manage.py import_users users.json` copies
   accounts (password hashes included) from another site's `dumpdata auth.user`.
 - Access: the data is public, so pages need no login (`MGC_REQUIRE_LOGIN=true` adds Django's
