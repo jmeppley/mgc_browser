@@ -60,10 +60,12 @@ in `.env` and rebuild.
 
 At start the container runs `migrate`, which creates the SQLite tables, and then
 starts gunicorn. The health check loads `<prefix>/genes/`, which also confirms the
-release is mounted. A quick test from the server:
+release is mounted. 
+
+A quick test from the server (make sure the path matches URL_PREFIX set in the .env file):
 
 ```bash
-curl -sI http://127.0.0.1:8002/services/mgc-duck/genes/ | head -1
+curl -sI http://127.0.0.1:8002/services/mgc/genes/ | head -1
 ```
 
 ## 4. Admin account
@@ -87,17 +89,17 @@ kept, and adds no login of its own). In `jupyterhub_config.py`:
 ```python
 c.JupyterHub.services = [
     # ... existing services ...
-    {"name": "mgc-duck", "url": "http://127.0.0.1:8002"},
+    {"name": "mgc", "url": "http://127.0.0.1:8002"},
 ]
 ```
 
 Then restart JupyterHub. The service name has to match the prefix
-(`/services/mgc-duck`).
+(`/services/mgc`).
 
 nginx:
 
 ```nginx
-location /services/mgc-duck/ {
+location /services/mgc/ {
     proxy_pass http://127.0.0.1:8002;
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -109,8 +111,8 @@ location /services/mgc-duck/ {
 Apache:
 
 ```apache
-ProxyPass        /services/mgc-duck/ http://127.0.0.1:8002/services/mgc-duck/ timeout=130
-ProxyPassReverse /services/mgc-duck/ http://127.0.0.1:8002/services/mgc-duck/
+ProxyPass        /services/mgc/ http://127.0.0.1:8002/services/mgc/ timeout=130
+ProxyPassReverse /services/mgc/ http://127.0.0.1:8002/services/mgc/
 ProxyPreserveHost On
 ```
 

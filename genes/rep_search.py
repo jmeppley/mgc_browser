@@ -8,7 +8,7 @@ The GET parameter names are the ones the old (ORM) page used, e.g.
 ``egg_og__iexact`` or ``taxon__tax_genus__iexact``, so existing links and
 bookmarks keep working.
 
-How each filter uses the release layout (see CLAUDE.md, "Serving layout"):
+How each filter uses the release layout (see docs/architecture.md, "Serving layout"):
 
 - Function families: ``rep_families`` is sorted by family, so an exact match
   on the stored id reads only the row groups holding that family.

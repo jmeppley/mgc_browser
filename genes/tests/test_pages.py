@@ -63,8 +63,8 @@ def test_robots_txt(client):
     response = client.get("/robots.txt")
     assert response["Content-Type"].startswith("text/plain")
     assert response.content.decode() == "User-agent: *\nAllow: /genes/$\nDisallow: /\n"
-    under_prefix = client.get("/robots.txt", SCRIPT_NAME="/services/mgc-duck").content.decode()
-    assert "Allow: /services/mgc-duck/genes/$\nDisallow: /services/mgc-duck/\n" in under_prefix
+    under_prefix = client.get("/robots.txt", SCRIPT_NAME="/services/mgc").content.decode()
+    assert "Allow: /services/mgc/genes/$\nDisallow: /services/mgc/\n" in under_prefix
 
 
 @pytest.mark.django_db

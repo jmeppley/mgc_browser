@@ -223,14 +223,16 @@ for building releases on a newer machine
   - `{% load mgc %}` gives the `sig` filter (significant figures).
 - `scripts/bench_queries.py <release>` times the page queries against a release; run it on the full
   release after changing query code.
-- Deployment (`docs/deploy_duckdb.md`): `Dockerfile` (micromamba base, conda-forge DuckDB, rest from pip, collectstatic at build,
-  non-root, health check on `<prefix>/genes/`), `docker/entrypoint.sh` (migrate, then gunicorn
-  gthread; workers/threads/timeout from env), `docker-compose.yaml` (project `mgc-duck`, one
-  service, builds on the host network (glutamate's build network has no DNS), 127.0.0.1:`MGC_DUCK_PORT`, release mounted read-only at `/release`, volume `mgc_duck_data` at
-  `/data` for SQLite and DuckDB spill space `DUCKDB_TEMP_DIR`). On glutamate it runs on port 8002
-  behind JupyterHub's proxy (`/services/mgc-duck`). Settings come from an untracked `.env` (template
-  `env/deploy.env.example`). The entrypoint generates `DJANGO_SECRET_KEY` into `/data` if unset, so a
-  plain `docker run` with the release mounted works. `manage.py import_users users.json` copies
+- Deployment (`docs/deploy_duckdb.md`):
+  - `Dockerfile` (micromamba base, conda-forge DuckDB, rest from pip, collectstatic at build,
+  non-root, health check on `<prefix>/genes/`),
+  - `docker/entrypoint.sh` (migrate, then gunicorn gthread; workers/threads/timeout from env),
+  - `docker-compose.yaml` (project `mgc-duck`, one service, builds on the host network , 127.0.0.1:`MGC_DUCK_PORT`, release mounted read-only at `/release`, volume `mgc_duck_data` at `/data` for SQLite and DuckDB spill space `DUCKDB_TEMP_DIR`).
+  - Settings come from an untracked `.env` (template
+  `env/deploy.env.example`).
+  - The entrypoint generates `DJANGO_SECRET_KEY` into `/data` if unset, so a
+  plain `docker run` with the release mounted works.
+  - `manage.py import_users users.json` copies
   accounts (password hashes included) from another site's `dumpdata auth.user`.
 - Access: the data is public, so pages need no login (`MGC_REQUIRE_LOGIN=true` adds Django's
   `LoginRequiredMiddleware` back); only the admin needs one. Downloads of big datasets may need a

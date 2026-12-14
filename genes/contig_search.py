@@ -4,7 +4,7 @@
 ``fN_family``) plus contig filters; ``contig_table_data`` turns them into a
 DuckTableData over ``contigs c``. With no filters it lists every contig.
 
-How it uses the release layout (see CLAUDE.md, "Serving layout"):
+How it uses the release layout (see docs/architecture.md, "Serving layout"):
 
 - ``contig_families`` lists each contig once per family carried by any of its
   genes' clusters, sorted by family, so each slot is one small range of the

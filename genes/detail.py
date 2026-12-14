@@ -1,7 +1,7 @@
 """Queries for the detail pages: one gene cluster, one contig, one sample.
 
-Every lookup is by integer id on a table sorted by that id (see CLAUDE.md,
-"Serving layout"), so each reads only a row group or two:
+Every lookup is by integer id on a table sorted by that id (see
+docs/architecture.md, "Serving layout"), so each reads only a row group or two:
 
 - cluster:  ``reps`` (rep_id), members from ``genes_by_rep`` (rep_id, contig_id)
 - contig:   ``contigs`` (contig_id), genes from ``genes_by_contig`` (contig_id, start)
