@@ -2,6 +2,19 @@
 
 App versions (see `docs/versioning.md`); data releases are versioned separately.
 
+## 1.0.1 (coming soon)
+
+Testing and documenting single user deployment from DataVerse:
+ - Improve memory management in `build_release.py`
+ - Reorganize the documentation
+
+## 1.0.0
+
+Replacing the public site with the DuckDB version.
+
+ - Updated documentation
+ - Updated example configuration files
+
 ## 0.10.0
 
 For running your own copy:
