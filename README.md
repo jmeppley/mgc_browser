@@ -57,7 +57,7 @@ pytest
 conda env create -f env/web.yml
 conda activate mgc-web
 python release_build/download_dataverse.py --out /data/mgc/dataverse
-python release_build/build_release.py --src /data/mgc/dataverse --version test --out /data/mgc/release --memory-limit 32GB
+python release_build/build_release.py --src /data/mgc/dataverse --version 3.1.0 --out /data/mgc/release --memory-limit 32GB
 python manage.py serve --release /data/mgc/releases/3.1.0
 pytest
 ```
