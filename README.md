@@ -15,59 +15,65 @@ With the site you can:
 - view the genes along a contig, with their cluster assignments;
 - browse and filter sample metadata (cruise, depth, size fraction, date).
 
-The site uses DuckDB to pull data from optimized parquet files. Deploying the web 
-applictaion hapens in two stages: (1) build the database files from 
-the source data and (2) run the app in a web server.
+The site reads the catalog from Parquet files with DuckDB. Running it takes two steps:
+
+1. Build a *release* (the site's Parquet files) from the catalog.
+2. Start the web app.
+
+## Quick start
+
+These commands run the site on your own computer for one person, without Docker or a
+web proxy. Clone this repository, then create the conda environment:
+
+```bash
+conda env create -f env/web.yml
+conda activate mgc-web
+```
+
+### Try it with the test data
+
+The repository includes a small subset of the catalog:
+
+```bash
+python release_build/build_release.py --src test/test_data --version test --out test/test_release
+python manage.py serve
+```
+
+Then open <http://127.0.0.1:8000/genes/>. Press Ctrl-C to stop the site.
+
+### Run it with the full catalog
+
+```bash
+python release_build/download_dataverse.py --out /data/mgc/dataverse
+python release_build/build_release.py --src /data/mgc/dataverse --version 3.1.0 \
+    --out /data/mgc/releases/3.1.0 --memory-limit 10GB
+python manage.py serve --release /data/mgc/releases/3.1.0
+```
+
+- **Disk space:** the download is about 48 GB and the release about 86 GB.
+- **Without abundances:** most of that is the per-sample abundance values. Add
+  `--no-abundances` to both the download and the build to leave them out: the
+  download drops to about 12 GB and the release to 16 GB. The site then lacks only
+  the abundance downloads, columns and filters.
+- **Memory and time:** set `--memory-limit` to about half your RAM. A build without
+  abundances took 53 minutes on a laptop with 24 GB of RAM and a 10 GB limit. When
+  memory runs short, the build writes temporary files to disk (`--temp-dir` picks
+  where).
+
+See [Running your own copy](docs/run_locally.md) for the details and for Docker.
 
 ## Documentation
 
-- **[Running your own copy](docs/run_locally.md):** download the catalog from Dataverse,
-  build a release, and start the site, either directly with `python manage.py serve`
-  or with Docker.
+- **[Running your own copy](docs/run_locally.md):** the download, the build and its
+  resources, and starting the site with or without Docker.
 - **[Deploying the public site](docs/deploy_duckdb.md):** settings, Docker Compose,
   serving behind a proxy under a URL prefix, updates and rollback.
+- **[Development](docs/development.md):** tests, test data and settings.
 - **[Versions](docs/versioning.md):** how the app version, the data release version and
   the release layout relate.
-- **[Architecture](docs/atchitecture.md)** how the app and data are laid out 
+- **[Architecture](docs/architecture.md):** how the app and data are laid out.
 - **[Changelog](CHANGELOG.md)**
 
-## Quick Start
-To run locally for a single user without Docker or an HTTPS proxy, clone this repo and then run one of the following:
-
-### Test data
-
-```bash
-conda env create -f env/web.yml
-conda activate mgc-web
-python release_build/build_release.py --src test/test_data --version test --out test/test_release
-python manage.py serve        # or: DJANGO_DEBUG=true python manage.py runserver
-pytest
-```
-
-- **Test data:** `test/test_data` is a small, self-consistent subset of the catalog
-  (`test/make_test_subset.py`).
-- **Default release:** the commands above build a test release from that subset. The site
-  reads `test/test_release` unless `MGC_RELEASE_DIR` points elsewhere.
-- **Settings:** every setting is an environment variable. They are listed in the docstring
-  of `mgc_server/settings.py`.
-
-### Full dataset
-
-```bash
-conda env create -f env/web.yml
-conda activate mgc-web
-python release_build/download_dataverse.py --out /data/mgc/dataverse
-python release_build/build_release.py --src /data/mgc/dataverse --version 3.1.0 --out /data/mgc/release --memory-limit 32GB
-python manage.py serve --release /data/mgc/releases/3.1.0
-pytest
-```
-
-** Disck space **: The above downloads 45GB of data from the Harvard Dataverse and builds an 80GB release DB. Add `--no-abundances`
- to both the `download_dataverse` and `build_release` commands to skip the per-sample abundance values, reducing 
- the sizes to 12GB and 16GB respectively. If any of the data files don't fit in RAM, the build process will need additional
- temporary disk space. 
-
-See ["running your own copy"](docs/run_locally.md) for more detail.
 ## License
 
 The code is MIT licensed (see [LICENSE](LICENSE)). The ALOHA Gene Catalog data is CC0.

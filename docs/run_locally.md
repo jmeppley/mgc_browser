@@ -29,8 +29,8 @@ python release_build/download_dataverse.py --out /data/mgc/dataverse
 
 Most of the catalog is the per-sample abundance of each gene cluster. If you don't
 need abundances, leave them out: add `--no-abundances` here and to the build below.
-The release is then about 16 GB instead of 86 GB and builds in minutes instead of
-about an hour. The site still has everything else:
+The download is then about 12 GB and the release about 16 GB instead of 86 GB. The
+site still has everything else:
 
 - searching gene clusters by function and taxonomy;
 - the contigs search;
@@ -53,8 +53,8 @@ as `--src` below. The build finds the files in any subfolder.
 
 ## 2. Build a release
 
-The build needs DuckDB and PyYAML. The conda environment `env/release_build.yml`
-has both:
+The build needs DuckDB and PyYAML. The app's conda environment `env/web.yml` has
+both; `env/release_build.yml` has only the build's packages:
 
 ```bash
 conda env create -f env/release_build.yml
@@ -128,25 +128,7 @@ machine:
 
 - leave `URL_PREFIX` empty;
 - set `DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1`;
-- open `http://127.0.0.1:<MGC_DUCK_PORT>/genes/`.
+- open `http://127## Checking a build
 
-## Checking a build
-
-`release_build/compare_releases.py A B` compares two releases and exits with 1 if
-they differ. For each table it checks:
-
-- row counts;
-- columns;
-- a fingerprint of every column's values.
-
-For small tables it also prints example rows found in only one release. It was used
-to check that the Dataverse files build the same release as the original files:
-
-```bash
-python release_build/compare_releases.py /data/mgc/releases/3.1.0 /data/mgc/releases/3.1.0-dataverse
-```
-
-To try the Dataverse build path without the download,
-`test/make_dataverse_layout.py` rewrites a raw subset (e.g. `test/test_data`) in
-the Dataverse layout. The test suite builds the tiny subset both ways and compares
-the two releases.
+To compare two releases, or to work on the build script, see
+[development.md](development.md).
