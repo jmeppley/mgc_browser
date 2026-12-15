@@ -23,7 +23,14 @@ The site reads the catalog from Parquet files with DuckDB. Running it takes two 
 ## Quick start
 
 These commands run the site on your own computer for one person, without Docker or a
-web proxy. Clone this repository, then create the conda environment:
+web proxy. Clone this repository
+
+```bash
+git clone https://github.com/jmeppley/mgc_browser.git
+cd mgc_browser
+```
+
+...then create the conda environment:
 
 ```bash
 conda env create -f env/web.yml
