@@ -604,6 +604,15 @@ def build_families(con, rel: Release) -> None:
     FAMILY_SOURCES name (kegg, pfam, ...). contig_families lists each contig once
     per family carried by any of its genes. Both are sorted by family, so
     "contigs with function A AND B" reads two small ranges and intersects them.
+
+    contig_families joins ~490M genes to their reps' families and removes
+    duplicates. Done on the family names, that needed ~16 GB of memory on the
+    full data; so each (family, source) gets an integer id first, the
+    de-duplication runs on (id, contig_id) integers into a staging file, and
+    only the final sorted write turns the ids back into names (less than half
+    the memory). Sorted by family, source, contig_id: the
+    app looks up (source, family) pairs, and a few names (e.g. GH3) occur
+    under two sources.
     """
     unions = " UNION ALL ".join(
         f"SELECT unnest({name}) AS family, '{name}' AS source, rep_id "
@@ -611,12 +620,24 @@ def build_families(con, rel: Release) -> None:
         for name in FAMILY_SOURCES
     )
     rel.write(con, "rep_families", unions, "family, rep_id")
+    con.execute(
+        "CREATE OR REPLACE TEMP TABLE family_ids AS SELECT "
+        "row_number() OVER (ORDER BY family, source)::INTEGER AS family_id, family, source "
+        f"FROM (SELECT DISTINCT family, source FROM {rel.table('rep_families')})")
+    pairs = rel.folder / "_contig_family_ids.parquet"
+    con.execute(
+        "COPY (SELECT DISTINCT x.family_id, g.contig_id "
+        f"FROM {rel.table('genes_by_rep')} g JOIN "
+        f"(SELECT r.rep_id, i.family_id FROM {rel.table('rep_families')} r "
+        "JOIN family_ids i USING (family, source)) x USING (rep_id)) "
+        f"TO '{pairs}' ({PARQUET_OPTIONS.format(row_group_size=ROW_GROUP_SIZE)})")
     rel.write(
         con, "contig_families",
-        f"SELECT DISTINCT f.family, f.source, g.contig_id "
-        f"FROM {rel.table('genes_by_rep')} g JOIN {rel.table('rep_families')} f USING (rep_id)",
-        "family, contig_id",
+        f"SELECT i.family, i.source, p.contig_id FROM read_parquet('{pairs}') p "
+        "JOIN family_ids i USING (family_id)",
+        "family, source, contig_id",
     )
+    pairs.unlink()
 
 
 def build_taxa(con, rel: Release) -> None:
