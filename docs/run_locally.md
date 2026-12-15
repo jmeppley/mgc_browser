@@ -74,6 +74,14 @@ it finds no abundance files.
   (none of this with `--no-abundances`).
   Give it a `--temp-dir` on a disk with plenty of free space, and as much
   `--memory-limit` as the machine can spare.
+  - **Measured on the full data:**
+    - With abundances: about 54 min on a server with 40 threads and a 500 GB limit.
+    - With `--no-abundances`: 53 min on a laptop with 8 threads and a 10 GB limit
+      (24 GB of RAM). The run wrote a 16 GB release.
+  - **Memory:** DuckDB spills to disk when it runs short, so the limit mostly
+    affects speed. On the laptop, `contig_families` took 35 of the 53 minutes; on
+    the server it took 1.5 minutes. Fewer `--threads` lower the memory need. 10 GB
+    with 8 threads is the smallest limit tested.
 - **Result:**
   - The release goes to `<out>.partial` and is renamed to `<out>` only when finished.
   - `manifest.json` records the sources, row counts and consistency checks. The
