@@ -15,17 +15,9 @@ With the site you can:
 - view the genes along a contig, with their cluster assignments;
 - browse and filter sample metadata (cruise, depth, size fraction, date).
 
-## How it works
-
-- **Data release:** a one-off build step (`release_build/build_release.py`) turns the
-  catalog files into a *release*. A release is a read-only folder of Parquet tables, each
-  sorted for the questions the site asks of it.
-- **Queries:** the site queries the release with [DuckDB](https://duckdb.org), embedded in
-  the app. There is no database server for the scientific data.
-- **Web app:** Django serves the pages. Its own small SQLite database holds only admin
-  accounts and sessions.
-- **Deployment:** the site runs as a single Docker container, with the release mounted
-  read-only.
+The site uses DuckDB to pull data from optimized parquet files. Deploying the web 
+applictaion hapens in two stages: (1) build the database files from 
+the source data and (2) run the app in a web server.
 
 ## Documentation
 
@@ -39,7 +31,10 @@ With the site you can:
 - **[Architecture](docs/atchitecture.md)** how the app and data are laid out 
 - **[Changelog](CHANGELOG.md)**
 
-## Development
+## Quick Start
+To run locally for a single user without Docker or an HTTPS proxy, clone this repo and then run one of the following:
+
+### Test data
 
 ```bash
 conda env create -f env/web.yml
@@ -56,6 +51,23 @@ pytest
 - **Settings:** every setting is an environment variable. They are listed in the docstring
   of `mgc_server/settings.py`.
 
+### Full dataset
+
+```bash
+conda env create -f env/web.yml
+conda activate mgc-web
+python release_build/download_dataverse.py --out /data/mgc/dataverse
+python release_build/build_release.py --src /data/mgc/dataverse --version 3.1.0 --out /data/mgc/release --memory-limit 32GB
+python manage.py serve --release /data/mgc/releases/3.1.0
+pytest
+```
+
+** Disck space **: The above downloads 45GB of data from the Harvard Dataverse and builds an 80GB release DB. Add `--no-abundances`
+ to both the `download_dataverse` and `build_release` commands to skip the per-sample abundance values, reducing 
+ the sizes to 12GB and 16GB respectively. If any of the data files don't fit in RAM, the build process will need additional
+ temporary disk space. 
+
+See ["running your own copy"](docs/run_locally.md) for more detail.
 ## License
 
 The code is MIT licensed (see [LICENSE](LICENSE)). The ALOHA Gene Catalog data is CC0.
