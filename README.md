@@ -23,7 +23,10 @@ The site reads the catalog from Parquet files with DuckDB. Running it takes two 
 ## Quick start
 
 These commands run the site on your own computer for one person, without Docker or a
-web proxy. Clone this repository
+web proxy. 
+
+### First, set up the code
+Clone this repository...
 
 ```bash
 git clone https://github.com/jmeppley/mgc_browser.git
@@ -37,7 +40,7 @@ conda env create -f env/web.yml
 conda activate mgc-web
 ```
 
-### Try it with the test data
+### Optionally, try it with the test data
 
 The repository includes a small subset of the catalog:
 
@@ -48,7 +51,8 @@ python manage.py serve
 
 Then open <http://127.0.0.1:8000/genes/>. Press Ctrl-C to stop the site.
 
-### Run it with the full catalog
+### Then, run it with the full catalog
+Download the raw dataset, build the data release, and explore:
 
 ```bash
 python release_build/download_dataverse.py --out /data/mgc/dataverse
